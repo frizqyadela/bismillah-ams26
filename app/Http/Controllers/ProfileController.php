@@ -2,59 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ProfileUpdateRequest;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Redirect;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
-    public function edit(Request $request): View
+    public function index()
     {
-        return view('profile.edit', [
-            'user' => $request->user(),
-        ]);
+        $user = Auth::user();
+        return view('profile.index', compact('user'));
     }
 
-    /**
-     * Update the user's profile information.
-     */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function gantiPassword(Request $request)
     {
-        $request->user()->fill($request->validated());
+        $request->validate([
+            'password_lama'              => 'required',
+            'password_baru'              => 'required|min:6|confirmed',
+            'password_baru_confirmation' => 'required',
+        ], [
+            'password_lama.required'              => 'Password lama wajib diisi.',
+            'password_baru.required'              => 'Password baru wajib diisi.',
+            'password_baru.min'                   => 'Password baru minimal 6 karakter.',
+            'password_baru.confirmed'             => 'Konfirmasi password tidak cocok.',
+            'password_baru_confirmation.required' => 'Konfirmasi password wajib diisi.',
+        ]);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        if (!Hash::check($request->password_lama, $user->password)) {
+            return back()->withErrors(['password_lama' => 'Password lama tidak sesuai.'])->withInput();
         }
 
-        $request->user()->save();
+        $user->update(['password' => Hash::make($request->password_baru)]);
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
-    }
-
-    /**
-     * Delete the user's account.
-     */
-    public function destroy(Request $request): RedirectResponse
-    {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
-
-        $user = $request->user();
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return Redirect::to('/');
+        return redirect()->route('profile.index')->with('success', 'Password berhasil diperbarui.');
     }
 }

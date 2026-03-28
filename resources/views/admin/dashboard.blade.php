@@ -195,5 +195,235 @@
         </div>
     </div>
 
+    {{-- ═══════════════════════════════════════════════════════ --}}
+    {{-- BUSINESS INTELLIGENCE SECTION                          --}}
+    {{-- ═══════════════════════════════════════════════════════ --}}
+    @if($periode)
+    <div class="mt-2">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-1 h-8 bg-[#1F4E79] rounded-full"></div>
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">Business Intelligence</h2>
+                <p class="text-sm text-gray-500">Analisis data penilaian AMS {{ $periode->tahun }}</p>
+            </div>
+        </div>
+
+        {{-- Row 1: Progress C1-C5 + Distribusi Nilai --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+            {{-- Progress Pengisian Nilai C1-C5 --}}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="font-bold text-gray-900">Progress Pengisian Nilai</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Total {{ $biProgress['total'] }} kandidat</p>
+                    </div>
+                    <span class="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full">C1–C5</span>
+                </div>
+                @php
+                    $kriteria = [
+                        'C1' => ['label' => 'C1 — Kehadiran', 'persen' => $biProgress['c1'], 'color' => 'bg-blue-500'],
+                        'C2' => ['label' => 'C2 — Kualitas Data', 'persen' => $biProgress['c2'], 'color' => 'bg-indigo-500'],
+                        'C3' => ['label' => 'C3 — Sikap', 'persen' => $biProgress['c3'], 'color' => 'bg-violet-500'],
+                        'C5' => ['label' => 'C5 — Administrasi', 'persen' => $biProgress['c5'], 'color' => 'bg-emerald-500'],
+                    ];
+                @endphp
+                <div class="space-y-4">
+                    @foreach($kriteria as $key => $k)
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-sm font-medium text-gray-700">{{ $k['label'] }}</span>
+                            <span class="text-sm font-bold {{ $k['persen'] == 100 ? 'text-green-600' : 'text-gray-600' }}">{{ $k['persen'] }}%</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-2.5">
+                            <div class="{{ $k['color'] }} h-2.5 rounded-full transition-all duration-500"
+                                 style="width: {{ $k['persen'] }}%"></div>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Distribusi Kategori Nilai C5 --}}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="font-bold text-gray-900">Distribusi Nilai Administrasi</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Kategori nilai C5 semua kandidat</p>
+                    </div>
+                    <span class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full">C5</span>
+                </div>
+                <canvas id="chartDistribusi" height="200"></canvas>
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    @php
+                        $distColors = ['Sangat Baik'=>'bg-green-500','Baik'=>'bg-blue-500','Cukup'=>'bg-yellow-500','Kurang'=>'bg-red-400','Belum'=>'bg-gray-300'];
+                        $total = array_sum($biDistribusi);
+                    @endphp
+                    @foreach($biDistribusi as $label => $val)
+                    <div class="flex items-center gap-2 text-xs">
+                        <div class="w-3 h-3 rounded-full {{ $distColors[$label] }} flex-shrink-0"></div>
+                        <span class="text-gray-600">{{ $label }}</span>
+                        <span class="font-bold text-gray-900 ml-auto">{{ $val }}</span>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Row 2: Nilai Rata-rata per Tim --}}
+        @if($biNilaiPerTim->isNotEmpty())
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h3 class="font-bold text-gray-900">Nilai Rata-rata per Tim</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">Perbandingan rata-rata C1, C2, C3, C5 antar tim</p>
+                </div>
+                <span class="px-3 py-1 bg-purple-50 text-purple-700 text-xs font-semibold rounded-full">Bar Chart</span>
+            </div>
+            <canvas id="chartNilaiTim" height="120"></canvas>
+        </div>
+        @endif
+
+        {{-- Row 3: Top Mitra Ranking + Partisipasi per Tim --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+            {{-- Top 10 Mitra Ranking --}}
+            @if($biTopMitra->isNotEmpty())
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="font-bold text-gray-900">Top 10 Ranking Mitra</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Berdasarkan hasil perhitungan SMART</p>
+                    </div>
+                    <span class="px-3 py-1 bg-amber-50 text-amber-700 text-xs font-semibold rounded-full">SMART</span>
+                </div>
+                <div class="space-y-2">
+                    @foreach($biTopMitra as $mitra)
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0
+                            {{ $mitra['ranking'] == 1 ? 'bg-amber-400 text-white' :
+                               ($mitra['ranking'] == 2 ? 'bg-gray-300 text-gray-700' :
+                               ($mitra['ranking'] == 3 ? 'bg-orange-300 text-white' : 'bg-gray-100 text-gray-600')) }}">
+                            {{ $mitra['ranking'] }}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate">{{ $mitra['nama'] }}</p>
+                            <p class="text-xs text-gray-400">{{ $mitra['kode'] }}</p>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <div class="w-24 bg-gray-100 rounded-full h-2 mb-1">
+                                <div class="bg-amber-400 h-2 rounded-full" style="width: {{ min($mitra['nilai'], 100) }}%"></div>
+                            </div>
+                            <span class="text-xs font-bold text-gray-700">{{ $mitra['nilai'] }}</span>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            {{-- Jumlah Kandidat per Tim --}}
+            @if($biPartisipasi->isNotEmpty())
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="font-bold text-gray-900">Kandidat Diusulkan per Tim</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Jumlah mitra kandidat per tim kerja</p>
+                    </div>
+                    <span class="px-3 py-1 bg-teal-50 text-teal-700 text-xs font-semibold rounded-full">Usulan</span>
+                </div>
+                <canvas id="chartPartisipasi" height="220"></canvas>
+            </div>
+            @endif
+        </div>
+
+    </div>
+    @else
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-10 text-center text-gray-400 mt-4">
+        <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        <p class="font-medium">Business Intelligence belum tersedia</p>
+        <p class="text-sm mt-1">Buat periode penilaian aktif terlebih dahulu</p>
+    </div>
+    @endif
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+@if($periode)
+
+// ── Chart Distribusi Nilai C5 (Donut) ───────────────────────
+const distribusiData = {
+    labels: {!! json_encode(array_keys($biDistribusi)) !!},
+    datasets: [{
+        data: {!! json_encode(array_values($biDistribusi)) !!},
+        backgroundColor: ['#22c55e','#3b82f6','#eab308','#f87171','#d1d5db'],
+        borderWidth: 2,
+        borderColor: '#fff',
+    }]
+};
+new Chart(document.getElementById('chartDistribusi'), {
+    type: 'doughnut',
+    data: distribusiData,
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        cutout: '65%',
+    }
+});
+
+@if($biNilaiPerTim->isNotEmpty())
+// ── Chart Nilai Rata-rata per Tim (Bar grouped) ──────────────
+const timLabels = {!! json_encode($biNilaiPerTim->pluck('nama_tim')->map(fn($n) => strlen($n) > 25 ? substr($n,0,25).'…' : $n)) !!};
+new Chart(document.getElementById('chartNilaiTim'), {
+    type: 'bar',
+    data: {
+        labels: timLabels,
+        datasets: [
+            { label: 'C1', data: {!! json_encode($biNilaiPerTim->pluck('c1')) !!}, backgroundColor: '#3b82f6', borderRadius: 4 },
+            { label: 'C2', data: {!! json_encode($biNilaiPerTim->pluck('c2')) !!}, backgroundColor: '#6366f1', borderRadius: 4 },
+            { label: 'C3', data: {!! json_encode($biNilaiPerTim->pluck('c3')) !!}, backgroundColor: '#8b5cf6', borderRadius: 4 },
+            { label: 'C5', data: {!! json_encode($biNilaiPerTim->pluck('c5')) !!}, backgroundColor: '#10b981', borderRadius: 4 },
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+@endif
+
+@if($biPartisipasi->isNotEmpty())
+// ── Chart Kandidat per Tim (Bar horizontal) ──────────────────
+new Chart(document.getElementById('chartPartisipasi'), {
+    type: 'bar',
+    data: {
+        labels: {!! json_encode($biPartisipasi->pluck('nama_tim')->map(fn($n) => strlen($n) > 22 ? substr($n,0,22).'…' : $n)) !!},
+        datasets: [{
+            label: 'Jumlah Kandidat',
+            data: {!! json_encode($biPartisipasi->pluck('kandidat')) !!},
+            backgroundColor: '#0ea5e9',
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+            y: { grid: { display: false } }
+        }
+    }
+});
+@endif
+
+@endif
+</script>
+@endpush
+
 </div>
 @endsection

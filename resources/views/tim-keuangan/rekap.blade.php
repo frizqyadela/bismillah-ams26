@@ -16,7 +16,7 @@
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
                 Cetak
             </button>
-            <a href="{{ route('tim-keuangan.rekap.export') }}"
+            <a href="{{ route('tim-keuangan.rekap.export') }}{{ request('tim') ? '?tim='.request('tim') : '' }}"
                 class="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
                 Export Excel
@@ -85,7 +85,7 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase">No</th>
-                        <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase">Sobat ID</th>
+                        <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase">Kode Mitra</th>
                         <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
                         <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase">Tim</th>
                         <th class="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase">Nilai C5</th>
@@ -105,7 +105,7 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="py-4 px-4 text-sm text-gray-500">{{ $idx + 1 }}</td>
                         <td class="py-4 px-4">
-                            <span class="font-mono text-xs text-gray-500">{{ $item['sobat_id'] }}</span>
+                            <span class="font-mono text-xs text-gray-500">{{ $item['kode_mitra'] }}</span>
                         </td>
                         <td class="py-4 px-4 font-medium text-gray-900 text-sm">{{ $item['nama'] }}</td>
                         <td class="py-4 px-4">
@@ -175,6 +175,29 @@
 </div>
 
 @push('scripts')
+<style>
+@media print {
+    /* Sembunyikan semua kecuali print-area */
+    body * { visibility: hidden; }
+    .print-area, .print-area * { visibility: visible; }
+    .print-area {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%;
+        padding: 20px;
+    }
+    /* Tambah judul saat print */
+    .print-area::before {
+        content: "Rekap Nilai Administrasi - Periode {{ $periode?->tahun ?? '' }}";
+        display: block;
+        font-size: 16px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 16px;
+        visibility: visible;
+    }
+}
+</style>
 <script>
 function cetakHalaman() {
     window.print();

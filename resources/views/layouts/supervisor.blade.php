@@ -18,8 +18,8 @@
 <div class="flex h-screen overflow-hidden">
     <aside class="sidebar w-64 flex flex-col flex-shrink-0 overflow-y-auto">
         <div class="p-5 flex items-center gap-3 border-b border-slate-700">
-            <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            <div class="w-10 h-10 flex-shrink-0">
+                <img src="{{ asset('images/logo_bps.png') }}" alt="Logo BPS" class="w-10 h-10 object-contain">
             </div>
             <div>
                 <p class="text-white font-bold text-sm leading-tight">BPS Kota Padang</p>
@@ -78,18 +78,38 @@
                 @php $periodeAktif = \App\Models\Periode::where('status','aktif')->first(); @endphp
                 <span class="font-medium text-gray-800">Periode AMS: {{ $periodeAktif?->tahun ?? date('Y') }}</span>
             </div>
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+            <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
+                        <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                            {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                        </div>
+                        <span class="text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
+                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div x-show="open" @click.outside="open = false"
+                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50">
+                        <a href="{{ route('profile.index') }}"
+                           class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            Profil Saya
+                        </a>
+                        <div class="border-t border-gray-100 my-1"></div>
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
                 </div>
-                <span class="text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
-            </div>
         </div>
         <div class="flex-1 p-6">
             @yield('content')
         </div>
     </main>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 @stack('scripts')
 </body>
 </html>

@@ -9,6 +9,8 @@ use App\Models\FasePeriode;
 use App\Models\KegiatanMitra;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Exports\RekapAdministrasiExport;
+use Maatwebsite\Excel\Facades\Excel;
  
 class TimKeuanganController extends Controller
 {
@@ -132,7 +134,7 @@ class TimKeuanganController extends Controller
             ->when($request->tim, fn($c) => $c->filter(fn($u) => $u->id_tim == $request->tim))
             ->map(fn($u) => [
                 'nama'     => $u->mitra->nama,
-                'sobat_id' => $u->mitra->sobat_id,
+                'kode_mitra' => $u->mitra->kode_mitra,
                 'tim'      => $u->tim->nama_tim,
                 'c5'       => $nilaiAda[$u->id_mitra]->c5 ?? 0,
             ])->sortByDesc('c5')->values();
@@ -155,8 +157,12 @@ class TimKeuanganController extends Controller
             'nilaiAda', 'timList', 'ringkasanTim'
         ));
     }
-    public function exportRekap()
+    public function exportRekap(Request $request)
     {
-        return back()->with('error', 'Fitur export Excel akan tersedia segera.');
+        $periode = $this->getPeriodeAktif();
+        if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
+
+        $filename = 'Rekap_Nilai_Administrasi_' . $periode->tahun . '.xlsx';
+        return Excel::download(new RekapAdministrasiExport($periode->id, $request->tim), $filename);
     }
 }

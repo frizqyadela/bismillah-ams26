@@ -1,12 +1,12 @@
-{{-- 
-    FILE INI DIPAKAI UNTUK SEMUA ROLE
-    Ganti @extends sesuai role:
-    - Admin:        @extends('layouts.app')
-    - Ketua Tim:    @extends('layouts.ketua')
-    - Tim Keuangan: @extends('layouts.keuangan')
-    - Supervisor:   @extends('layouts.supervisor')
---}}
-@extends('layouts.app')
+@php
+    $layout = match(auth()->user()->role) {
+        'ketua_tim'    => 'layouts.ketua',
+        'tim_keuangan' => 'layouts.keuangan',
+        'supervisor'   => 'layouts.supervisor',
+        default        => 'layouts.app',
+    };
+@endphp
+@extends($layout)
 @section('title', 'Profil Saya')
 
 @section('content')
@@ -33,7 +33,7 @@
             </div>
             <div>
                 <p class="text-lg font-bold text-gray-900">{{ $user->nama }}</p>
-                <p class="text-sm text-gray-500">@{{ $user->username }}</p>
+                <p class="text-sm text-gray-500">{{ $user->username }}</p>
                 <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 mt-1 inline-block">
                     {{ match($user->role) {
                         'admin'        => 'Administrator',

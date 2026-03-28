@@ -8,6 +8,8 @@ use App\Models\Periode;
 use App\Models\AhpHasilPeriode;
 use App\Models\Usulan;
 use App\Models\PenilaianTeknis;
+use App\Models\PenilaianAdministrasi;
+use App\Models\HasilSmart;
 use App\Models\FasePeriode;
 
 class DashboardController extends Controller
@@ -82,8 +84,85 @@ class DashboardController extends Controller
             ];
         });
 
+        // ── BI: Nilai rata-rata C1-C5 per tim ───────────────────
+        $biNilaiPerTim = collect();
+        if ($periode) {
+            $biNilaiPerTim = Tim::with('ketua')->get()->map(function($tim) use ($periode) {
+                $teknis = PenilaianTeknis::where('id_periode', $periode->id)
+                            ->where('id_tim', $tim->id)->get();
+                $admin  = PenilaianAdministrasi::where('id_periode', $periode->id)
+                            ->whereIn('id_mitra', Usulan::where('id_periode', $periode->id)
+                                ->where('id_tim', $tim->id)->pluck('id_mitra'))
+                            ->get();
+                return [
+                    'nama_tim' => $tim->nama_tim,
+                    'c1'  => round($teknis->avg('c1') ?? 0, 1),
+                    'c2'  => round($teknis->avg('c2') ?? 0, 1),
+                    'c3'  => round($teknis->avg('c3') ?? 0, 1),
+                    'c5'  => round($admin->avg('c5') ?? 0, 1),
+                ];
+            })->filter(fn($t) => $t['c1'] > 0 || $t['c5'] > 0)->values();
+        }
+
+        // ── BI: Progress pengisian nilai C1-C5 ──────────────────
+        $biProgress = ['c1' => 0, 'c2' => 0, 'c3' => 0, 'c5' => 0, 'total' => 0];
+        if ($periode) {
+            $totalKandidat = Usulan::where('id_periode', $periode->id)->distinct('id_mitra')->count('id_mitra');
+            $biProgress = [
+                'total' => $totalKandidat,
+                'c1'    => $totalKandidat > 0 ? round((PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c1')->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
+                'c2'    => $totalKandidat > 0 ? round((PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c2')->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
+                'c3'    => $totalKandidat > 0 ? round((PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c3')->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
+                'c5'    => $totalKandidat > 0 ? round((PenilaianAdministrasi::where('id_periode', $periode->id)->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
+            ];
+        }
+
+        // ── BI: Distribusi kategori nilai C5 ────────────────────
+        $biDistribusi = ['Sangat Baik' => 0, 'Baik' => 0, 'Cukup' => 0, 'Kurang' => 0, 'Belum' => 0];
+        if ($periode) {
+            $allC5 = PenilaianAdministrasi::where('id_periode', $periode->id)->pluck('c5');
+            $totalUsulan = Usulan::where('id_periode', $periode->id)->distinct('id_mitra')->count('id_mitra');
+            foreach ($allC5 as $c5) {
+                if ($c5 >= 90)     $biDistribusi['Sangat Baik']++;
+                elseif ($c5 >= 80) $biDistribusi['Baik']++;
+                elseif ($c5 >= 70) $biDistribusi['Cukup']++;
+                else               $biDistribusi['Kurang']++;
+            }
+            $biDistribusi['Belum'] = max(0, $totalUsulan - $allC5->count());
+        }
+
+        // ── BI: Top 10 mitra ranking SMART ──────────────────────
+        $biTopMitra = collect();
+        if ($periode) {
+            $biTopMitra = HasilSmart::with('mitra')
+                ->where('id_periode', $periode->id)
+                ->orderBy('ranking')
+                ->take(10)
+                ->get()
+                ->map(fn($h) => [
+                    'nama'       => $h->mitra->nama,
+                    'kode'       => $h->mitra->kode_mitra,
+                    'nilai'      => round($h->nilai_akhir * 100, 2),
+                    'ranking'    => $h->ranking,
+                ]);
+        }
+
+        // ── BI: Partisipasi kegiatan per tim ────────────────────
+        $biPartisipasi = collect();
+        if ($periode) {
+            $biPartisipasi = Tim::with('ketua')->get()->map(function($tim) use ($periode) {
+                $totalMitraKandidat = Usulan::where('id_periode', $periode->id)
+                    ->where('id_tim', $tim->id)->distinct('id_mitra')->count('id_mitra');
+                return [
+                    'nama_tim'  => $tim->nama_tim,
+                    'kandidat'  => $totalMitraKandidat,
+                ];
+            })->filter(fn($t) => $t['kandidat'] > 0)->values();
+        }
+
         return view('admin.dashboard', compact(
-            'totalMitra', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif'
+            'totalMitra', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif',
+            'biNilaiPerTim', 'biProgress', 'biDistribusi', 'biTopMitra', 'biPartisipasi'
         ));
     }
 }
