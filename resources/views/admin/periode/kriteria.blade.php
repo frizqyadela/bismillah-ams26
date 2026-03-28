@@ -1,0 +1,181 @@
+@extends('layouts.app')
+@section('title', 'Kelola Kriteria')
+@section('page-title', 'Kelola Kriteria Penilaian')
+ 
+@section('content')
+<div class="max-w-3xl mx-auto space-y-6">
+ 
+    {{-- Wizard stepper --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+            @foreach(['Buat Periode', 'Kelola Kriteria', 'Isi AHP', 'Atur Jadwal'] as $idx => $step)
+            <div class="flex items-center">
+                <div class="flex flex-col items-center">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
+                        {{ $idx < 1 ? 'bg-green-500 text-white' : ($idx === 1 ? 'bg-[#1F4E79] text-white' : 'bg-gray-200 text-gray-500') }}">
+                        {{ $idx < 1 ? '✓' : $idx + 1 }}
+                    </div>
+                    <p class="text-xs mt-1 {{ $idx === 1 ? 'text-[#1F4E79] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
+                </div>
+                @if($idx < 3)<div class="w-12 h-0.5 mx-1 mb-4 {{ $idx < 1 ? 'bg-green-500' : 'bg-gray-200' }}"></div>@endif
+            </div>
+            @endforeach
+        </div>
+    </div>
+ 
+    @if(session('success'))
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+        <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+    @if(session('error'))
+    <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+        <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        {{ session('error') }}
+    </div>
+    @endif
+ 
+    {{-- Daftar kriteria yang sudah ada --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+            <div>
+                <h2 class="text-lg font-bold text-gray-900">Kriteria Periode {{ $periode->tahun }}</h2>
+                <p class="text-sm text-gray-500 mt-1">{{ $kriteria->count() }} kriteria aktif</p>
+            </div>
+        </div>
+ 
+        @if($kriteria->count() > 0)
+        <div class="divide-y divide-gray-100">
+            @foreach($kriteria as $k)
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 bg-blue-100 text-blue-700 font-bold text-sm rounded-lg flex items-center justify-center flex-shrink-0">
+                        {{ $k->kode }}
+                    </span>
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">{{ $k->nama }}</p>
+                        <div class="flex gap-2 mt-1">
+                            <span class="text-xs px-2 py-0.5 rounded-full
+                                {{ $k->tipe_input === 'otomatis' ? 'bg-green-100 text-green-700' :
+                                   ($k->tipe_input === 'manual_ketua' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700') }}">
+                                {{ $k->tipe_input === 'otomatis' ? 'Otomatis' :
+                                   ($k->tipe_input === 'manual_ketua' ? 'Ketua Tim' : 'Tim Keuangan') }}
+                            </span>
+                            @if($k->masuk_ahp)
+                            <span class="text-xs px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full">Masuk AHP</span>
+                            @else
+                            <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
+                                Bobot tetap: {{ round($k->bobot_tetap * 100, 1) }}%
+                            </span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                <form action="{{ route('admin.periode.hapus-kriteria', [$periode->id, $k->id]) }}" method="POST"
+                      onsubmit="return confirm('Hapus kriteria {{ $k->nama }}?')">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    </button>
+                </form>
+            </div>
+            @endforeach
+        </div>
+        @else
+        <div class="p-8 text-center text-gray-400">
+            <p class="text-sm">Belum ada kriteria. Tambah kriteria di bawah.</p>
+        </div>
+        @endif
+    </div>
+ 
+    {{-- Form tambah kriteria --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+        <div class="p-6 border-b border-gray-200">
+            <h3 class="text-base font-bold text-gray-900">Tambah Kriteria</h3>
+        </div>
+        <form action="{{ route('admin.periode.simpan-kriteria', $periode->id) }}" method="POST" class="p-6 space-y-4">
+            @csrf
+ 
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kode <span class="text-red-500">*</span></label>
+                    <input type="text" name="kode" placeholder="C1" maxlength="5"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Kriteria <span class="text-red-500">*</span></label>
+                    <input type="text" name="nama" placeholder="Ketepatan Waktu"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+ 
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                <input type="text" name="deskripsi" placeholder="Penjelasan singkat kriteria"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+ 
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Kriteria <span class="text-red-500">*</span></label>
+                    <select name="tipe_kriteria"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="benefit">Benefit (nilai tinggi = lebih baik)</option>
+                        <option value="cost">Cost (nilai rendah = lebih baik)</option>
+                    </select>
+                    <p class="text-xs text-gray-400 mt-1">Contoh cost: biaya, jumlah keluhan</p>
+                </div>
+            </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Masuk AHP? <span class="text-red-500">*</span></label>
+                    <select name="masuk_ahp" id="masuk_ahp" onchange="toggleBobot(this.value)"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="1">Ya — bobot dari AHP</option>
+                        <option value="0">Tidak — bobot tetap</option>
+                    </select>
+                </div>
+            </div>
+ 
+            <div id="bobot-tetap-wrapper" class="hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    Bobot Tetap (0–1) <span class="text-red-500">*</span>
+                </label>
+                <input type="number" name="bobot_tetap" min="0" max="1" step="0.01"
+                    placeholder="Contoh: 0.20 untuk 20%"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <p class="text-xs text-gray-400 mt-1">Masukkan nilai antara 0 dan 1. Contoh: 0.20 = 20%</p>
+            </div>
+ 
+            <button type="submit"
+                class="w-full py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                + Tambah Kriteria
+            </button>
+        </form>
+    </div>
+ 
+    {{-- Tombol lanjut --}}
+    @if($kriteria->count() >= 2)
+    <div class="flex justify-end">
+        <a href="{{ route('admin.periode.ahp', $periode->id) }}"
+           class="px-6 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+            Lanjut ke AHP →
+        </a>
+    </div>
+    @else
+    <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-700 text-center">
+        Tambah minimal 2 kriteria yang masuk AHP untuk melanjutkan.
+    </div>
+    @endif
+ 
+</div>
+ 
+@push('scripts')
+<script>
+function toggleBobot(val) {
+    document.getElementById('bobot-tetap-wrapper').classList.toggle('hidden', val === '1');
+}
+</script>
+@endpush
+ 
+@endsection

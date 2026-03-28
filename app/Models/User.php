@@ -1,0 +1,29 @@
+<?php
+namespace App\Models;
+ 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+ 
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+ 
+    protected $fillable = ['nama', 'username', 'password', 'role'];
+ 
+    protected $hidden = ['password', 'remember_token'];
+ 
+    protected $casts = ['password' => 'hashed'];
+ 
+    // Relasi: user bisa jadi ketua di banyak tim
+    public function tim()
+    {
+        return $this->hasMany(Tim::class, 'id_ketua');
+    }
+ 
+    // Cek role
+    public function isAdmin(): bool { return $this->role === 'admin'; }
+    public function isKetuaTim(): bool { return $this->role === 'ketua_tim'; }
+    public function isTimKeuangan(): bool { return $this->role === 'tim_keuangan'; }
+    public function isSupervisor(): bool { return $this->role === 'supervisor'; }
+}

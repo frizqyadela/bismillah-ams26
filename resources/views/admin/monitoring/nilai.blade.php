@@ -1,0 +1,222 @@
+@extends('layouts.app')
+@section('title', 'Monitoring Nilai')
+@section('page-title', 'Monitoring Nilai')
+
+@section('content')
+<div class="space-y-6">
+
+    {{-- Header --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Monitoring Nilai</h1>
+            <p class="text-gray-500 text-sm mt-1">
+                @if($periode)
+                Pantau progres pengisian nilai C1–C5 semua kandidat — AMS {{ $periode->tahun }}
+                @else
+                Belum ada periode aktif
+                @endif
+            </p>
+        </div>
+        @if($periode && $siapHitung)
+        <form action="{{ route('admin.smart.hitung') }}" method="POST"
+              onsubmit="return confirm('Hitung SMART sekarang?\n\nPastikan semua nilai sudah terisi sebelum melanjutkan.')">
+            @csrf
+            <button type="submit"
+                class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition shadow">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+                Hitung SMART Sekarang
+            </button>
+        </form>
+        @elseif($periode)
+        <button disabled
+            class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+            Nilai Belum Lengkap
+        </button>
+        @endif
+    </div>
+
+    @if(!$periode)
+    <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+        Belum ada periode aktif.
+    </div>
+    @else
+
+    {{-- Progress overview --}}
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+            <p class="text-xs text-gray-500 mb-1">Total Kandidat</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $totalKandidat }}</p>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+            <p class="text-xs text-gray-500 mb-1">Lengkap C1-C3</p>
+            <p class="text-2xl font-bold {{ $totalLengkapC123 == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
+                {{ $totalLengkapC123 }}/{{ $totalKandidat }}
+            </p>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+            <p class="text-xs text-gray-500 mb-1">Lengkap C5</p>
+            <p class="text-2xl font-bold {{ $totalLengkapC5 == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
+                {{ $totalLengkapC5 }}/{{ $totalKandidat }}
+            </p>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+            <p class="text-xs text-gray-500 mb-1">Semua Lengkap</p>
+            <p class="text-2xl font-bold {{ $totalLengkap == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
+                {{ $totalLengkap }}/{{ $totalKandidat }}
+            </p>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
+            <p class="text-xs text-gray-500 mb-1">Status SMART</p>
+            @if($hasilSmart)
+            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-semibold">✓ Sudah Dihitung</span>
+            @else
+            <span class="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full font-semibold">Belum</span>
+            @endif
+        </div>
+    </div>
+
+    {{-- Banner siap/belum hitung --}}
+    @if($siapHitung && !$hasilSmart)
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-300 rounded-xl">
+        <svg class="w-6 h-6 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        <p class="text-green-800 font-medium text-sm">Semua nilai sudah lengkap! Klik tombol <strong>"Hitung SMART Sekarang"</strong> untuk menghitung ranking.</p>
+    </div>
+    @elseif($hasilSmart)
+    <div class="flex items-center gap-3 p-4 bg-blue-50 border border-blue-300 rounded-xl">
+        <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        <p class="text-blue-800 font-medium text-sm">Perhitungan SMART sudah selesai. Lihat hasil di halaman <a href="{{ route('admin.ranking.index') }}" class="underline font-bold">Ranking & Laporan</a>.</p>
+    </div>
+    @else
+    <div class="flex items-center gap-3 p-4 bg-orange-50 border border-orange-200 rounded-xl">
+        <svg class="w-6 h-6 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+        <p class="text-orange-800 text-sm">Masih ada nilai yang belum diisi. Tombol hitung SMART akan aktif setelah semua nilai lengkap.</p>
+    </div>
+    @endif
+
+    {{-- Filter --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+        <form method="GET" action="{{ route('admin.monitoring.nilai') }}" class="flex flex-wrap gap-3 items-center">
+            <select name="tim" onchange="this.form.submit()"
+                class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Semua Tim</option>
+                @foreach($timList as $t)
+                <option value="{{ $t->id }}" {{ request('tim') == $t->id ? 'selected' : '' }}>
+                    {{ $t->nama_tim }}
+                </option>
+                @endforeach
+            </select>
+            <select name="status" onchange="this.form.submit()"
+                class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Semua Status</option>
+                <option value="lengkap" {{ request('status') == 'lengkap' ? 'selected' : '' }}>Lengkap</option>
+                <option value="belum_c5" {{ request('status') == 'belum_c5' ? 'selected' : '' }}>Belum C5</option>
+                <option value="belum" {{ request('status') == 'belum' ? 'selected' : '' }}>Belum Dinilai</option>
+            </select>
+            @if(request('tim') || request('status'))
+            <a href="{{ route('admin.monitoring.nilai') }}" class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">Reset</a>
+            @endif
+            <span class="text-sm text-gray-400 ml-auto">{{ $data->count() }} kandidat</span>
+        </form>
+    </div>
+
+    {{-- Tabel --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mitra</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tim</th>
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C1</th>
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C2</th>
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C3</th>
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C4</th>
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C5</th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($data as $idx => $row)
+                    @php
+                        $lengkapC123 = $row['c1'] && $row['c2'] && $row['c3'];
+                        $lengkapAll  = $lengkapC123 && $row['c5'];
+                        $statusBadge = $lengkapAll
+                            ? ['label'=>'Lengkap',  'class'=>'bg-green-100 text-green-700']
+                            : ($lengkapC123
+                                ? ['label'=>'Belum C5', 'class'=>'bg-yellow-100 text-yellow-700']
+                                : ['label'=>'Belum',    'class'=>'bg-red-100 text-red-600']);
+                    @endphp
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-4 py-3 text-sm text-gray-500">{{ $idx + 1 }}</td>
+                        <td class="px-4 py-3">
+                            <p class="text-sm font-medium text-gray-900">{{ $row['nama'] }}</p>
+                            <p class="text-xs text-gray-400 font-mono">{{ $row['sobat_id'] }}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
+                                {{ $row['tim'] }}
+                            </span>
+                        </td>
+                        {{-- C1 --}}
+                        <td class="px-3 py-3 text-center">
+                            @if($row['c1'])
+                            <span class="text-sm font-semibold text-gray-900">{{ $row['c1'] }}</span>
+                            @else
+                            <span class="text-gray-300 text-lg">—</span>
+                            @endif
+                        </td>
+                        {{-- C2 --}}
+                        <td class="px-3 py-3 text-center">
+                            @if($row['c2'])
+                            <span class="text-sm font-semibold text-gray-900">{{ $row['c2'] }}</span>
+                            @else
+                            <span class="text-gray-300 text-lg">—</span>
+                            @endif
+                        </td>
+                        {{-- C3 --}}
+                        <td class="px-3 py-3 text-center">
+                            @if($row['c3'])
+                            <span class="text-sm font-semibold text-gray-900">{{ $row['c3'] }}</span>
+                            @else
+                            <span class="text-gray-300 text-lg">—</span>
+                            @endif
+                        </td>
+                        {{-- C4 otomatis --}}
+                        <td class="px-3 py-3 text-center">
+                            <span class="text-sm font-semibold {{ $row['c4'] > 0 ? 'text-blue-700' : 'text-gray-300' }}">
+                                {{ $row['c4'] }}
+                            </span>
+                        </td>
+                        {{-- C5 --}}
+                        <td class="px-3 py-3 text-center">
+                            @if($row['c5'])
+                            <span class="text-sm font-semibold text-gray-900">{{ $row['c5'] }}</span>
+                            @else
+                            <span class="text-gray-300 text-lg">—</span>
+                            @endif
+                        </td>
+                        {{-- Status --}}
+                        <td class="px-4 py-3 text-center">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full {{ $statusBadge['class'] }}">
+                                {{ $statusBadge['label'] }}
+                            </span>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="9" class="px-4 py-12 text-center text-gray-400">
+                            <p class="font-medium">Belum ada kandidat</p>
+                            <p class="text-sm mt-1">Kandidat akan muncul setelah ketua tim mengusulkan nominasi</p>
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @endif
+</div>
+@endsection

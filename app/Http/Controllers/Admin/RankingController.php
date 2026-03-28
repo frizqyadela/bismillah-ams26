@@ -1,0 +1,31 @@
+<?php
+namespace App\Http\Controllers\Admin;
+ 
+use App\Http\Controllers\Controller;
+use App\Models\Periode;
+use App\Models\HasilSmart;
+use App\Models\Kriteria;
+ 
+class RankingController extends Controller
+{
+    public function index()
+    {
+        $periode  = Periode::where('status', 'aktif')->first();
+        $hasil    = collect();
+        $kriteria = collect();
+ 
+        if ($periode) {
+            $hasil = HasilSmart::with('mitra')
+                               ->where('id_periode', $periode->id)
+                               ->orderBy('ranking')
+                               ->get();
+ 
+            $kriteria = Kriteria::where('id_periode', $periode->id)
+                                ->where('status_aktif', true)
+                                ->orderBy('urutan')
+                                ->get();
+        }
+ 
+        return view('admin.ranking.index', compact('periode', 'hasil', 'kriteria'));
+    }
+}

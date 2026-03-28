@@ -1,0 +1,152 @@
+@extends('layouts.app')
+@section('title', 'Ranking SMART')
+@section('page-title', 'Ranking SMART')
+
+@section('content')
+<div class="space-y-6">
+
+    {{-- Header --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Ranking & Laporan</h1>
+            <p class="text-gray-500 text-sm mt-1">
+                Hasil perhitungan SMART — AMS {{ $periode?->tahun }}
+            </p>
+        </div>
+        @if($hasil->count() > 0)
+        <div class="flex gap-2">
+            <form action="{{ route('admin.smart.hitung') }}" method="POST"
+                  onsubmit="return confirm('Hitung ulang SMART? Data ranking lama akan ditimpa.')">
+                @csrf
+                <button type="submit"
+                    class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
+                    Hitung Ulang
+                </button>
+            </form>
+        </div>
+        @endif
+    </div>
+
+    @if(!$periode)
+    <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+        Belum ada periode aktif.
+    </div>
+    @elseif($hasil->isEmpty())
+    <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
+        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        <p class="font-medium text-gray-600 text-lg">Belum ada hasil perhitungan</p>
+        <p class="text-sm mt-2">Pergi ke halaman Monitoring Nilai dan klik "Hitung SMART" setelah semua nilai terisi</p>
+        <a href="{{ route('admin.monitoring.nilai') }}"
+           class="inline-block mt-4 px-5 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium">
+            Ke Monitoring Nilai →
+        </a>
+    </div>
+    @else
+
+    @if(session('success'))
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+
+    {{-- Info dihitung --}}
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
+        <svg class="w-5 h-5 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <p class="text-blue-800 text-sm">
+            Perhitungan terakhir: <strong>{{ $hasil->first()?->updated_at?->format('d M Y, H:i') }}</strong>
+            — {{ $hasil->count() }} kandidat diranking
+        </p>
+    </div>
+
+    {{-- Top 5 cards --}}
+    <div>
+        <h2 class="text-base font-bold text-gray-900 mb-3">🏆 Top 5 Kandidat</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            @foreach($hasil->take(5) as $h)
+            <div class="bg-white rounded-xl border-2 p-4 text-center
+                {{ $h->ranking == 1 ? 'border-yellow-400 bg-yellow-50' :
+                   ($h->ranking == 2 ? 'border-gray-300 bg-gray-50' :
+                   ($h->ranking == 3 ? 'border-orange-300 bg-orange-50' :
+                   'border-gray-200')) }}">
+                <div class="text-2xl mb-1">
+                    {{ $h->ranking == 1 ? '🥇' : ($h->ranking == 2 ? '🥈' : ($h->ranking == 3 ? '🥉' : '#'.$h->ranking)) }}
+                </div>
+                <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama }}</p>
+                <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->sobat_id }}</p>
+                <p class="text-lg font-bold text-blue-700 mt-2">{{ round($h->nilai_akhir, 4) }}</p>
+            </div>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- Tabel lengkap --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="font-bold text-gray-900">Ranking Lengkap</h2>
+            <span class="text-sm text-gray-400">{{ $hasil->count() }} kandidat</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase w-16">Rank</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tim</th>
+                        @foreach($kriteria as $k)
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase w-16">
+                            {{ $k->kode }}
+                        </th>
+                        @endforeach
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nilai Akhir</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @foreach($hasil as $h)
+                    @php
+                        $detail = json_decode($h->detail_raw, true) ?? [];
+                        $usulan = \App\Models\Usulan::with('tim')
+                            ->where('id_periode', $periode->id)
+                            ->where('id_mitra', $h->id_mitra)
+                            ->first();
+                    @endphp
+                    <tr class="hover:bg-gray-50 transition {{ $h->ranking <= 5 ? 'bg-yellow-50/30' : '' }}">
+                        <td class="px-4 py-3 text-center">
+                            <div class="w-8 h-8 rounded-full mx-auto flex items-center justify-center font-bold text-sm
+                                {{ $h->ranking == 1 ? 'bg-yellow-400 text-yellow-900' :
+                                   ($h->ranking == 2 ? 'bg-gray-300 text-gray-700' :
+                                   ($h->ranking == 3 ? 'bg-orange-300 text-orange-800' :
+                                   ($h->ranking <= 5 ? 'bg-blue-100 text-blue-700' :
+                                   'bg-gray-100 text-gray-500'))) }}">
+                                {{ $h->ranking }}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama }}</p>
+                            <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->sobat_id }}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                                {{ $usulan?->tim->nama_tim ?? '-' }}
+                            </span>
+                        </td>
+                        @foreach($kriteria as $k)
+                        <td class="px-3 py-3 text-center text-sm text-gray-700">
+                            {{ $detail[$k->kode] ?? '—' }}
+                        </td>
+                        @endforeach
+                        <td class="px-4 py-3 text-center">
+                            <span class="text-base font-bold text-blue-700">
+                                {{ round($h->nilai_akhir, 4) }}
+                            </span>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @endif
+</div>
+@endsection

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'SPK AMS') - BPS Kota Padang</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .sidebar { background: #1a2e4a; }
+        .menu-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; color:#94a3b8; font-size:14px; text-decoration:none; margin-bottom:2px; transition:all .15s; }
+        .menu-item:hover { background:#243b55; color:#e2e8f0; }
+        .menu-item.active { background:#f59e0b; color:#1a2e4a; font-weight:600; }
+        .menu-item.active svg { color:#1a2e4a; }
+        .menu-item svg { width:18px; height:18px; flex-shrink:0; }
+        .menu-section { font-size:10px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:0 12px; margin:16px 0 6px; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+<div class="flex h-screen overflow-hidden">
+
+    <aside class="sidebar w-64 flex flex-col flex-shrink-0 overflow-y-auto">
+        <div class="p-5 flex items-center gap-3 border-b border-slate-700">
+            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            </div>
+            <div>
+                <p class="text-white font-bold text-sm leading-tight">BPS Kota Padang</p>
+                <p class="text-slate-400 text-xs">Sistem AMS</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-3">
+            <a href="{{ route('ketua-tim.dashboard') }}"
+               class="menu-item {{ request()->routeIs('ketua-tim.dashboard') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                <span>Dashboard</span>
+            </a>
+
+            <p class="menu-section">Kegiatan</p>
+            <a href="{{ route('ketua-tim.kegiatan') }}"
+               class="menu-item {{ request()->routeIs('ketua-tim.kegiatan*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                <span>Kegiatan Survei</span>
+            </a>
+
+            <p class="menu-section">Penilaian</p>
+            <a href="{{ route('ketua-tim.usulan') }}"
+               class="menu-item {{ request()->routeIs('ketua-tim.usulan*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                <span>Usulkan Kandidat</span>
+            </a>
+            <a href="{{ route('ketua-tim.nilai') }}"
+               class="menu-item {{ request()->routeIs('ketua-tim.nilai*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4zm2.5 2.1h-15V5h15v14.1zm0-16.1h-15c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                <span>Input Nilai</span>
+            </a>
+        </nav>
+<a href="{{ route('profile.index') }}"
+   class="menu-item {{ request()->routeIs('profile*') ? 'active' : '' }}">
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+    <span>Profil Saya</span>
+</a>
+        <div class="p-3 border-t border-slate-700">
+            <div class="flex items-center gap-3 px-2 py-2 mb-2">
+                <div class="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-white text-sm font-semibold truncate">{{ Auth::user()->nama }}</p>
+                    <p class="text-slate-400 text-xs">Ketua Tim</p>
+                </div>
+            </div>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit"
+                    class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold"
+                    style="background:#ef4444; color:white;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+                    Keluar
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto flex flex-col">
+        <div class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+                <span>Ketua Tim</span>
+                <span>•</span>
+                @php $timKetua = \App\Models\Tim::where('id_ketua', Auth::id())->first(); @endphp
+                <span class="font-medium text-gray-800">{{ $timKetua?->nama_tim ?? 'Tim tidak ditemukan' }}</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                </div>
+                <span class="text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
+            </div>
+        </div>
+
+        <div class="flex-1 p-6">
+            @yield('content')
+        </div>
+    </main>
+</div>
+@stack('scripts')
+</body>
+</html>

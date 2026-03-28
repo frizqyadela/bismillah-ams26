@@ -1,0 +1,163 @@
+@extends('layouts.app')
+@section('title', 'Periode Penilaian')
+@section('page-title', 'Periode Penilaian')
+ 
+@section('content')
+<div class="space-y-6">
+ 
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Periode Penilaian AMS</h1>
+            <p class="text-gray-500 text-sm mt-1">Kelola periode tahunan program Anugrah Mitra Statistik</p>
+        </div>
+        <a href="{{ route('admin.periode.create') }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1F4E79] text-white text-sm font-medium hover:bg-[#17375a] transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Buat Periode Baru
+        </a>
+    </div>
+ 
+    @if(session('success'))
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+        <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+    @if(session('error'))
+    <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+        <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        {{ session('error') }}
+    </div>
+    @endif
+ 
+    @forelse($periodeList as $p)
+    @php
+        $ahpValid = \App\Models\AhpHasilPeriode::where('id_periode', $p->id)->where('status_valid', true)->exists();
+        $faseDone = \App\Models\FasePeriode::where('id_periode', $p->id)->count() === 3;
+    @endphp
+    <div class="bg-white rounded-xl border {{ $p->status === 'aktif' ? 'border-blue-400 shadow-md' : 'border-gray-200 shadow-sm' }} p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center
+                    {{ $p->status === 'aktif' ? 'bg-blue-600' : ($p->status === 'selesai' ? 'bg-gray-400' : 'bg-yellow-500') }}">
+                    <span class="text-white font-bold text-lg">{{ substr($p->tahun, 2) }}</span>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">AMS {{ $p->tahun }}</h3>
+                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full
+                        {{ $p->status === 'aktif' ? 'bg-blue-100 text-blue-700' :
+                           ($p->status === 'selesai' ? 'bg-gray-100 text-gray-600' : 'bg-yellow-100 text-yellow-700') }}">
+                        {{ ucfirst($p->status) }}
+                    </span>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                 {{-- Tombol Edit Jadwal — tampil untuk semua status --}}
+            <a href="{{ route('admin.periode.edit', $p->id) }}"
+            class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                Edit Jadwal
+            </a>
+
+            @if($p->status === 'aktif')
+            @php
+                $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
+                                                                ->where('status_teladan', true)
+                                                                ->exists();
+            @endphp
+            <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
+                onsubmit="return confirm('Tutup periode AMS {{ $p->tahun }}?\n\nSetelah ditutup, periode tidak bisa diaktifkan kembali.')">
+                @csrf
+                <button type="submit"
+                    class="{{ $sudahKonfirmasi ? 'border-red-300 text-red-600 hover:bg-red-50' : 'border-gray-200 text-gray-300 cursor-not-allowed' }} px-3 py-1.5 text-sm border rounded-lg transition"
+                    {{ $sudahKonfirmasi ? '' : 'disabled' }}
+                    title="{{ $sudahKonfirmasi ? 'Tutup periode' : 'Tunggu konfirmasi Kepala BPS terlebih dahulu' }}">
+                    Tutup Periode
+                </button>
+            </form>
+            @endif
+            
+                {{-- Tombol lanjutkan setup jika draft --}}
+                @if($p->status === 'draft')
+                    @if($p->kriteria_count === 0)
+                    <a href="{{ route('admin.periode.kriteria', $p->id) }}"
+                       class="px-3 py-1.5 text-sm bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">
+                        Lanjutkan Setup
+                    </a>
+                    @elseif(!$ahpValid)
+                    <a href="{{ route('admin.periode.ahp', $p->id) }}"
+                       class="px-3 py-1.5 text-sm bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition">
+                        Isi AHP
+                    </a>
+                    @elseif(!$faseDone)
+                    <a href="{{ route('admin.periode.jadwal', $p->id) }}"
+                       class="px-3 py-1.5 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                        Atur Jadwal
+                    </a>
+                    <a href="{{ route('admin.periode.edit', $p->id) }}"
+                    class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                        Edit Jadwal
+                    </a>
+                    @endif
+                    <form action="{{ route('admin.periode.destroy', $p->id) }}" method="POST"
+                          onsubmit="return confirm('Hapus periode {{ $p->tahun }}?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
+                            Hapus
+                        </button>
+                    </form>
+                @endif
+                @if($p->status !== 'selesai')
+<form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST"
+      onsubmit="return confirm('⚠️ Reset semua data penilaian periode {{ $p->tahun }}?\n\nIni akan menghapus:\n- Semua usulan kandidat\n- Semua nilai C1/C2/C3/C5\n- Semua data kegiatan mitra\n- Hasil perhitungan SMART\n\nAksi ini tidak bisa dibatalkan!')">
+    @csrf
+    <button type="submit"
+        class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
+        Reset Data
+    </button>
+</form>
+@endif
+            </div>
+        </div>
+ 
+        {{-- Progress setup --}}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="flex items-center gap-2 p-3 rounded-lg {{ $p->kriteria_count > 0 ? 'bg-green-50' : 'bg-gray-50' }}">
+                <span class="text-lg">{{ $p->kriteria_count > 0 ? '✅' : '⬜' }}</span>
+                <div>
+                    <p class="text-xs font-medium text-gray-700">Kriteria</p>
+                    <p class="text-xs text-gray-500">{{ $p->kriteria_count }} kriteria</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-lg {{ $ahpValid ? 'bg-green-50' : 'bg-gray-50' }}">
+                <span class="text-lg">{{ $ahpValid ? '✅' : '⬜' }}</span>
+                <div>
+                    <p class="text-xs font-medium text-gray-700">Bobot AHP</p>
+                    <p class="text-xs text-gray-500">{{ $ahpValid ? 'Valid' : 'Belum' }}</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-lg {{ $faseDone ? 'bg-green-50' : 'bg-gray-50' }}">
+                <span class="text-lg">{{ $faseDone ? '✅' : '⬜' }}</span>
+                <div>
+                    <p class="text-xs font-medium text-gray-700">Jadwal Fase</p>
+                    <p class="text-xs text-gray-500">{{ $faseDone ? 'Sudah diatur' : 'Belum' }}</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-lg {{ $p->status === 'aktif' ? 'bg-green-50' : 'bg-gray-50' }}">
+                <span class="text-lg">{{ $p->status === 'aktif' ? '✅' : '⬜' }}</span>
+                <div>
+                    <p class="text-xs font-medium text-gray-700">Status</p>
+                    <p class="text-xs text-gray-500">{{ ucfirst($p->status) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    @empty
+    <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
+        <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+        <p class="font-medium">Belum ada periode penilaian</p>
+        <p class="text-sm mt-1">Buat periode baru untuk memulai program AMS</p>
+    </div>
+    @endforelse
+ 
+</div>
+@endsection

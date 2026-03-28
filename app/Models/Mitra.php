@@ -1,0 +1,93 @@
+<?php
+namespace App\Models;
+ 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+ 
+class Mitra extends Model
+{
+    use HasFactory;
+ 
+    protected $table = 'mitra';
+    protected $fillable = [
+        'kode_mitra', 'nama', 'posisi', 'tempat_lahir', 'tanggal_lahir',
+        'jenis_kelamin', 'pendidikan', 'pekerjaan_lain',
+        'no_telp', 'email', 'alamat', 'status_aktif'
+    ];
+ 
+    protected $casts = [
+        'tanggal_lahir' => 'date',
+        'status_aktif'  => 'boolean',
+    ];
+ 
+    // Relasi ke kegiatan_mitra
+    public function kegiatanMitra()
+    {
+        return $this->hasMany(KegiatanMitra::class, 'id_mitra');
+    }
+ 
+    // Relasi ke usulan
+    public function usulan()
+    {
+        return $this->hasMany(Usulan::class, 'id_mitra');
+    }
+ 
+    // Relasi ke penilaian teknis
+    public function penilaianTeknis()
+    {
+        return $this->hasMany(PenilaianTeknis::class, 'id_mitra');
+    }
+ 
+    // Relasi ke penilaian administrasi
+    public function penilaianAdministrasi()
+    {
+        return $this->hasMany(PenilaianAdministrasi::class, 'id_mitra');
+    }
+ 
+    // Relasi ke hasil smart
+    public function hasilSmart()
+    {
+        return $this->hasMany(HasilSmart::class, 'id_mitra');
+    }
+ 
+    // Relasi ke konfirmasi teladan
+    public function konfirmasiTeladan()
+    {
+        return $this->hasMany(KonfirmasiTeladan::class, 'id_mitra');
+    }
+ 
+    // Hitung C4 untuk periode tertentu
+    public function hitungC4($id_periode)
+    {
+        return $this->kegiatanMitra()
+                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $id_periode))
+                    ->count();
+    }
+ 
+    // Cek apakah pernah jadi mitra teladan
+    public function pernahMenang(): bool
+    {
+        return $this->konfirmasiTeladan()
+                    ->where('status_teladan', true)
+                    ->exists();
+    }
+
+    public static function generateKodeMitra(): string
+    {
+        $tahun  = date('Y');
+        $prefix = 'MTR-' . $tahun . '-';
+
+        $last = self::where('kode_mitra', 'like', $prefix . '%')
+                    ->orderBy('kode_mitra', 'desc')
+                    ->first();
+
+        if ($last) {
+            $lastNumber = intval(substr($last->kode_mitra, -3));
+            $newNumber  = str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
+        } else {
+            $newNumber = '001';
+        }
+
+        return $prefix . $newNumber;
+    }
+}

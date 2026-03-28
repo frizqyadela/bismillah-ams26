@@ -1,0 +1,375 @@
+@extends('layouts.ketua')
+@section('title', 'Input Nilai Teknis')
+
+@section('content')
+<div class="space-y-6">
+
+@if(!$tim || !$periode)
+<div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+    {{ !$tim ? 'Anda belum di-assign ke tim.' : 'Belum ada periode aktif.' }}
+</div>
+
+@elseif($faseStatus === 'belum')
+<div class="flex flex-col items-center justify-center py-20 text-center">
+    <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+    </div>
+    <h2 class="text-xl font-bold text-gray-700">Fase Input Nilai Belum Dibuka</h2>
+    <p class="text-gray-500 text-sm mt-2">
+        @if($fase4)
+        Fase input nilai akan dibuka pada
+        <span class="font-semibold text-blue-700">{{ \Carbon\Carbon::parse($fase4->tanggal_buka)->format('d M Y') }}</span>
+        @else
+        Admin belum mengatur jadwal fase input nilai.
+        @endif
+    </p>
+    <a href="{{ route('ketua-tim.usulan') }}"
+       class="mt-4 px-5 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+        ← Kembali ke Usulan
+    </a>
+</div>
+
+@elseif($kandidat->isEmpty())
+<div class="bg-yellow-50 border-2 border-yellow-300 rounded-xl p-8 text-center">
+    <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8 text-yellow-600" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+    </div>
+    <h2 class="text-2xl font-bold text-gray-900 mb-2">Lengkapi Nominasi Terlebih Dahulu</h2>
+    <p class="text-gray-700 mb-2">Anda harus menominasikan <strong>5 kandidat terbaik</strong> sebelum dapat melakukan penilaian C1-C3</p>
+    <p class="text-sm text-gray-500">Saat ini: <strong>{{ $kandidat->count() }}/5 kandidat</strong> telah dinominasikan</p>
+    <a href="{{ route('ketua-tim.usulan') }}"
+       class="inline-flex items-center gap-2 mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium">
+        Lanjutkan Nominasi →
+    </a>
+</div>
+
+@else
+
+@if(session('success'))
+<div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+    <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+    {{ session('success') }}
+</div>
+@endif
+
+{{-- Header --}}
+<div class="bg-gradient-to-r from-[#1F4E79] to-[#2E75B6] rounded-xl p-6 text-white shadow-lg">
+    <h1 class="text-2xl font-bold mb-1">📝 Input Nilai Teknis (C1, C2, C3)</h1>
+    <p class="text-blue-100 text-sm">Input nilai untuk 5 kandidat terbaik yang telah dinominasikan</p>
+    <div class="flex flex-wrap items-center gap-4 text-blue-100 text-sm mt-3">
+        <span>📊 {{ $kandidat->count() }} kandidat finalis</span>
+        <span>•</span>
+        <span>✅ Sudah diisi: {{ $nilaiAda->count() }}/{{ $kandidat->count() }}</span>
+        @if($fase4)
+        <span>•</span>
+        <span>⏰ Deadline: {{ \Carbon\Carbon::parse($fase4->tanggal_tutup)->format('d M Y') }}</span>
+        @endif
+    </div>
+    @if($nilaiAda->count() < $kandidat->count())
+    <div class="mt-3">
+        <span class="inline-flex items-center gap-2 px-3 py-1 bg-yellow-500 text-yellow-900 rounded-full text-xs font-medium">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+            Belum Disimpan Semua
+        </span>
+    </div>
+    @else
+    <div class="mt-3">
+        <span class="inline-flex items-center gap-2 px-3 py-1 bg-green-500 text-green-900 rounded-full text-xs font-medium">
+            ✓ Semua Nilai Sudah Diisi
+        </span>
+    </div>
+    @endif
+</div>
+
+{{-- Info --}}
+<div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+    <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <p class="text-sm text-blue-900">
+            <strong>Catatan:</strong> Anda hanya perlu menilai <strong>5 kandidat finalis</strong> yang telah dinominasikan.
+            Nilai C4 (Jumlah Kegiatan) dihitung <strong>otomatis</strong> dari sistem. Skor SMART akan terlihat setelah perhitungan selesai.
+        </p>
+    </div>
+</div>
+
+{{-- Tabel Input Nilai --}}
+<form action="{{ route('ketua-tim.simpan-nilai') }}" method="POST" id="form-nilai">
+    @csrf
+    <div class="bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="text-left py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-10">No</th>
+                        <th class="text-left py-4 px-4 font-semibold text-gray-700 border-r border-gray-100">Nama Mitra</th>
+
+                        {{-- C1 --}}
+                        <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
+                            <div class="flex items-center justify-center gap-1">
+                                C1 — Ket. Waktu
+                                <button type="button" onclick="toggleTooltip('tt-c1')"
+                                    class="text-gray-400 hover:text-gray-600">
+                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                </button>
+                            </div>
+                            <div class="text-xs text-gray-400 font-normal">(1–100)</div>
+                            <div id="tt-c1" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
+                                Tingkat kedisiplinan mitra dalam menyelesaikan dan menyerahkan dokumen hasil survei sesuai tenggat waktu
+                            </div>
+                        </th>
+
+                        {{-- C2 --}}
+                        <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
+                            <div class="flex items-center justify-center gap-1">
+                                C2 — Kual. Data
+                                <button type="button" onclick="toggleTooltip('tt-c2')"
+                                    class="text-gray-400 hover:text-gray-600">
+                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                </button>
+                            </div>
+                            <div class="text-xs text-gray-400 font-normal">(1–100)</div>
+                            <div id="tt-c2" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
+                                Tingkat akurasi, kelengkapan, dan kebenaran data hasil sensus/survei yang dikumpulkan mitra
+                            </div>
+                        </th>
+
+                        {{-- C3 --}}
+                        <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
+                            <div class="flex items-center justify-center gap-1">
+                                C3 — Sikap
+                                <button type="button" onclick="toggleTooltip('tt-c3')"
+                                    class="text-gray-400 hover:text-gray-600">
+                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                </button>
+                            </div>
+                            <div class="text-xs text-gray-400 font-normal">(1–100)</div>
+                            <div id="tt-c3" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
+                                Evaluasi terhadap etika kerja, kemampuan komunikasi, dan tingkat kooperatif mitra saat berkoordinasi
+                            </div>
+                        </th>
+
+                        {{-- C4 --}}
+                        <th class="text-center py-4 px-4 font-semibold text-gray-700 w-32">
+                            <div class="flex items-center justify-center gap-1">
+                                C4 — Jml Kegiatan
+                                <button type="button" onclick="toggleTooltip('tt-c4')"
+                                    class="text-gray-400 hover:text-gray-600">
+                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                </button>
+                            </div>
+                            <div class="text-xs text-gray-400 font-normal">(otomatis)</div>
+                            <div id="tt-c4" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
+                                Dihitung otomatis dari jumlah kegiatan survei yang diikuti mitra
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($kandidat as $idx => $u)
+                    @php
+                        $nm = $nilaiAda[$u->id_mitra] ?? null;
+                        $c4 = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+                                ->where('id_tim', $tim->id)
+                                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                                ->count();
+                        $sudahDiisi = $nm && $nm->c1 && $nm->c2 && $nm->c3;
+                    @endphp
+                    <input type="hidden" name="nilai[{{ $idx }}][id_mitra]" value="{{ $u->id_mitra }}">
+                    <tr class="{{ $idx % 2 == 0 ? 'bg-white' : 'bg-gray-50' }} border-b border-gray-100 hover:bg-blue-50/30 transition">
+                        <td class="py-4 px-4 text-gray-500 text-sm border-r border-gray-100">{{ $idx+1 }}</td>
+                        <td class="py-4 px-4 border-r border-gray-100">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-[#1F4E79] rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                    {{ strtoupper(substr($u->mitra->nama, 0, 1)) }}
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">{{ $u->mitra->nama }}</p>
+                                    <p class="text-xs text-gray-400 font-mono">{{ $u->mitra->sobat_id }}</p>
+                                </div>
+                                @if($sudahDiisi)
+                                <span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">✓ Dinilai</span>
+                                @endif
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-center border-r border-gray-100">
+                            <input type="number" name="nilai[{{ $idx }}][c1]"
+                                value="{{ old("nilai.$idx.c1", $nm?->c1) }}"
+                                min="1" max="100" step="0.01"
+                                placeholder="0"
+                                class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </td>
+                        <td class="py-4 px-4 text-center border-r border-gray-100">
+                            <input type="number" name="nilai[{{ $idx }}][c2]"
+                                value="{{ old("nilai.$idx.c2", $nm?->c2) }}"
+                                min="1" max="100" step="0.01"
+                                placeholder="0"
+                                class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </td>
+                        <td class="py-4 px-4 text-center border-r border-gray-100">
+                            <input type="number" name="nilai[{{ $idx }}][c3]"
+                                value="{{ old("nilai.$idx.c3", $nm?->c3) }}"
+                                min="1" max="100" step="0.01"
+                                placeholder="0"
+                                class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            <button type="button"
+                                onclick="openC4Detail({{ $u->id_mitra }}, '{{ addslashes($u->mitra->nama) }}')"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold hover:bg-blue-200 transition">
+                                {{ $c4 }}
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        {{-- Actions --}}
+        <div class="bg-gray-50 p-6 space-y-4 border-t border-gray-200">
+            <div class="flex gap-4">
+                <button type="submit"
+                    class="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#1F4E79] text-white rounded-lg hover:bg-[#17375a] transition shadow-lg text-base font-semibold">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+                    💾 Simpan Semua Nilai
+                </button>
+            </div>
+            <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
+                <strong>Catatan:</strong> Nilai yang disimpan akan digunakan untuk menghitung skor SMART.
+                Hasil akhir akan tampil setelah perhitungan SMART selesai dilakukan.
+            </div>
+        </div>
+    </div>
+</form>
+
+{{-- Panduan Rubrik --}}
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <button type="button" onclick="togglePanduan()"
+        class="w-full flex items-center justify-between p-5 hover:bg-gray-50 transition text-left">
+        <h2 class="text-base font-bold text-gray-900">📖 Panduan Pengisian Nilai</h2>
+        <svg id="icon-panduan" class="w-5 h-5 text-gray-400 transition-transform rotate-[-90deg]" fill="currentColor" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+    </button>
+    <div id="panduan-content" class="hidden border-t border-gray-200 p-5 space-y-4">
+        <div class="bg-gray-50 rounded-lg p-4">
+            <h3 class="font-bold text-gray-900 mb-2">C1 — Ketepatan Waktu:</h3>
+            <ul class="space-y-1 text-sm text-gray-700">
+                <li>• 90–100: Selalu tepat waktu, tidak pernah terlambat</li>
+                <li>• 75–89: Jarang terlambat, terlambat maks 1x per kegiatan</li>
+                <li>• 60–74: Kadang terlambat, masih dalam toleransi</li>
+                <li>• 45–59: Sering terlambat, perlu peringatan</li>
+                <li>• &lt;45: Sangat sering terlambat, tidak kooperatif</li>
+            </ul>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+            <h3 class="font-bold text-gray-900 mb-2">C2 — Kualitas Data:</h3>
+            <ul class="space-y-1 text-sm text-gray-700">
+                <li>• 90–100: Data sangat akurat, lengkap, tidak ada kesalahan</li>
+                <li>• 75–89: Data akurat, kesalahan minor yang mudah diperbaiki</li>
+                <li>• 60–74: Data cukup akurat, beberapa kesalahan perlu koreksi</li>
+                <li>• 45–59: Data kurang akurat, banyak kesalahan</li>
+                <li>• &lt;45: Data tidak akurat, perlu pengumpulan ulang</li>
+            </ul>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+            <h3 class="font-bold text-gray-900 mb-2">C3 — Sikap:</h3>
+            <ul class="space-y-1 text-sm text-gray-700">
+                <li>• 90–100: Sangat kooperatif, komunikasi excellent, proaktif</li>
+                <li>• 75–89: Kooperatif, komunikasi baik, responsif</li>
+                <li>• 60–74: Cukup kooperatif, komunikasi memadai</li>
+                <li>• 45–59: Kurang kooperatif, perlu dorongan</li>
+                <li>• &lt;45: Tidak kooperatif, sulit dihubungi</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@endif
+</div>
+
+{{-- Modal Detail C4 --}}
+<div id="modal-c4" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
+        <div class="flex items-center justify-between p-5 border-b border-gray-200">
+            <div>
+                <h3 class="text-lg font-bold text-gray-900">Detail Kegiatan</h3>
+                <p class="text-sm text-gray-500" id="c4-mitra-nama"></p>
+            </div>
+            <button onclick="document.getElementById('modal-c4').classList.add('hidden')"
+                class="p-1 rounded-lg hover:bg-gray-100 text-gray-500">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+        </div>
+        <div id="c4-list" class="p-4 space-y-2 max-h-80 overflow-y-auto"></div>
+        <div class="p-4 border-t border-gray-200">
+            <button onclick="document.getElementById('modal-c4').classList.add('hidden')"
+                class="w-full py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium text-sm">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- Data kegiatan per mitra untuk modal --}}
+@php
+$kegiatanPerMitra = [];
+foreach($kandidat as $u) {
+    $kms = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+        ->where('id_tim', $tim->id)
+        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+        ->with('kegiatan')
+        ->get();
+    $kegiatanPerMitra[$u->id_mitra] = $kms;
+}
+@endphp
+
+@push('scripts')
+<script>
+const kegiatanData = {
+    @foreach($kandidat as $u)
+    {{ $u->id_mitra }}: [
+        @foreach($kegiatanPerMitra[$u->id_mitra] as $km)
+        { nama: "{{ addslashes($km->kegiatan->nama_kegiatan) }}", bulan: {{ $km->kegiatan->bulan }}, tahun: {{ $km->kegiatan->tahun_kegiatan }} },
+        @endforeach
+    ],
+    @endforeach
+};
+
+const namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function openC4Detail(mitraId, namaM) {
+    document.getElementById('c4-mitra-nama').textContent = namaM;
+    const list = document.getElementById('c4-list');
+    const data = kegiatanData[mitraId] || [];
+
+    if (data.length === 0) {
+        list.innerHTML = '<p class="text-center text-gray-400 py-4 text-sm">Belum ada kegiatan</p>';
+    } else {
+        list.innerHTML = data.map(k => `
+            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                <div class="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0"></div>
+                <div class="flex-1">
+                    <p class="font-medium text-gray-900 text-sm">${k.nama}</p>
+                    <p class="text-xs text-gray-500">${namaBulan[k.bulan]} ${k.tahun}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+    document.getElementById('modal-c4').classList.remove('hidden');
+}
+
+function toggleTooltip(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('hidden');
+}
+
+function togglePanduan() {
+    const content = document.getElementById('panduan-content');
+    const icon    = document.getElementById('icon-panduan');
+    content.classList.toggle('hidden');
+    icon.style.transform = content.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+}
+</script>
+@endpush
+
+@endsection

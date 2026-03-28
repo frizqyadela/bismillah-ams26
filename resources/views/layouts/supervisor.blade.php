@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'SPK AMS') - BPS Kota Padang</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .sidebar { background: #1a2e4a; }
+        .menu-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; color:#94a3b8; font-size:14px; text-decoration:none; margin-bottom:2px; transition:all .15s; }
+        .menu-item:hover { background:#243b55; color:#e2e8f0; }
+        .menu-item.active { background:#10b981; color:#fff; font-weight:600; }
+        .menu-item svg { width:18px; height:18px; flex-shrink:0; }
+        .menu-section { font-size:10px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:0 12px; margin:16px 0 6px; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+<div class="flex h-screen overflow-hidden">
+    <aside class="sidebar w-64 flex flex-col flex-shrink-0 overflow-y-auto">
+        <div class="p-5 flex items-center gap-3 border-b border-slate-700">
+            <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            </div>
+            <div>
+                <p class="text-white font-bold text-sm leading-tight">BPS Kota Padang</p>
+                <p class="text-slate-400 text-xs">Kepala BPS</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-3">
+            <a href="{{ route('supervisor.dashboard') }}"
+               class="menu-item {{ request()->routeIs('supervisor.dashboard') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                <span>Dashboard</span>
+            </a>
+
+            <p class="menu-section">Hasil</p>
+            <a href="{{ route('supervisor.ranking') }}"
+               class="menu-item {{ request()->routeIs('supervisor.ranking*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
+                <span>Ranking & Konfirmasi</span>
+            </a>
+
+            <a href="{{ route('supervisor.riwayat') }}"
+   class="menu-item {{ request()->routeIs('supervisor.riwayat*') ? 'active' : '' }}">
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+    <span>Riwayat Pemilihan</span>
+</a>
+        </nav>
+
+        <div class="p-3 border-t border-slate-700">
+            <div class="flex items-center gap-3 px-2 py-2 mb-2">
+                <div class="w-9 h-9 bg-green-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-white text-sm font-semibold truncate">{{ Auth::user()->nama }}</p>
+                    <p class="text-slate-400 text-xs">Kepala BPS</p>
+                </div>
+            </div>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit"
+                    class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold"
+                    style="background:#ef4444; color:white;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+                    Keluar
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto flex flex-col">
+        <div class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+                <span>Kepala BPS</span>
+                <span>•</span>
+                @php $periodeAktif = \App\Models\Periode::where('status','aktif')->first(); @endphp
+                <span class="font-medium text-gray-800">Periode AMS: {{ $periodeAktif?->tahun ?? date('Y') }}</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                </div>
+                <span class="text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
+            </div>
+        </div>
+        <div class="flex-1 p-6">
+            @yield('content')
+        </div>
+    </main>
+</div>
+@stack('scripts')
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'SPK AMS') - BPS Kota Padang</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        .sidebar { background: #1a2e4a; }
+        .sidebar-active { background: #f59e0b; color: #1a2e4a !important; border-radius: 8px; }
+        .sidebar-active span { color: #1a2e4a !important; font-weight: 600; }
+        .sidebar-active svg { color: #1a2e4a !important; }
+        .menu-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; color:#94a3b8; font-size:14px; text-decoration:none; margin-bottom:2px; transition:all .15s; }
+        .menu-item:hover { background:#243b55; color:#e2e8f0; }
+        .menu-item.active { background:#f59e0b; color:#1a2e4a; font-weight:600; }
+        .menu-item.active svg { color:#1a2e4a; }
+        .menu-item svg { width:18px; height:18px; flex-shrink:0; }
+        .menu-section { font-size:10px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:0 12px; margin:16px 0 6px; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans" style="font-family: 'Inter', system-ui, sans-serif;">
+<div class="flex h-screen overflow-hidden">
+
+    {{-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ --}}
+    <aside class="sidebar w-64 flex flex-col flex-shrink-0 overflow-y-auto">
+
+        {{-- Logo --}}
+        <div class="p-5 flex items-center gap-3 border-b border-slate-700">
+            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            </div>
+            <div>
+                <p class="text-white font-bold text-sm leading-tight">BPS Kota Padang</p>
+                <p class="text-slate-400 text-xs">Sistem AMS</p>
+            </div>
+        </div>
+
+        {{-- Navigation --}}
+        <nav class="flex-1 p-3">
+
+            <a href="{{ route('admin.dashboard') }}"
+               class="menu-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                <span>Dashboard</span>
+            </a>
+
+            <p class="menu-section">Data Master</p>
+            <a href="{{ route('admin.mitra.index') }}" class="menu-item {{ request()->routeIs('admin.mitra*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                <span>Data Mitra</span>
+            </a>
+            <a href="{{ route('admin.tim.index') }}" class="menu-item {{ request()->routeIs('admin.tim*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                <span>Tim & Ketua Tim</span>
+            </a>
+            <a href="{{ route('admin.kegiatan.index') }}" class="menu-item {{ request()->routeIs('admin.kegiatan*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6z"/></svg>
+                <span>Kegiatan Survei</span>
+            </a>
+            <a href="{{ route('admin.akun.index') }}" class="menu-item {{ request()->routeIs('admin.akun*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+                <span>Manajemen Akun</span>
+            </a>
+
+            <p class="menu-section">Konfigurasi</p>
+            <a href="{{ route('admin.periode.index') }}" class="menu-item {{ request()->routeIs('admin.periode*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+                <span>Periode Penilaian</span>
+            </a>
+            <a href="{{ route('admin.kriteria.index') }}" 
+                class="menu-item {{ request()->routeIs('admin.kriteria*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+                <span>Kriteria</span>
+            </a>
+
+            <p class="menu-section">Penilaian</p>
+            <a href="{{ route('admin.monitoring.nilai') }}"
+            class="menu-item {{ request()->routeIs('admin.monitoring*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+                <span>Monitoring Nilai</span>
+            </a>
+
+            <p class="menu-section">Hasil</p>
+            <a href="{{ route('admin.ranking.index') }}" 
+                class="menu-item {{ request()->routeIs('admin.ranking*') || request()->routeIs('admin.laporan*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
+                <span>Ranking & Laporan</span>
+            </a>
+            <a href="{{ route('admin.riwayat.index') }}" class="menu-item {{ request()->routeIs('admin.riwayat*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+                <span>Riwayat Pemilihan</span>
+            </a>
+        </nav>
+
+        {{-- User Info + Logout --}}
+        <div class="p-3 border-t border-slate-700">
+            <div class="flex items-center gap-3 px-2 py-2 mb-2">
+                <div class="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-white text-sm font-semibold truncate">{{ Auth::user()->nama }}</p>
+                    <p class="text-slate-400 text-xs">{{ ucfirst(str_replace('_', ' ', Auth::user()->role)) }}</p>
+                </div>
+            </div>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit"
+                    class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold"
+                    style="background:#ef4444; color:white;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+                    Keluar
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    {{-- ═══════════════════════════════ MAIN CONTENT ═══════════════════════════════ --}}
+    <main class="flex-1 overflow-y-auto flex flex-col">
+
+        {{-- Top Bar --}}
+        <div class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+                <span>{{ ucfirst(str_replace('_', ' ', Auth::user()->role)) }}</span>
+                <span>•</span>
+                <span class="font-medium text-gray-800">
+                    Periode AMS: {{ isset($periode) && $periode ? $periode->tahun : date('Y') }}
+                </span>
+            </div>
+            <div class="flex items-center gap-4">
+                {{-- Notifikasi --}}
+                <button class="relative p-2 rounded-full hover:bg-gray-100">
+                    <svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+                {{-- Avatar --}}
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
+                </div>
+            </div>
+        </div>
+
+        {{-- Page Content --}}
+        <div class="flex-1 p-6">
+            @yield('content')
+        </div>
+
+    </main>
+</div>
+
+@stack('scripts')
+</body>
+</html>

@@ -1,0 +1,120 @@
+@extends('layouts.app')
+@section('title', 'Data Kegiatan Survei')
+@section('page-title', 'Data Kegiatan Survei')
+
+@section('content')
+<div class="space-y-6">
+
+    @php
+    $namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni',
+                  'Juli','Agustus','September','Oktober','November','Desember'];
+    @endphp
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Data Kegiatan Survei</h1>
+            <p class="text-gray-500 text-sm mt-1">
+                {{ $periode ? 'Periode: '.$periode->tahun : 'Belum ada periode aktif' }}
+                — {{ $kegiatan->total() }} kegiatan
+            </p>
+        </div>
+        @if($periode)
+        <a href="{{ route('admin.kegiatan.create') }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1F4E79] text-white text-sm font-medium hover:bg-[#17375a] transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Tambah Kegiatan
+        </a>
+        @endif
+    </div>
+
+    @if(session('success'))
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+        <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+    @if(session('error'))
+    <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+        <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        {{ session('error') }}
+    </div>
+    @endif
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+        <form method="GET" action="{{ route('admin.kegiatan.index') }}" class="flex gap-3">
+            <div class="flex-1 relative">
+                <input type="text" name="search" value="{{ request('search') }}"
+                    placeholder="Cari nama kegiatan..."
+                    class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <button type="submit" class="px-4 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium">Cari</button>
+            @if(request('search'))
+            <a href="{{ route('admin.kegiatan.index') }}" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm">Reset</a>
+            @endif
+        </form>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Kegiatan</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Bulan</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mitra Terlibat</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($kegiatan as $index => $k)
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-4 py-3 text-sm text-gray-500">
+                            {{ ($kegiatan->currentPage() - 1) * $kegiatan->perPage() + $index + 1 }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-sm font-medium text-gray-900">{{ $k->nama_kegiatan }}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full">
+                                {{ $namaBulan[$k->bulan] }} {{ $k->tahun_kegiatan }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="text-sm font-semibold text-gray-900">{{ $k->kegiatanMitra()->count() }}</span>
+                            <span class="text-xs text-gray-400 ml-1">mitra</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-1">
+                                <a href="{{ route('admin.kegiatan.edit', $k) }}"
+                                   class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                </a>
+                                <form action="{{ route('admin.kegiatan.destroy', $k) }}" method="POST"
+                                      onsubmit="return confirm('Hapus kegiatan ini?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="5" class="px-4 py-12 text-center text-gray-400">
+                            <p class="font-medium">Belum ada kegiatan survei</p>
+                            <p class="text-sm mt-1">Tambah kegiatan survei untuk memulai pencatatan mitra</p>
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($kegiatan->hasPages())
+        <div class="px-4 py-3 border-t border-gray-200">{{ $kegiatan->links() }}</div>
+        @endif
+    </div>
+
+</div>
+@endsection

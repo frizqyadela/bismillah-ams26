@@ -1,0 +1,109 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
+use App\Http\Controllers\Admin\MitraController;
+use App\Http\Controllers\Admin\TimController;
+use App\Http\Controllers\Admin\AkunController;
+use App\Http\Controllers\Admin\KegiatanController;
+use App\Http\Controllers\Admin\PeriodeController;
+use App\Http\Controllers\Admin\KriteriaController;
+use App\Http\Controllers\Admin\RiwayatController;
+use App\Http\Controllers\Admin\MonitoringController;
+use App\Http\Controllers\KetuaTim\KetuaTimController;
+use App\Http\Controllers\TimKeuangan\TimKeuanganController;
+use App\Http\Controllers\Admin\SmartController;
+use App\Http\Controllers\Supervisor\SupervisorController;
+use App\Http\Controllers\PublikController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\ProfileController;
+
+
+require __DIR__.'/auth.php';
+
+Route::get('/', function () {
+    return view('landing');
+})->name('landing');
+
+// ── Admin ────────────────────────────────────────────────────
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboard::class, 'index'])->name('dashboard');
+
+    Route::get('/mitra/template', [MitraController::class, 'downloadTemplate'])->name('mitra.template');
+    Route::post('/mitra/import', [MitraController::class, 'import'])->name('mitra.import');
+    Route::get('/mitra/cetak', [MitraController::class, 'cetak'])->name('mitra.cetak');
+    Route::delete('/mitra/bulk', [MitraController::class, 'destroyBulk'])->name('mitra.destroy-bulk');
+    Route::delete('/mitra/all', [MitraController::class, 'destroyAll'])->name('mitra.destroy-all');
+    Route::resource('/mitra', MitraController::class);
+    Route::resource('/tim', TimController::class);
+    Route::patch('/akun/{akun}/reset-password', [AkunController::class, 'resetPassword'])->name('akun.reset-password');
+    Route::resource('/akun', AkunController::class);
+    Route::resource('/kegiatan', KegiatanController::class);
+    Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
+    Route::get('/periode/create', [PeriodeController::class, 'create'])->name('periode.create');
+    Route::post('/periode', [PeriodeController::class, 'store'])->name('periode.store');
+    Route::get('/periode/{periode}/kriteria', [PeriodeController::class, 'kriteria'])->name('periode.kriteria');
+    Route::post('/periode/{periode}/kriteria', [PeriodeController::class, 'simpanKriteria'])->name('periode.simpan-kriteria');
+    Route::delete('/periode/{periode}/kriteria/{kriteria}', [PeriodeController::class, 'hapusKriteria'])->name('periode.hapus-kriteria');
+    Route::get('/periode/{periode}/ahp', [PeriodeController::class, 'ahp'])->name('periode.ahp');
+    Route::post('/periode/{periode}/ahp', [PeriodeController::class, 'hitungAhp'])->name('periode.hitung-ahp');
+    Route::get('/periode/{periode}/jadwal', [PeriodeController::class, 'jadwal'])->name('periode.jadwal');
+    Route::post('/periode/{periode}/jadwal', [PeriodeController::class, 'simpanJadwal'])->name('periode.simpan-jadwal');
+    Route::get('/periode/{periode}/edit', [PeriodeController::class, 'edit'])->name('periode.edit');
+    Route::put('/periode/{periode}', [PeriodeController::class, 'update'])->name('periode.update');
+    Route::delete('/periode/{periode}', [PeriodeController::class, 'destroy'])->name('periode.destroy');
+    Route::get('/kriteria', [KriteriaController::class, 'index'])->name('kriteria.index');
+    Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+    Route::post('/periode/{periode}/reset-data', [PeriodeController::class, 'resetData'])->name('periode.reset-data');
+    Route::get('/monitoring/nilai', [MonitoringController::class, 'nilai'])->name('monitoring.nilai');
+    Route::post('/smart/hitung', [SmartController::class, 'hitung'])->name('smart.hitung');
+    Route::get('/ranking', [LaporanController::class, 'index'])->name('ranking.index');
+    Route::post('/periode/{periode}/tutup', [PeriodeController::class, 'tutup'])->name('periode.tutup');
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::get('/laporan/export-nilai', [LaporanController::class, 'exportNilai'])->name('laporan.export-nilai');
+    Route::get('/laporan/export-ranking', [LaporanController::class, 'exportRanking'])->name('laporan.export-ranking');
+    Route::get('/laporan/export-rekap-tim', [LaporanController::class, 'exportRekapTim'])->name('laporan.export-rekap-tim');
+    Route::get('/laporan/export-kegiatan', [LaporanController::class, 'exportKegiatan'])->name('laporan.export-kegiatan');
+    Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export-pdf');
+});
+
+// ── Ketua Tim ────────────────────────────────────────────────
+Route::middleware(['auth', 'role:ketua_tim'])->prefix('ketua-tim')->name('ketua-tim.')->group(function () {
+    Route::get('/dashboard', [KetuaTimController::class, 'dashboard'])->name('dashboard');
+    Route::get('/kegiatan', [KetuaTimController::class, 'kegiatan'])->name('kegiatan');
+    Route::post('/kegiatan/{kegiatan}/tandai', [KetuaTimController::class, 'tandaiMitra'])->name('tandai-mitra');
+    Route::delete('/kegiatan-mitra/{kegiatanMitra}', [KetuaTimController::class, 'hapusTandai'])->name('hapus-tandai');
+    Route::post('/kegiatan/{kegiatan}/assign-bulk', [KetuaTimController::class, 'assignBulk'])->name('assign-bulk');
+    Route::get('/usulan', [KetuaTimController::class, 'usulan'])->name('usulan');
+    Route::post('/usulan/submit', [KetuaTimController::class, 'submitNominasi'])->name('submit-nominasi');
+    Route::post('/usulan', [KetuaTimController::class, 'simpanUsulan'])->name('simpan-usulan');
+    Route::delete('/usulan/{usulan}', [KetuaTimController::class, 'hapusUsulan'])->name('hapus-usulan');
+    Route::get('/nilai', [KetuaTimController::class, 'nilai'])->name('nilai');
+    Route::post('/nilai', [KetuaTimController::class, 'simpanNilai'])->name('simpan-nilai');
+});
+
+// ── Tim Keuangan ─────────────────────────────────────────────
+Route::middleware(['auth', 'role:tim_keuangan'])->prefix('tim-keuangan')->name('tim-keuangan.')->group(function () {
+    Route::get('/dashboard', [TimKeuanganController::class, 'dashboard'])->name('dashboard');
+    Route::get('/penilaian', [TimKeuanganController::class, 'penilaian'])->name('penilaian');
+    Route::post('/penilaian', [TimKeuanganController::class, 'simpanC5'])->name('simpan-c5');
+    Route::get('/rekap', [TimKeuanganController::class, 'rekap'])->name('rekap');
+    Route::get('/rekap/export', [TimKeuanganController::class, 'exportRekap'])->name('rekap.export');
+});
+
+// ── Supervisor ───────────────────────────────────────────────
+Route::middleware(['auth', 'role:supervisor'])->prefix('supervisor')->name('supervisor.')->group(function () {
+    Route::get('/dashboard', [SupervisorController::class, 'dashboard'])->name('dashboard');
+    Route::get('/ranking', [SupervisorController::class, 'ranking'])->name('ranking');
+    Route::post('/konfirmasi', [SupervisorController::class, 'konfirmasi'])->name('konfirmasi');
+    Route::post('/override', [SupervisorController::class, 'override'])->name('override');
+    Route::get('/riwayat', [SupervisorController::class, 'riwayat'])->name('riwayat');
+});
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::put('/profile/ganti-password', [ProfileController::class, 'gantiPassword'])->name('profile.ganti-password');
+});
+
+// Route publik — tidak perlu login
+Route::get('/hasil-ams', [PublikController::class, 'hasil'])->name('publik.hasil');

@@ -1,0 +1,152 @@
+<?php
+namespace App\Http\Controllers\Admin;
+ 
+use App\Http\Controllers\Controller;
+use App\Models\Mitra;
+use App\Imports\MitraImport;
+use App\Exports\MitraTemplateExport;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Http\Request;
+ 
+class MitraController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Mitra::query();
+ 
+        if ($request->search) {
+            $query->where(function($q) use ($request) {
+                $q->where('nama', 'like', '%'.$request->search.'%')
+                  ->orWhere('kode_mitra', 'like', '%'.$request->search.'%');
+            });
+        }
+ 
+        if ($request->status !== null && $request->status !== '') {
+            $query->where('status_aktif', $request->status);
+        }
+ 
+        $mitra = $query->orderBy('nama')->paginate(15)->withQueryString();
+ 
+        return view('admin.mitra.index', compact('mitra'));
+    }
+ 
+    public function create()
+    {
+        $kodeMitra = Mitra::generateKodeMitra();
+        return view('admin.mitra.create', compact('kodeMitra'));
+    }
+ 
+    public function store(Request $request)
+    {
+        $request->validate([
+            'kode_mitra'    => 'required|string|max:20|unique:mitra,kode_mitra',
+            'nama'          => 'required|string|max:100',
+            'posisi'        => 'nullable|string|max:100',
+            'tempat_lahir'  => 'nullable|string|max:100',
+            'tanggal_lahir' => 'nullable|date',
+            'jenis_kelamin' => 'nullable|in:L,P',
+            'pendidikan'    => 'nullable|string|max:50',
+            'pekerjaan_lain'=> 'nullable|string|max:100',
+            'no_telp'       => 'nullable|string|max:20',
+            'email'         => 'nullable|email|max:100',
+            'alamat'        => 'nullable|string',
+            'status_aktif'  => 'required|boolean',
+        ]);
+ 
+        Mitra::create($request->all());
+ 
+        return redirect()->route('admin.mitra.index')
+                         ->with('success', 'Mitra berhasil ditambahkan.');
+    }
+ 
+    public function show(Mitra $mitra)
+    {
+        return view('admin.mitra.show', compact('mitra'));
+    }
+ 
+    public function edit(Mitra $mitra)
+    {
+        return view('admin.mitra.edit', compact('mitra'));
+    }
+ 
+    public function update(Request $request, Mitra $mitra)
+    {
+        $request->validate([
+            'kode_mitra'    => 'required|string|max:20|unique:mitra,kode_mitra,'.$mitra->id,
+            'nama'          => 'required|string|max:100',
+            'posisi'        => 'nullable|string|max:100',
+            'tempat_lahir'  => 'nullable|string|max:100',
+            'tanggal_lahir' => 'nullable|date',
+            'jenis_kelamin' => 'nullable|in:L,P',
+            'pendidikan'    => 'nullable|string|max:50',
+            'pekerjaan_lain'=> 'nullable|string|max:100',
+            'no_telp'       => 'nullable|string|max:20',
+            'email'         => 'nullable|email|max:100',
+            'alamat'        => 'nullable|string',
+            'status_aktif'  => 'required|boolean',
+        ]);
+ 
+        $mitra->update($request->all());
+ 
+        return redirect()->route('admin.mitra.index')
+                         ->with('success', 'Data mitra berhasil diperbarui.');
+    }
+ 
+    public function destroy(Mitra $mitra)
+    {
+        $mitra->delete();
+        return redirect()->route('admin.mitra.index')
+                         ->with('success', 'Mitra berhasil dihapus.');
+    }
+ 
+    public function downloadTemplate()
+    {
+        return Excel::download(new MitraTemplateExport, 'template_import_mitra.xlsx');
+    }
+ 
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+ 
+        Excel::import(new MitraImport, $request->file('file'));
+ 
+        return redirect()->route('admin.mitra.index')
+                         ->with('success', 'Import mitra berhasil.');
+    }
+
+    public function cetak()
+    {
+        $mitra = Mitra::orderBy('nama')->get();
+        return view('admin.mitra.cetak', compact('mitra'));
+    }
+
+    public function destroyBulk(Request $request)
+    {
+        $request->validate(['ids' => 'required|array']);
+        Mitra::whereIn('id', $request->ids)->delete();
+        $jumlah = count($request->ids);
+        return redirect()->route('admin.mitra.index')
+                        ->with('success', $jumlah . ' mitra berhasil dihapus.');
+    }
+
+    public function destroyAll()
+    {
+        $jumlah = Mitra::count();
+        
+        // Hapus semua data terkait dulu
+        \App\Models\KegiatanMitra::whereIn('id_mitra', Mitra::pluck('id'))->delete();
+        \App\Models\Usulan::whereIn('id_mitra', Mitra::pluck('id'))->delete();
+        \App\Models\PenilaianTeknis::whereIn('id_mitra', Mitra::pluck('id'))->delete();
+        \App\Models\PenilaianAdministrasi::whereIn('id_mitra', Mitra::pluck('id'))->delete();
+        \App\Models\HasilSmart::whereIn('id_mitra', Mitra::pluck('id'))->delete();
+        \App\Models\KonfirmasiTeladan::whereIn('id_mitra', Mitra::pluck('id'))->delete();
+        
+        // Baru hapus semua mitra
+        Mitra::query()->delete();
+
+        return redirect()->route('admin.mitra.index')
+                        ->with('success', 'Semua ' . $jumlah . ' mitra berhasil dihapus.');
+    }
+}

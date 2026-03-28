@@ -1,0 +1,59 @@
+<?php
+namespace App\Exports;
+ 
+use App\Models\Usulan;
+use App\Models\PenilaianTeknis;
+use App\Models\PenilaianAdministrasi;
+use App\Models\KegiatanMitra;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\WithTitle;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+ 
+class NilaiKandidatExport implements FromCollection, WithHeadings, WithStyles, WithTitle
+{
+    public function __construct(private int $idPeriode) {}
+ 
+    public function title(): string { return 'Nilai Kandidat'; }
+ 
+    public function headings(): array
+    {
+        return ['No','Tim','Kode Mitra','Nama Mitra','C1 Ketepatan Waktu','C2 Kualitas Data','C3 Sikap','C4 Jml Kegiatan','C5 Administrasi','Status'];
+    }
+ 
+    public function collection()
+    {
+        $kandidat = Usulan::with(['mitra','tim'])->where('id_periode', $this->idPeriode)->get()->unique('id_mitra')->values();
+        $nilaiTeknis = PenilaianTeknis::where('id_periode', $this->idPeriode)->get()->groupBy('id_mitra');
+        $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $this->idPeriode)->get()->keyBy('id_mitra');
+ 
+        return $kandidat->map(function($u, $idx) use ($nilaiTeknis, $nilaiAdmin) {
+            $nt = isset($nilaiTeknis[$u->id_mitra]) ? $nilaiTeknis[$u->id_mitra]->first() : null;
+            $na = $nilaiAdmin[$u->id_mitra] ?? null;
+            $c4 = KegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$u->id_tim)
+                               ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
+ 
+            $lengkap = $nt && $nt->c1 && $nt->c2 && $nt->c3 && $na;
+            return [
+                $idx + 1,
+                $u->tim->nama_tim,
+                $u->mitra->kode_mitra,
+                $u->mitra->nama,
+                $nt?->c1 ?? '-',
+                $nt?->c2 ?? '-',
+                $nt?->c3 ?? '-',
+                $c4,
+                $na?->c5 ?? '-',
+                $lengkap ? 'Lengkap' : 'Belum Lengkap',
+            ];
+        });
+    }
+ 
+    public function styles(Worksheet $sheet): array
+    {
+        return [
+            1 => ['font'=>['bold'=>true,'color'=>['rgb'=>'FFFFFF']],'fill'=>['fillType'=>'solid','startColor'=>['rgb'=>'1F4E79']]],
+        ];
+    }
+}

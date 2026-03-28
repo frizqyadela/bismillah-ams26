@@ -1,0 +1,417 @@
+<?php
+namespace App\Http\Controllers\Admin;
+ 
+use App\Http\Controllers\Controller;
+use App\Models\Periode;
+use App\Models\Kriteria;
+use App\Models\AhpMatriks;
+use App\Models\AhpHasilKriteria;
+use App\Models\AhpHasilPeriode;
+use App\Models\FasePeriode;
+use Illuminate\Http\Request;
+ 
+class PeriodeController extends Controller
+{
+    // ── Daftar periode ──────────────────────────────────────────
+    public function index()
+    {
+        $periodeList = Periode::withCount(['kriteria', 'kegiatan'])
+                              ->orderBy('tahun', 'desc')
+                              ->get();
+        return view('admin.periode.index', compact('periodeList'));
+    }
+ 
+    // ── Langkah 1: Form buat periode baru ───────────────────────
+    public function create()
+    {
+        $tahunTerakhir = Periode::max('tahun');
+        $tahunBaru     = $tahunTerakhir ? $tahunTerakhir + 1 : date('Y');
+        $periodeSebelumnya = $tahunTerakhir
+            ? Periode::where('tahun', $tahunTerakhir)->with('kriteria')->first()
+            : null;
+ 
+        return view('admin.periode.create', compact('tahunBaru', 'periodeSebelumnya'));
+    }
+ 
+    // ── Simpan periode baru → redirect ke langkah 2 ─────────────
+    public function store(Request $request)
+    {
+        $request->validate([
+            'tahun' => 'required|integer|min:2020|max:2099|unique:periode,tahun',
+        ], [
+            'tahun.unique' => 'Periode tahun '.$request->tahun.' sudah ada.',
+        ]);
+ 
+        $periode = Periode::create([
+            'tahun'  => $request->tahun,
+            'status' => 'draft',
+        ]);
+ 
+        // Jika salin kriteria dari tahun sebelumnya
+        if ($request->salin_kriteria && $request->id_periode_asal) {
+            $periodeAsal = Periode::find($request->id_periode_asal);
+            if ($periodeAsal) {
+                foreach ($periodeAsal->kriteria as $k) {
+                    Kriteria::create([
+                        'id_periode'   => $periode->id,
+                        'kode'         => $k->kode,
+                        'nama'         => $k->nama,
+                        'deskripsi'    => $k->deskripsi,
+                        'tipe_input'   => $k->tipe_input,
+                        'masuk_ahp'    => $k->masuk_ahp,
+                        'bobot_tetap'  => $k->bobot_tetap,
+                        'urutan'       => $k->urutan,
+                        'status_aktif' => true,
+                    ]);
+                }
+            }
+        }
+ 
+        return redirect()->route('admin.periode.kriteria', $periode->id)
+                         ->with('success', 'Periode berhasil dibuat. Lanjutkan konfigurasi kriteria.');
+    }
+ 
+    // ── Langkah 2: Kelola kriteria ───────────────────────────────
+    public function kriteria(Periode $periode)
+    {
+        $kriteria = Kriteria::where('id_periode', $periode->id)->orderBy('urutan')->get();
+        return view('admin.periode.kriteria', compact('periode', 'kriteria'));
+    }
+ 
+    // ── Simpan kriteria baru ─────────────────────────────────────
+    public function simpanKriteria(Request $request, Periode $periode)
+    {
+        $request->validate([
+            'kode'          => 'required|string|max:5',
+            'nama'          => 'required|string|max:100',
+            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis',
+            'tipe_kriteria' => 'required|in:benefit,cost',  // ← tambah
+            'masuk_ahp'     => 'required|boolean',
+            'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
+        ]);
+ 
+        // Cek duplikat kode
+        if (Kriteria::where('id_periode', $periode->id)->where('kode', $request->kode)->exists()) {
+            return back()->with('error', 'Kode kriteria '.$request->kode.' sudah ada.');
+        }
+ 
+        $urutan = Kriteria::where('id_periode', $periode->id)->max('urutan') + 1;
+ 
+        Kriteria::create([
+            'id_periode'    => $periode->id,
+            'kode'          => strtoupper($request->kode),
+            'nama'          => $request->nama,
+            'deskripsi'     => $request->deskripsi,
+            'tipe_input'    => $request->tipe_input,
+            'tipe_kriteria' => $request->tipe_kriteria,  // ← tambah
+            'masuk_ahp'     => $request->masuk_ahp,
+            'bobot_tetap'   => $request->masuk_ahp ? null : $request->bobot_tetap,
+            'urutan'        => $urutan,
+            'status_aktif'  => true,
+        ]);
+ 
+        return back()->with('success', 'Kriteria berhasil ditambahkan.');
+    }
+ 
+    // ── Hapus kriteria ───────────────────────────────────────────
+    public function hapusKriteria(Periode $periode, Kriteria $kriteria)
+    {
+        $kriteria->delete();
+        return back()->with('success', 'Kriteria berhasil dihapus.');
+    }
+ 
+    // ── Langkah 3: Form AHP ─────────────────────────────────────
+    public function ahp(Periode $periode)
+    {
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('masuk_ahp', true)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')
+                            ->get();
+ 
+        if ($kriteria->count() < 2) {
+            return redirect()->route('admin.periode.kriteria', $periode->id)
+                             ->with('error', 'Minimal 2 kriteria yang masuk AHP diperlukan.');
+        }
+ 
+        // Ambil nilai matriks yang sudah ada (jika pernah isi sebelumnya)
+        $matriks = AhpMatriks::where('id_periode', $periode->id)->get()
+                             ->keyBy(fn($m) => $m->id_kriteria_1.'_'.$m->id_kriteria_2);
+ 
+        // Hasil AHP jika sudah dihitung
+        $hasilPeriode = AhpHasilPeriode::where('id_periode', $periode->id)->first();
+        $hasilKriteria = AhpHasilKriteria::where('id_periode', $periode->id)->get()
+                                         ->keyBy('id_kriteria');
+ 
+        return view('admin.periode.ahp', compact(
+            'periode', 'kriteria', 'matriks', 'hasilPeriode', 'hasilKriteria'
+        ));
+    }
+ 
+    // ── Hitung AHP ──────────────────────────────────────────────
+    public function hitungAhp(Request $request, Periode $periode)
+    {
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('masuk_ahp', true)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')
+                            ->get();
+ 
+        $n = $kriteria->count();
+        $ids = $kriteria->pluck('id')->toArray();
+ 
+        // Simpan nilai matriks
+        AhpMatriks::where('id_periode', $periode->id)->delete();
+ 
+        $matriksNilai = [];
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = 0; $j < $n; $j++) {
+                if ($i === $j) {
+                    $matriksNilai[$i][$j] = 1;
+                } elseif ($i < $j) {
+                    $key = 'nilai_'.$ids[$i].'_'.$ids[$j];
+                    $val = floatval($request->input($key, 1));
+                    $matriksNilai[$i][$j] = $val;
+                    $matriksNilai[$j][$i] = 1 / $val;
+ 
+                    AhpMatriks::create([
+                        'id_periode'    => $periode->id,
+                        'id_kriteria_1' => $ids[$i],
+                        'id_kriteria_2' => $ids[$j],
+                        'nilai'         => $val,
+                    ]);
+                }
+            }
+        }
+ 
+        // Hitung jumlah kolom
+        $sumKolom = array_fill(0, $n, 0);
+        for ($j = 0; $j < $n; $j++) {
+            for ($i = 0; $i < $n; $i++) {
+                $sumKolom[$j] += $matriksNilai[$i][$j];
+            }
+        }
+ 
+        // Normalisasi & hitung bobot
+        $bobot = array_fill(0, $n, 0);
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = 0; $j < $n; $j++) {
+                $bobot[$i] += $matriksNilai[$i][$j] / $sumKolom[$j];
+            }
+            $bobot[$i] /= $n;
+        }
+ 
+        // Hitung lambda max
+        $lambdaMax = 0;  // ← tambah baris ini
+        for ($i = 0; $i < $n; $i++) {
+            $sumBaris = 0;
+            for ($j = 0; $j < $n; $j++) {
+                $sumBaris += $matriksNilai[$i][$j] * $bobot[$j];
+            }
+            $lambdaMax += $sumBaris / $bobot[$i];
+        }
+        $lambdaMax /= $n;
+ 
+        // CI dan CR
+        $ci = ($lambdaMax - $n) / ($n - 1);
+        $riTable = [0, 0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49];
+        $ri = $riTable[$n] ?? 1.49;
+        $cr = $ri > 0 ? $ci / $ri : 0;
+        $valid = $cr <= 0.10;
+ 
+        // Simpan hasil
+        AhpHasilKriteria::where('id_periode', $periode->id)->delete();
+        AhpHasilPeriode::where('id_periode', $periode->id)->delete();
+ 
+       // Hitung total bobot tetap dari kriteria yang tidak masuk AHP
+        $bobotTetapTotal = \App\Models\Kriteria::where('id_periode', $periode->id)
+                                                ->where('masuk_ahp', false)
+                                                ->where('status_aktif', true)
+                                                ->sum('bobot_tetap');
+
+        // Sisa bobot untuk kriteria AHP = 1 - total bobot tetap
+        $sisaBobot = 1 - $bobotTetapTotal;
+
+        foreach ($ids as $idx => $id) {
+            AhpHasilKriteria::create([
+                'id_periode'  => $periode->id,
+                'id_kriteria' => $id,
+                'bobot'       => $bobot[$idx] * $sisaBobot,  // ← kalikan sisa bobot
+            ]);
+        }
+ 
+        AhpHasilPeriode::create([
+            'id_periode'   => $periode->id,
+            'lambda_max'   => $lambdaMax,
+            'ci'           => $ci,
+            'cr'           => $cr,
+            'status_valid' => $valid,
+        ]);
+ 
+        if ($valid) {
+            return redirect()->route('admin.periode.ahp', $periode->id)
+                            ->with('success', 'Bobot AHP valid! CR = '.round($cr, 4).' ≤ 0.10 ✓ Klik "Lanjut ke Jadwal" untuk melanjutkan.');
+        }
+ 
+        return redirect()->route('admin.periode.ahp', $periode->id)
+                         ->with('error', 'CR = '.round($cr, 3).' > 0.10. Penilaian tidak konsisten, silakan isi ulang.');
+    }
+ 
+    // ── Langkah 4: Jadwal fase ───────────────────────────────────
+    public function jadwal(Periode $periode)
+    {
+        $fase = FasePeriode::where('id_periode', $periode->id)->get()->keyBy('fase');
+        $ahpValid = AhpHasilPeriode::where('id_periode', $periode->id)
+                                   ->where('status_valid', true)->exists();
+ 
+        if (!$ahpValid) {
+            return redirect()->route('admin.periode.ahp', $periode->id)
+                             ->with('error', 'Selesaikan konfigurasi AHP terlebih dahulu.');
+        }
+ 
+        return view('admin.periode.jadwal', compact('periode', 'fase'));
+    }
+ 
+    // ── Simpan jadwal & aktifkan ────────────────────────────────
+    public function simpanJadwal(Request $request, Periode $periode)
+    {
+        $request->validate([
+            'fase2_buka'   => 'required|date',
+            'fase3_buka'   => 'required|date|after:fase2_buka',
+            'fase3_tutup'  => 'required|date|after:fase3_buka',
+            'fase4_tutup'  => 'required|date|after:fase3_tutup',
+        ], [
+            'fase3_buka.after'  => 'Fase 3 harus dibuka setelah Fase 2.',
+            'fase3_tutup.after' => 'Fase 3 ditutup harus setelah Fase 3 dibuka.',
+            'fase4_tutup.after' => 'Fase 4 ditutup harus setelah Fase 3 ditutup.',
+        ]);
+ 
+        FasePeriode::where('id_periode', $periode->id)->delete();
+ 
+        // Fase 2 — tandai keikutsertaan (buka dari sekarang, tutup saat fase 3 dibuka)
+        FasePeriode::create([
+            'id_periode'    => $periode->id,
+            'fase'          => '2',
+            'tanggal_buka'  => $request->fase2_buka,
+            'tanggal_tutup' => $request->fase3_buka,
+            'status'        => 'belum',
+        ]);
+ 
+        // Fase 3 — pengusulan
+        FasePeriode::create([
+            'id_periode'    => $periode->id,
+            'fase'          => '3',
+            'tanggal_buka'  => $request->fase3_buka,
+            'tanggal_tutup' => $request->fase3_tutup,
+            'status'        => 'belum',
+        ]);
+ 
+        // Fase 4 — input nilai
+        FasePeriode::create([
+            'id_periode'    => $periode->id,
+            'fase'          => '4',
+            'tanggal_buka'  => $request->fase3_tutup,
+            'tanggal_tutup' => $request->fase4_tutup,
+            'status'        => 'belum',
+        ]);
+ 
+        // Aktifkan periode
+        Periode::where('status', 'aktif')->update(['status' => 'selesai']);
+        $periode->update(['status' => 'aktif']);
+ 
+        return redirect()->route('admin.periode.index')
+                         ->with('success', 'Periode '.$periode->tahun.' berhasil diaktifkan!');
+    }
+ 
+    // ── Hapus periode ────────────────────────────────────────────
+    public function destroy(Periode $periode)
+    {
+        if ($periode->status === 'aktif') {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Periode aktif tidak bisa dihapus.');
+        }
+        $periode->delete();
+        return redirect()->route('admin.periode.index')
+                         ->with('success', 'Periode berhasil dihapus.');
+    }
+
+    public function edit(Periode $periode)
+    {
+        $fase = FasePeriode::where('id_periode', $periode->id)->get()->keyBy('fase');
+        return view('admin.periode.edit', compact('periode', 'fase'));
+    }
+
+    public function update(Request $request, Periode $periode)
+    {
+        $request->validate([
+            'fase2_buka'  => 'required|date',
+            'fase3_buka'  => 'required|date|after:fase2_buka',
+            'fase3_tutup' => 'required|date|after:fase3_buka',
+            'fase4_tutup' => 'required|date|after:fase3_tutup',
+        ]);
+
+        FasePeriode::where('id_periode', $periode->id)->delete();
+
+        // Reset dikunci saat jadwal diubah
+        \App\Models\Usulan::where('id_periode', $periode->id)
+                        ->update(['dikunci' => false]);
+
+        // Reset dikunci usulan karena jadwal diubah
+        \App\Models\Usulan::where('id_periode', $periode->id)
+                        ->update(['dikunci' => false]);
+
+        FasePeriode::create([
+            'id_periode'    => $periode->id,
+            'fase'          => '2',
+            'tanggal_buka'  => $request->fase2_buka,
+            'tanggal_tutup' => $request->fase3_buka,
+            'status'        => 'belum',
+        ]);
+        FasePeriode::create([
+            'id_periode'    => $periode->id,
+            'fase'          => '3',
+            'tanggal_buka'  => $request->fase3_buka,
+            'tanggal_tutup' => $request->fase3_tutup,
+            'status'        => 'belum',
+        ]);
+        FasePeriode::create([
+            'id_periode'    => $periode->id,
+            'fase'          => '4',
+            'tanggal_buka'  => $request->fase3_tutup,
+            'tanggal_tutup' => $request->fase4_tutup,
+            'status'        => 'belum',
+        ]);
+
+        return redirect()->route('admin.periode.index')
+                        ->with('success', 'Jadwal periode berhasil diperbarui.');
+    }
+
+    public function resetData(Periode $periode)
+    {
+        \App\Models\PenilaianTeknis::where('id_periode', $periode->id)->delete();
+        \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)->delete();
+        \App\Models\Usulan::where('id_periode', $periode->id)->delete();
+        \App\Models\HasilSmart::where('id_periode', $periode->id)->delete();
+        \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)->delete();
+        \App\Models\KegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))->delete();
+
+        return redirect()->route('admin.periode.index')
+                        ->with('success', 'Semua data penilaian periode '.$periode->tahun.' berhasil direset.');
+    }
+    public function tutup(Periode $periode)
+    {
+        // Pastikan sudah ada konfirmasi teladan
+        $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)
+                                                        ->where('status_teladan', true)
+                                                        ->exists();
+
+        if (!$sudahKonfirmasi) {
+            return back()->with('error', 'Periode tidak bisa ditutup sebelum Kepala BPS mengkonfirmasi Top 5 mitra teladan.');
+        }
+
+        $periode->update(['status' => 'selesai']);
+
+        return redirect()->route('admin.periode.index')
+                        ->with('success', 'Periode AMS ' . $periode->tahun . ' berhasil ditutup.');
+    }
+}

@@ -1,0 +1,41 @@
+<?php
+namespace App\Exports;
+ 
+use App\Models\Tim;
+use App\Models\Usulan;
+use App\Models\PenilaianTeknis;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\WithTitle;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+ 
+class RekapTimExport implements FromCollection, WithHeadings, WithStyles, WithTitle
+{
+    public function __construct(private int $idPeriode) {}
+ 
+    public function title(): string { return 'Rekap Per Tim'; }
+ 
+    public function headings(): array
+    {
+        return ['No','Nama Tim','Ketua Tim','Jml Kandidat Diusulkan','Jml Nilai Terisi','Status'];
+    }
+ 
+    public function collection()
+    {
+        $timList = Tim::with('ketua')->get();
+        return $timList->map(function($t, $idx) {
+            $usulan      = Usulan::where('id_periode',$this->idPeriode)->where('id_tim',$t->id)->count();
+            $nilaiTerisi = PenilaianTeknis::where('id_periode',$this->idPeriode)->where('id_tim',$t->id)->count();
+            $status      = $usulan == 5 && $nilaiTerisi == 5 ? 'Selesai' : ($usulan > 0 ? 'Sebagian' : 'Belum');
+            return [$idx+1, $t->nama_tim, $t->ketua?->nama ?? '-', $usulan, $nilaiTerisi, $status];
+        });
+    }
+ 
+    public function styles(Worksheet $sheet): array
+    {
+        return [
+            1 => ['font'=>['bold'=>true,'color'=>['rgb'=>'FFFFFF']],'fill'=>['fillType'=>'solid','startColor'=>['rgb'=>'1F4E79']]],
+        ];
+    }
+}

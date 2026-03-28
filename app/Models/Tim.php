@@ -1,0 +1,44 @@
+<?php
+namespace App\Models;
+ 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+ 
+class Tim extends Model
+{
+    use HasFactory;
+ 
+    protected $table = 'tim';
+    protected $fillable = ['nama_tim', 'id_ketua'];
+ 
+    // Relasi ke user (ketua tim)
+    public function ketua()
+    {
+        return $this->belongsTo(User::class, 'id_ketua');
+    }
+ 
+    // Relasi ke kegiatan_mitra
+    public function kegiatanMitra()
+    {
+        return $this->hasMany(KegiatanMitra::class, 'id_tim');
+    }
+ 
+    // Relasi ke usulan
+    public function usulan()
+    {
+        return $this->hasMany(Usulan::class, 'id_tim');
+    }
+ 
+    // Relasi ke penilaian teknis
+    public function penilaianTeknis()
+    {
+        return $this->hasMany(PenilaianTeknis::class, 'id_tim');
+    }
+ 
+    // Mitra yang pernah dipakai tim ini (via kegiatan_mitra)
+    public function mitra()
+    {
+        return $this->belongsToMany(Mitra::class, 'kegiatan_mitra', 'id_tim', 'id_mitra')
+                    ->distinct();
+    }
+}
