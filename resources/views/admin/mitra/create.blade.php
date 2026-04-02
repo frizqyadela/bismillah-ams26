@@ -113,7 +113,7 @@
  
             <div class="flex gap-3 pt-2">
                 <button type="submit"
-                    class="px-6 py-2.5 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+                    class="px-6 py-2.5 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                     Simpan Mitra
                 </button>
                 <a href="{{ route('admin.mitra.index') }}"

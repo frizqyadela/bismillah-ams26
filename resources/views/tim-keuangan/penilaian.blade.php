@@ -40,7 +40,7 @@
 @endif
 
 {{-- Header --}}
-<div class="bg-gradient-to-r from-[#1F4E79] to-[#2E75B6] rounded-xl p-6 text-white shadow-lg">
+<div class="bg-gradient-to-r from-[#002b6a] to-[#2E75B6] rounded-xl p-6 text-white shadow-lg">
     <h1 class="text-2xl font-bold mb-1">📋 Input Nilai Administrasi (C5)</h1>
     <p class="text-blue-100 text-sm">Berikan nilai administrasi untuk semua kandidat dari semua tim</p>
     <div class="flex flex-wrap items-center gap-4 text-blue-100 text-sm mt-3">
@@ -90,7 +90,7 @@
                         <td class="py-4 px-4 text-gray-500 text-sm border-r border-gray-100">{{ $idx+1 }}</td>
                         <td class="py-4 px-4 border-r border-gray-100">
                             <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 bg-[#1F4E79] rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                <div class="w-8 h-8 bg-[#002b6a] rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                                     {{ strtoupper(substr($u->mitra->nama, 0, 1)) }}
                                 </div>
                                 <div>
@@ -132,7 +132,7 @@
         {{-- Actions --}}
         <div class="bg-gray-50 p-6 border-t border-gray-200 space-y-4">
             <button type="submit"
-                class="w-full flex items-center justify-center gap-2 px-6 py-4 bg-[#1F4E79] text-white rounded-lg hover:bg-[#17375a] transition shadow-lg text-base font-semibold">
+                class="w-full flex items-center justify-center gap-2 px-6 py-4 bg-[#002b6a] text-white rounded-lg hover:bg-[#001f4f] transition shadow-lg text-base font-semibold">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
                 💾 Simpan Semua Nilai C5
             </button>

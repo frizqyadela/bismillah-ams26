@@ -12,10 +12,10 @@
             <div class="flex items-center">
                 <div class="flex flex-col items-center">
                     <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
-                        {{ $idx < 2 ? 'bg-green-500 text-white' : ($idx === 2 ? 'bg-[#1F4E79] text-white' : 'bg-gray-200 text-gray-500') }}">
+                        {{ $idx < 2 ? 'bg-green-500 text-white' : ($idx === 2 ? 'bg-[#002b6a] text-white' : 'bg-gray-200 text-gray-500') }}">
                         {{ $idx < 2 ? '✓' : $idx + 1 }}
                     </div>
-                    <p class="text-xs mt-1 {{ $idx === 2 ? 'text-[#1F4E79] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
+                    <p class="text-xs mt-1 {{ $idx === 2 ? 'text-[#002b6a] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
                 </div>
                 @if($idx < 3)<div class="w-12 h-0.5 mx-1 mb-4 {{ $idx < 2 ? 'bg-green-500' : 'bg-gray-200' }}"></div>@endif
             </div>
@@ -147,7 +147,7 @@
                         value="{{ $defaultIdx }}"
                         id="slider_{{ $ki->id }}_{{ $kj->id }}"
                         oninput="updateSlider('{{ $ki->id }}','{{ $kj->id }}','{{ $ki->kode }}','{{ $kj->kode }}',this.value)"
-                        class="w-full accent-[#1F4E79]"
+                        class="w-full accent-[#002b6a]"
                         style="height:6px;">
 
                     {{-- Hidden input untuk nilai sebenarnya --}}
@@ -171,7 +171,7 @@
             @endfor
 
             <button type="submit"
-                class="w-full py-3 bg-[#1F4E79] text-white rounded-lg font-medium hover:bg-[#17375a] transition">
+                class="w-full py-3 bg-[#002b6a] text-white rounded-lg font-medium hover:bg-[#001f4f] transition">
                 Hitung Bobot AHP →
             </button>
         </form>

@@ -9,7 +9,7 @@
         h2 { font-size: 12px; text-align: center; font-weight: normal; margin-bottom: 4px; color: #555; }
         p.sub { text-align: center; color: #888; margin-bottom: 16px; font-size: 10px; }
         table { width: 100%; border-collapse: collapse; }
-        th { background: #1F4E79; color: white; padding: 6px 8px; text-align: left; font-size: 10px; }
+        th { background: #002b6a; color: white; padding: 6px 8px; text-align: left; font-size: 10px; }
         td { padding: 5px 8px; border-bottom: 1px solid #e5e7eb; font-size: 10px; vertical-align: top; }
         tr:nth-child(even) td { background: #f9fafb; }
         .badge { padding: 1px 6px; border-radius: 20px; font-size: 9px; font-weight: bold; }
@@ -30,7 +30,7 @@
 
     <div class="no-print" style="text-align:center; margin-bottom:16px;">
         <button onclick="window.print()"
-            style="padding:8px 24px; background:#1F4E79; color:white; border:none; border-radius:8px; cursor:pointer; font-size:13px;">
+            style="padding:8px 24px; background:#002b6a; color:white; border:none; border-radius:8px; cursor:pointer; font-size:13px;">
             🖨️ Cetak / Simpan PDF
         </button>
     </div>

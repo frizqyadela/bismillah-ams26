@@ -22,7 +22,8 @@ use App\Http\Controllers\ProfileController;
 require __DIR__.'/auth.php';
 
 Route::get('/', function () {
-    return view('landing');
+    $totalMitra = \App\Models\Mitra::where('status_aktif', true)->count();
+    return view('landing', compact('totalMitra'));
 })->name('landing');
 
 // ── Admin ────────────────────────────────────────────────────

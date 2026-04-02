@@ -30,7 +30,7 @@
         .btn-login {
             width: 100%;
             padding: 13px;
-            background: #1F4E79;
+            background: #002b6a;
             color: white;
             border: none;
             border-radius: 8px;
@@ -43,7 +43,7 @@
         .btn-login:hover { background: #2E75B6; box-shadow: 0 6px 18px rgba(46,117,182,0.35); }
         .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
         .left-panel {
-            background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 60%, #1F4E79 100%);
+            background: linear-gradient(135deg, #002b6a 0%, #2E75B6 60%, #002b6a 100%);
         }
     </style>
 </head>

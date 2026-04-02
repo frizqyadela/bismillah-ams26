@@ -29,7 +29,7 @@
 
 {{-- Page Header --}}
 <div class="rounded-xl p-8 text-white shadow-2xl"
-     style="background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 50%, #1F4E79 100%)">
+     style="background: linear-gradient(135deg, #002b6a 0%, #2E75B6 50%, #002b6a 100%)">
     <h1 class="text-3xl font-bold mb-2">🏆 Top 5 Mitra Teladan {{ $periode->tahun }}</h1>
     <p class="text-blue-100 text-base mb-3">
         Berdasarkan metode SMART | Ranking 1–5 dari {{ $hasil->count() }} finalis
@@ -126,7 +126,7 @@
     <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-bold text-gray-900">⚖️ Bobot Kriteria Saat Ini</h2>
         <a href="{{ route('admin.periode.ahp', $periode->id) }}"
-           class="flex items-center gap-2 px-4 py-2 bg-[#2E75B6] text-white rounded-lg text-sm hover:bg-[#1F4E79] transition">
+           class="flex items-center gap-2 px-4 py-2 bg-[#2E75B6] text-white rounded-lg text-sm hover:bg-[#002b6a] transition">
             Lihat Detail AHP
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
         </a>

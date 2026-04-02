@@ -16,7 +16,7 @@
         @if($hasil->count() > 0)
         <div class="flex gap-2">
             <form action="{{ route('admin.smart.hitung') }}" method="POST"
-                  onsubmit="return confirm('Hitung ulang SMART? Data ranking lama akan ditimpa.')">
+                  onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa dengan hasil perhitungan baru.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
                 @csrf
                 <button type="submit"
                     class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
@@ -37,7 +37,7 @@
         <p class="font-medium text-gray-600 text-lg">Belum ada hasil perhitungan</p>
         <p class="text-sm mt-2">Pergi ke halaman Monitoring Nilai dan klik "Hitung SMART" setelah semua nilai terisi</p>
         <a href="{{ route('admin.monitoring.nilai') }}"
-           class="inline-block mt-4 px-5 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium">
+           class="inline-block mt-4 px-5 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium">
             Ke Monitoring Nilai →
         </a>
     </div>

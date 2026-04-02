@@ -19,7 +19,7 @@
         </div>
         @if($periode && $siapHitung)
         <form action="{{ route('admin.smart.hitung') }}" method="POST"
-              onsubmit="return confirm('Hitung SMART sekarang?\n\nPastikan semua nilai sudah terisi sebelum melanjutkan.')">
+              onsubmit="event.preventDefault();amsConfirm({title:'Hitung SMART Sekarang?',message:'Pastikan semua nilai C1–C5 sudah terisi sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung SMART',onConfirm:()=>this.submit()})">
             @csrf
             <button type="submit"
                 class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition shadow">
@@ -151,8 +151,13 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $idx + 1 }}</td>
                         <td class="px-4 py-3">
-                            <p class="text-sm font-medium text-gray-900">{{ $row['nama'] }}</p>
-                            <p class="text-xs text-gray-400 font-mono">{{ $row['sobat_id'] }}</p>
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-medium text-gray-900">{{ $row['nama'] }}</p>
+                                @if($row['pernah_menang'])
+                                <span class="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan</span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-gray-400 font-mono">{{ $row['kode_mitra'] }}</p>
                         </td>
                         <td class="px-4 py-3">
                             <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">

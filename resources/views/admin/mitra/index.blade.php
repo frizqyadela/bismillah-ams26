@@ -28,7 +28,7 @@
 
             {{-- Hapus Semua --}}
             <button type="button"
-                onclick="if(confirm('⚠️ HAPUS SEMUA DATA MITRA?\n\nIni akan menghapus SEMUA {{ $mitra->total() }} mitra.\n\nAksi ini tidak bisa dibatalkan!')) document.getElementById('form-hapus-semua').submit()"
+                onclick="amsConfirm({title:'Hapus Semua Mitra?',message:'Ini akan menghapus SEMUA <strong>{{ $mitra->total() }} mitra</strong>.<br>Aksi ini tidak bisa dibatalkan!',type:'danger',confirmText:'Ya, Hapus Semua',onConfirm:()=>document.getElementById('form-hapus-semua').submit()})"
                 class="inline-flex items-center gap-2 px-4 py-2 border border-red-400 text-red-600 rounded-lg text-sm hover:bg-red-50 transition">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                 Hapus Semua ({{ $mitra->total() }})
@@ -36,7 +36,7 @@
 
             {{-- Tambah Mitra --}}
             <a href="{{ route('admin.mitra.create') }}"
-               class="inline-flex items-center gap-2 px-4 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+               class="inline-flex items-center gap-2 px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                 Tambah Mitra
             </a>
@@ -72,7 +72,7 @@
                 <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>Aktif</option>
                 <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>Tidak Aktif</option>
             </select>
-            <button type="submit" class="px-4 py-2 bg-[#1F4E79] text-white rounded-lg text-sm">Cari</button>
+            <button type="submit" class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm">Cari</button>
             @if(request('search') || request('status') !== null)
             <a href="{{ route('admin.mitra.index') }}" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm">Reset</a>
             @endif
@@ -135,7 +135,7 @@
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </a>
                                 <form action="{{ route('admin.mitra.destroy', $m) }}" method="POST"
-                                      onsubmit="return confirm('Hapus mitra {{ $m->nama }}?')">
+                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Mitra?',message:'Data mitra <strong>{{ $m->nama }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
@@ -180,7 +180,7 @@
         <div id="detail-content" class="p-5 space-y-4 max-h-96 overflow-y-auto"></div>
         <div class="p-4 border-t border-gray-200 flex gap-2">
             <a id="btn-edit-detail" href="#"
-               class="flex-1 text-center py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+               class="flex-1 text-center py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                 Edit Data
             </a>
             <button onclick="document.getElementById('modal-detail').classList.add('hidden')"
@@ -348,7 +348,7 @@ function updateTerpilih() {
 function hapusTerpilih() {
     const checked = document.querySelectorAll('.check-item:checked');
     if (checked.length === 0) return;
-    if (!confirm('Hapus ' + checked.length + ' mitra yang dipilih?\nAksi ini tidak bisa dibatalkan!')) return;
+    amsConfirm({title:'Hapus '+checked.length+' Mitra?',message:'Mitra yang dipilih akan dihapus permanen.<br>Aksi ini tidak bisa dibatalkan!',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>{document.getElementById('form-bulk-delete').submit()}}); return;
     const form    = document.getElementById('form-hapus-massal');
     const bulkIds = document.getElementById('bulk-ids');
     bulkIds.innerHTML = '';

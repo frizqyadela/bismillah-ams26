@@ -91,7 +91,7 @@
                     Batal
                 </a>
                 <button type="submit"
-                    class="flex-1 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+                    class="flex-1 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                     Buat Akun
                 </button>
             </div>

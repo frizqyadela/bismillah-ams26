@@ -28,7 +28,7 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
         <h2 class="text-base font-bold text-gray-900 mb-4">Informasi Akun</h2>
         <div class="flex items-center gap-4 mb-5">
-            <div class="w-16 h-16 bg-[#1F4E79] rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
+            <div class="w-16 h-16 bg-[#002b6a] rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
                 {{ strtoupper(substr($user->nama, 0, 1)) }}
             </div>
             <div>
@@ -132,7 +132,7 @@
             </div>
 
             <button type="submit"
-                class="px-6 py-2.5 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+                class="px-6 py-2.5 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                 Simpan Password Baru
             </button>
         </form>

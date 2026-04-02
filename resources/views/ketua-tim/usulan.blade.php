@@ -22,7 +22,7 @@
     </p>
     <p class="text-gray-400 text-xs mt-1">Gunakan waktu ini untuk menandai keikutsertaan mitra di kegiatan survei</p>
     <a href="{{ route('ketua-tim.kegiatan') }}"
-       class="mt-4 px-5 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+       class="mt-4 px-5 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
         Ke Halaman Kegiatan →
     </a>
 </div>
@@ -58,7 +58,7 @@
 @endif
 
 {{-- Header --}}
-<div class="bg-[#1F4E79] rounded-xl p-6 text-white">
+<div class="bg-[#002b6a] rounded-xl p-6 text-white">
     <div class="flex items-center gap-3 mb-2">
         <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
             <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>

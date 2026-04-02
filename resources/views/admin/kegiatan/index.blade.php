@@ -20,7 +20,7 @@
         </div>
         @if($periode)
         <a href="{{ route('admin.kegiatan.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1F4E79] text-white text-sm font-medium hover:bg-[#17375a] transition">
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Tambah Kegiatan
         </a>
@@ -47,7 +47,7 @@
                     placeholder="Cari nama kegiatan..."
                     class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
-            <button type="submit" class="px-4 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium">Cari</button>
+            <button type="submit" class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium">Cari</button>
             @if(request('search'))
             <a href="{{ route('admin.kegiatan.index') }}" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm">Reset</a>
             @endif
@@ -91,7 +91,7 @@
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </a>
                                 <form action="{{ route('admin.kegiatan.destroy', $k) }}" method="POST"
-                                      onsubmit="return confirm('Hapus kegiatan ini?')">
+                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kegiatan?',message:'Data kegiatan ini akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>

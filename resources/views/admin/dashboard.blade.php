@@ -101,12 +101,12 @@
                     <div class="flex flex-col items-center">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold
                             {{ $idx < $faseAktif ? 'bg-green-500 text-white' :
-                               ($idx == $faseAktif ? 'bg-[#1F4E79] text-white ring-4 ring-blue-200' :
+                               ($idx == $faseAktif ? 'bg-[#002b6a] text-white ring-4 ring-blue-200' :
                                'bg-gray-200 text-gray-500') }}">
                             {{ $idx < $faseAktif ? '✓' : $idx }}
                         </div>
                         <p class="text-xs mt-2 text-center w-16
-                            {{ $idx == $faseAktif ? 'text-[#1F4E79] font-bold' : 'text-gray-500' }}">
+                            {{ $idx == $faseAktif ? 'text-[#002b6a] font-bold' : 'text-gray-500' }}">
                             {{ $label }}
                         </p>
                     </div>
@@ -201,7 +201,7 @@
     @if($periode)
     <div class="mt-2">
         <div class="flex items-center gap-3 mb-6">
-            <div class="w-1 h-8 bg-[#1F4E79] rounded-full"></div>
+            <div class="w-1 h-8 bg-[#002b6a] rounded-full"></div>
             <div>
                 <h2 class="text-xl font-bold text-gray-900">Business Intelligence</h2>
                 <p class="text-sm text-gray-500">Analisis data penilaian AMS {{ $periode->tahun }}</p>

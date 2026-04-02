@@ -73,7 +73,7 @@
             </div>
             <a href="{{ route('tim-keuangan.penilaian') }}"
                class="px-3 py-1.5 text-xs rounded-lg font-medium transition
-               {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'border border-green-300 text-green-700 hover:bg-green-100' : 'bg-[#1F4E79] text-white hover:bg-[#17375a]' }}">
+               {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'border border-green-300 text-green-700 hover:bg-green-100' : 'bg-[#002b6a] text-white hover:bg-[#001f4f]' }}">
                 {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'Lihat' : 'Mulai' }}
             </a>
         </div>

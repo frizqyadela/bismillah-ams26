@@ -9,13 +9,13 @@
         html { scroll-behavior: smooth; }
         body { font-family: 'Inter', Arial, sans-serif; }
         .hero-bg {
-            background: linear-gradient(135deg, #0f2d4a 0%, #1F4E79 40%, #2E75B6 100%);
+            background: linear-gradient(135deg, #0f2d4a 0%, #002b6a 40%, #2E75B6 100%);
         }
         .nav-link { transition: color 0.15s; }
         .nav-link:hover { color: #93c5fd; }
         .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
         .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
-        .feature-icon { background: linear-gradient(135deg, #1F4E79, #2E75B6); }
+        .feature-icon { background: linear-gradient(135deg, #002b6a, #2E75B6); }
         .step-line::after {
             content: '';
             position: absolute;
@@ -61,7 +61,7 @@
             </a>
             <a href="{{ route('login') }}"
                class="px-4 py-2 text-sm text-white rounded-lg font-medium transition"
-               style="background:#1F4E79">
+               style="background:#002b6a">
                 Masuk
             </a>
         </div>
@@ -103,19 +103,83 @@
                 </div>
             </div>
             <div class="hidden lg:flex justify-center fade-up delay-2">
-                <div class="relative">
-                    <div class="w-72 h-72 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm border border-white/20">
-                        <img src="{{ asset('images/logo_bps.png') }}" alt="Logo BPS" class="w-48 h-48 object-contain drop-shadow-2xl">
+                <div class="relative w-[420px] h-[380px]">
+
+                    {{-- Background circle dekoratif --}}
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-white/5 border border-white/10"></div>
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-52 h-52 rounded-full bg-white/5 border border-white/10"></div>
+
+                    {{-- Ilustrasi SVG Mitra --}}
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                        <svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Podium -->
+                            <rect x="60" y="140" width="40" height="55" rx="4" fill="#FFD700" opacity="0.9"/>
+                            <rect x="25" y="158" width="38" height="37" rx="4" fill="#C0C0C0" opacity="0.85"/>
+                            <rect x="97" y="163" width="38" height="32" rx="4" fill="#CD7F32" opacity="0.85"/>
+
+                            <!-- Angka podium -->
+                            <text x="80" y="172" text-anchor="middle" fill="white" font-size="16" font-weight="bold">1</text>
+                            <text x="44" y="182" text-anchor="middle" fill="white" font-size="14" font-weight="bold">2</text>
+                            <text x="116" y="184" text-anchor="middle" fill="white" font-size="14" font-weight="bold">3</text>
+
+                            <!-- Orang tengah (pemenang) -->
+                            <circle cx="80" cy="105" r="16" fill="#FFF3CD"/>
+                            <path d="M55 140 Q80 125 105 140" fill="#4CAF50" opacity="0.9"/>
+                            <!-- Bintang di atas -->
+                            <polygon points="80,62 83,72 94,72 85,78 88,89 80,83 72,89 75,78 66,72 77,72" fill="#FFD700"/>
+
+                            <!-- Orang kiri -->
+                            <circle cx="44" cy="118" r="13" fill="#FFE4B5"/>
+                            <path d="M24 155 Q44 142 64 155" fill="#5C85D6" opacity="0.85"/>
+
+                            <!-- Orang kanan -->
+                            <circle cx="116" cy="122" r="13" fill="#FFE4B5"/>
+                            <path d="M96 158 Q116 145 136 158" fill="#E57373" opacity="0.85"/>
+
+                            <!-- Tanda centang / award -->
+                            <circle cx="80" cy="82" r="6" fill="#FFD700" opacity="0.6"/>
+                        </svg>
                     </div>
-                    {{-- Floating badges --}}
-                    <div class="absolute -top-4 -right-4 bg-white rounded-xl shadow-xl p-3 text-center">
-                        <p class="text-2xl font-bold text-blue-700">AHP</p>
-                        <p class="text-xs text-gray-500">Pembobotan</p>
+
+                    {{-- Floating card: Mitra Terpilih --}}
+                    <div class="absolute top-2 right-0 bg-white rounded-2xl shadow-2xl px-4 py-3 min-w-[130px]">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-yellow-400 text-lg">🏆</span>
+                            <span class="text-xs font-bold text-gray-700">Mitra Teladan</span>
+                        </div>
+                        <p class="text-2xl font-bold text-[#002b6a]">Top 5</p>
+                        <p class="text-xs text-gray-400">Terpilih AMS {{ date('Y') }}</p>
                     </div>
-                    <div class="absolute -bottom-4 -left-4 bg-white rounded-xl shadow-xl p-3 text-center">
-                        <p class="text-2xl font-bold text-green-600">SMART</p>
-                        <p class="text-xs text-gray-500">Perankingan</p>
+
+                    {{-- Floating card: AHP --}}
+                    <div class="absolute top-16 -left-2 bg-white rounded-2xl shadow-2xl px-4 py-3">
+                        <p class="text-xs text-gray-400 mb-1">Metode Bobot</p>
+                        <p class="text-xl font-bold text-[#002b6a]">AHP</p>
+                        <div class="flex gap-1 mt-1">
+                            <div class="w-6 h-2 bg-[#002b6a] rounded-full"></div>
+                            <div class="w-4 h-2 bg-blue-300 rounded-full"></div>
+                            <div class="w-3 h-2 bg-blue-200 rounded-full"></div>
+                        </div>
                     </div>
+
+                    {{-- Floating card: SMART --}}
+                    <div class="absolute bottom-4 -left-2 bg-white rounded-2xl shadow-2xl px-4 py-3">
+                        <p class="text-xs text-gray-400 mb-1">Metode Ranking</p>
+                        <p class="text-xl font-bold text-green-600">SMART</p>
+                        <div class="flex items-end gap-1 mt-1">
+                            <div class="w-2 h-3 bg-green-300 rounded-sm"></div>
+                            <div class="w-2 h-5 bg-green-400 rounded-sm"></div>
+                            <div class="w-2 h-7 bg-green-600 rounded-sm"></div>
+                        </div>
+                    </div>
+
+                    {{-- Floating card: Total Mitra --}}
+                    <div class="absolute bottom-8 right-0 bg-white rounded-2xl shadow-2xl px-4 py-3">
+                        <p class="text-xs text-gray-400 mb-1">Total Mitra</p>
+                        <p class="text-2xl font-bold text-[#002b6a]">{{ $totalMitra ?? '199' }}</p>
+                        <p class="text-xs text-green-500 font-medium">● Aktif</p>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -123,7 +187,7 @@
 </section>
 
 {{-- ═══════ STATS ═══════ --}}
-<section class="bg-[#1F4E79] py-10">
+<section class="bg-[#002b6a] py-10">
     <div class="max-w-6xl mx-auto px-4">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center text-white">
             <div>
@@ -230,7 +294,7 @@
             @foreach($alur as $a)
             <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-start gap-4 card-hover">
                 <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white flex-shrink-0"
-                     style="background:#1F4E79">{{ $a['fase'] }}</div>
+                     style="background:#002b6a">{{ $a['fase'] }}</div>
                 <div class="flex-1">
                     <div class="flex flex-wrap items-center gap-2 mb-1">
                         <h3 class="font-bold text-gray-900">{{ $a['judul'] }}</h3>
@@ -278,7 +342,7 @@
 </section>
 
 {{-- ═══════ CTA ═══════ --}}
-<section class="py-16" style="background: linear-gradient(135deg, #1F4E79, #2E75B6)">
+<section class="py-16" style="background: linear-gradient(135deg, #002b6a, #2E75B6)">
     <div class="max-w-3xl mx-auto px-4 text-center text-white">
         <h2 class="text-3xl font-bold mb-3">Siap Memulai?</h2>
         <p class="text-blue-200 mb-8">Masuk ke sistem atau lihat hasil pemilihan mitra teladan terkini</p>

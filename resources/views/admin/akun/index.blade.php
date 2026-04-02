@@ -12,7 +12,7 @@
             <p class="text-gray-500 text-sm mt-1">{{ $akun->total() }} akun terdaftar</p>
         </div>
         <a href="{{ route('admin.akun.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1F4E79] text-white text-sm font-medium hover:bg-[#17375a] transition">
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Tambah Akun
         </a>
@@ -50,7 +50,7 @@
                 <option value="supervisor"   {{ request('role') === 'supervisor'   ? 'selected' : '' }}>Supervisor/Kepala BPS</option>
             </select>
             <button type="submit"
-                class="px-4 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+                class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                 Cari
             </button>
             @if(request('search') || request('role'))
@@ -139,7 +139,7 @@
                                 {{-- Hapus --}}
                                 @if($a->id !== auth()->id())
                                 <form action="{{ route('admin.akun.destroy', $a) }}" method="POST"
-                                      onsubmit="return confirm('Hapus akun {{ $a->nama }}?')">
+                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Akun?',message:'Akun <strong>{{ $a->nama }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
                                     <button type="submit"
                                         class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">

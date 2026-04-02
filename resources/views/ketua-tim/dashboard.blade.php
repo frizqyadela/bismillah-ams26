@@ -118,7 +118,7 @@
                 </div>
                 <a href="{{ route($l['route']) }}"
                    class="px-3 py-1.5 text-xs rounded-lg font-medium transition
-                   {{ $l['done'] ? 'border border-green-300 text-green-700 hover:bg-green-100' : 'bg-[#1F4E79] text-white hover:bg-[#17375a]' }}">
+                   {{ $l['done'] ? 'border border-green-300 text-green-700 hover:bg-green-100' : 'bg-[#002b6a] text-white hover:bg-[#001f4f]' }}">
                     {{ $l['done'] ? 'Lihat' : 'Mulai' }}
                 </a>
             </div>

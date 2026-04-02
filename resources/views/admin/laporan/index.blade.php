@@ -22,7 +22,7 @@
         <p class="font-medium text-gray-600 text-lg">Belum ada hasil perhitungan</p>
         <p class="text-sm mt-2">Pergi ke halaman Monitoring Nilai dan klik "Hitung SMART"</p>
         <a href="{{ route('admin.monitoring.nilai') }}"
-           class="inline-block mt-4 px-5 py-2 bg-[#1F4E79] text-white rounded-lg text-sm">
+           class="inline-block mt-4 px-5 py-2 bg-[#002b6a] text-white rounded-lg text-sm">
             Ke Monitoring Nilai →
         </a>
     </div>

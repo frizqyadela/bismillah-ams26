@@ -6,14 +6,14 @@
     <title>@yield('title', 'SPK AMS') - BPS Kota Padang</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        .sidebar { background: #1a2e4a; }
-        .sidebar-active { background: #f59e0b; color: #1a2e4a !important; border-radius: 8px; }
-        .sidebar-active span { color: #1a2e4a !important; font-weight: 600; }
-        .sidebar-active svg { color: #1a2e4a !important; }
+        .sidebar { background: #002b6a; }
+        .sidebar-active { background: #f59e0b; color: #002b6a !important; border-radius: 8px; }
+        .sidebar-active span { color: #002b6a !important; font-weight: 600; }
+        .sidebar-active svg { color: #002b6a !important; }
         .menu-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; color:#94a3b8; font-size:14px; text-decoration:none; margin-bottom:2px; transition:all .15s; }
-        .menu-item:hover { background:#243b55; color:#e2e8f0; }
-        .menu-item.active { background:#f59e0b; color:#1a2e4a; font-weight:600; }
-        .menu-item.active svg { color:#1a2e4a; }
+        .menu-item:hover { background:#003580; color:#e2e8f0; }
+        .menu-item.active { background:#f59e0b; color:#002b6a; font-weight:600; }
+        .menu-item.active svg { color:#002b6a; }
         .menu-item svg { width:18px; height:18px; flex-shrink:0; }
         .menu-section { font-size:10px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:0 12px; margin:16px 0 6px; }
     </style>
@@ -171,7 +171,19 @@
     </main>
 </div>
 
+<script src="{{ asset('js/confirm.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+@if(session('success'))
+<script>document.addEventListener('DOMContentLoaded',()=>amsToast({message:'{{ session('success') }}',type:'success'}));</script>
+@endif
+@if(session('error'))
+<script>document.addEventListener('DOMContentLoaded',()=>amsToast({message:'{{ session('error') }}',type:'error'}));</script>
+@endif
+@if(session('warning'))
+<script>document.addEventListener('DOMContentLoaded',()=>amsToast({message:'{{ session('warning') }}',type:'warning'}));</script>
+@endif
+
 @stack('scripts')
 </body>
 </html>

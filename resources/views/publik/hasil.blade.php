@@ -17,7 +17,7 @@
     <nav class="bg-white border-b border-gray-200 shadow-sm">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-[#1F4E79] rounded-lg flex items-center justify-center">
+                <div class="w-10 h-10 bg-[#002b6a] rounded-lg flex items-center justify-center">
                     <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
                 </div>
                 <div>
@@ -26,7 +26,7 @@
                 </div>
             </div>
             <a href="{{ route('login') }}"
-               class="px-4 py-2 text-sm text-[#1F4E79] border border-[#1F4E79] rounded-lg hover:bg-blue-50 transition font-medium">
+               class="px-4 py-2 text-sm text-[#002b6a] border border-[#002b6a] rounded-lg hover:bg-blue-50 transition font-medium">
                 Login Sistem
             </a>
         </div>
@@ -48,7 +48,7 @@
 
         {{-- Header --}}
         <div class="rounded-2xl p-8 text-white text-center shadow-xl overflow-hidden relative"
-             style="background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 50%, #1F4E79 100%)">
+             style="background: linear-gradient(135deg, #002b6a 0%, #2E75B6 50%, #002b6a 100%)">
             <div class="absolute inset-0 opacity-10">
                 <div class="absolute top-4 left-8 w-32 h-32 border-4 border-white rounded-full"></div>
                 <div class="absolute bottom-4 right-8 w-24 h-24 border-4 border-white rounded-full"></div>
@@ -179,7 +179,7 @@
                     </div>
 
                     {{-- Avatar --}}
-                    <div class="w-12 h-12 bg-[#1F4E79] rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+                    <div class="w-12 h-12 bg-[#002b6a] rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
                         {{ strtoupper(substr($t->mitra->nama, 0, 1)) }}
                     </div>
 

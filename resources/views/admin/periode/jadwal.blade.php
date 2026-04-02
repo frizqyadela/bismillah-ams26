@@ -12,10 +12,10 @@
             <div class="flex items-center">
                 <div class="flex flex-col items-center">
                     <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
-                        {{ $idx < 3 ? 'bg-green-500 text-white' : 'bg-[#1F4E79] text-white' }}">
+                        {{ $idx < 3 ? 'bg-green-500 text-white' : 'bg-[#002b6a] text-white' }}">
                         {{ $idx < 3 ? '✓' : $idx + 1 }}
                     </div>
-                    <p class="text-xs mt-1 {{ $idx === 3 ? 'text-[#1F4E79] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
+                    <p class="text-xs mt-1 {{ $idx === 3 ? 'text-[#002b6a] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
                 </div>
                 @if($idx < 3)<div class="w-12 h-0.5 mx-1 mb-4 bg-green-500"></div>@endif
             </div>
@@ -128,7 +128,7 @@
                     ← Kembali
                 </a>
                 <button type="submit"
-                    class="flex-1 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+                    class="flex-1 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                     Aktifkan Periode AMS {{ $periode->tahun }} 🎉
                 </button>
             </div>

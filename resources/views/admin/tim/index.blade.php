@@ -13,7 +13,7 @@
             <p class="text-gray-500 text-sm mt-1">{{ $tim->count() }} tim terdaftar</p>
         </div>
         <a href="{{ route('admin.tim.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1F4E79] text-white text-sm font-medium hover:bg-[#17375a] transition">
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Tambah Tim
         </a>
@@ -65,7 +65,7 @@
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                     </a>
                     <form action="{{ route('admin.tim.destroy', $t) }}" method="POST"
-                          onsubmit="return confirm('Hapus tim {{ $t->nama_tim }}?')">
+                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Tim?',message:'Tim <strong>{{ $t->nama_tim }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
                         <button type="submit"
                             class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
@@ -79,7 +79,7 @@
             <div class="border-t border-gray-100 pt-3">
                 @if($t->ketua)
                 <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 bg-[#1F4E79] rounded-full flex items-center justify-center flex-shrink-0">
+                    <div class="w-7 h-7 bg-[#002b6a] rounded-full flex items-center justify-center flex-shrink-0">
                         <span class="text-white text-xs font-bold">
                             {{ strtoupper(substr($t->ketua->nama, 0, 1)) }}
                         </span>

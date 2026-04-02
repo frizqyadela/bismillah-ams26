@@ -12,10 +12,10 @@
             <div class="flex items-center">
                 <div class="flex flex-col items-center">
                     <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
-                        {{ $idx < 1 ? 'bg-green-500 text-white' : ($idx === 1 ? 'bg-[#1F4E79] text-white' : 'bg-gray-200 text-gray-500') }}">
+                        {{ $idx < 1 ? 'bg-green-500 text-white' : ($idx === 1 ? 'bg-[#002b6a] text-white' : 'bg-gray-200 text-gray-500') }}">
                         {{ $idx < 1 ? '✓' : $idx + 1 }}
                     </div>
-                    <p class="text-xs mt-1 {{ $idx === 1 ? 'text-[#1F4E79] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
+                    <p class="text-xs mt-1 {{ $idx === 1 ? 'text-[#002b6a] font-semibold' : 'text-gray-400' }}">{{ $step }}</p>
                 </div>
                 @if($idx < 3)<div class="w-12 h-0.5 mx-1 mb-4 {{ $idx < 1 ? 'bg-green-500' : 'bg-gray-200' }}"></div>@endif
             </div>
@@ -73,7 +73,7 @@
                     </div>
                 </div>
                 <form action="{{ route('admin.periode.hapus-kriteria', [$periode->id, $k->id]) }}" method="POST"
-                      onsubmit="return confirm('Hapus kriteria {{ $k->nama }}?')">
+                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kriteria?',message:'Kriteria <strong>{{ $k->nama }}</strong> akan dihapus dari periode ini.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                     @csrf @method('DELETE')
                     <button type="submit" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
@@ -158,7 +158,7 @@
     @if($kriteria->count() >= 2)
     <div class="flex justify-end">
         <a href="{{ route('admin.periode.ahp', $periode->id) }}"
-           class="px-6 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+           class="px-6 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
             Lanjut ke AHP →
         </a>
     </div>

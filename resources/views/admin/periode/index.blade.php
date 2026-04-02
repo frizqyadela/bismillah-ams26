@@ -11,7 +11,7 @@
             <p class="text-gray-500 text-sm mt-1">Kelola periode tahunan program Anugrah Mitra Statistik</p>
         </div>
         <a href="{{ route('admin.periode.create') }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1F4E79] text-white text-sm font-medium hover:bg-[#17375a] transition">
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Buat Periode Baru
         </a>
@@ -65,7 +65,7 @@
                                                                 ->exists();
             @endphp
             <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
-                onsubmit="return confirm('Tutup periode AMS {{ $p->tahun }}?\n\nSetelah ditutup, periode tidak bisa diaktifkan kembali.')">
+                onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode AMS {{ $p->tahun }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
                 @csrf
                 <button type="submit"
                     class="{{ $sudahKonfirmasi ? 'border-red-300 text-red-600 hover:bg-red-50' : 'border-gray-200 text-gray-300 cursor-not-allowed' }} px-3 py-1.5 text-sm border rounded-lg transition"
@@ -99,7 +99,7 @@
                     </a>
                     @endif
                     <form action="{{ route('admin.periode.destroy', $p->id) }}" method="POST"
-                          onsubmit="return confirm('Hapus periode {{ $p->tahun }}?')">
+                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Periode?',message:'Periode AMS <strong>{{ $p->tahun }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
                         <button type="submit" class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
                             Hapus
@@ -108,7 +108,7 @@
                 @endif
                 @if($p->status !== 'selesai')
 <form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST"
-      onsubmit="return confirm('⚠️ Reset semua data penilaian periode {{ $p->tahun }}?\n\nIni akan menghapus:\n- Semua usulan kandidat\n- Semua nilai C1/C2/C3/C5\n- Semua data kegiatan mitra\n- Hasil perhitungan SMART\n\nAksi ini tidak bisa dibatalkan!')">
+      onsubmit="event.preventDefault();amsConfirm({title:'Reset Data Periode {{ $p->tahun }}?',message:'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong>',type:'reset',confirmText:'Ya, Reset Semua',onConfirm:()=>this.submit()})">
     @csrf
     <button type="submit"
         class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">

@@ -12,10 +12,10 @@
             <div class="flex items-center">
                 <div class="flex flex-col items-center">
                     <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
-                        {{ $idx === 0 ? 'bg-[#1F4E79] text-white' : 'bg-gray-200 text-gray-500' }}">
+                        {{ $idx === 0 ? 'bg-[#002b6a] text-white' : 'bg-gray-200 text-gray-500' }}">
                         {{ $idx + 1 }}
                     </div>
-                    <p class="text-xs mt-1 {{ $idx === 0 ? 'text-[#1F4E79] font-semibold' : 'text-gray-400' }}">
+                    <p class="text-xs mt-1 {{ $idx === 0 ? 'text-[#002b6a] font-semibold' : 'text-gray-400' }}">
                         {{ $step }}
                     </p>
                 </div>
@@ -86,7 +86,7 @@
                     Batal
                 </a>
                 <button type="submit"
-                    class="flex-1 py-2 bg-[#1F4E79] text-white rounded-lg text-sm font-medium hover:bg-[#17375a] transition">
+                    class="flex-1 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                     Buat Periode & Lanjut →
                 </button>
             </div>
