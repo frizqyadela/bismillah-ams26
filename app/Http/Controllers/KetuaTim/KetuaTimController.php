@@ -245,6 +245,14 @@ class KetuaTimController extends Controller
                    ->where('id_mitra', $request->id_mitra)->exists()) {
             return back()->with('error', 'Mitra sudah diusulkan.');
         }
+
+        // Cek pernah menang di periode sebelumnya
+        if (KonfirmasiTeladan::where('id_mitra', $request->id_mitra)
+                              ->where('status_teladan', true)
+                              ->where('id_periode', '!=', $periode->id)
+                              ->exists()) {
+            return back()->with('error', 'Mitra ini pernah menjadi Mitra Teladan di periode sebelumnya dan tidak dapat diusulkan kembali.');
+        }
  
         Usulan::create([
             'id_periode' => $periode->id,

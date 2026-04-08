@@ -26,7 +26,7 @@
                     </svg>
                 </div>
             </div>
-        </div>
+        </div>  
 
         <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
             <div class="flex items-center justify-between">
@@ -337,6 +337,44 @@
             @endif
         </div>
 
+        {{-- Row 4: Radar Top 5 + Tren Lintas Periode --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+            {{-- Radar Chart Top 5 Kandidat --}}
+            @if($biRadarTop5->isNotEmpty())
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="font-bold text-gray-900">Profil Nilai Top 5 Kandidat</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Perbandingan C1–C5 tiap kandidat</p>
+                    </div>
+                    <span class="px-3 py-1 bg-purple-50 text-purple-700 text-xs font-semibold rounded-full">Radar</span>
+                </div>
+                <canvas id="chartRadar" height="280"></canvas>
+                <div class="flex flex-wrap gap-2 mt-3">
+                    @foreach($biRadarTop5 as $k)
+                    <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">#{{ $k['ranking'] }} {{ Str::limit($k['nama'], 20) }}</span>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            {{-- Tren Lintas Periode --}}
+            @if($biTren->count() > 0)
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="font-bold text-gray-900">Tren Nilai Rata-rata per Periode</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Perkembangan kualitas mitra lintas tahun</p>
+                    </div>
+                    <span class="px-3 py-1 bg-teal-50 text-teal-700 text-xs font-semibold rounded-full">Tren</span>
+                </div>
+                <canvas id="chartTren" height="280"></canvas>
+            </div>
+            @endif
+
+        </div>
+
     </div>
     @else
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-10 text-center text-gray-400 mt-4">
@@ -416,6 +454,90 @@ new Chart(document.getElementById('chartPartisipasi'), {
         scales: {
             x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
             y: { grid: { display: false } }
+        }
+    }
+});
+@endif
+
+@if($biRadarTop5->isNotEmpty())
+// ── Radar Chart Top 5 Kandidat ───────────────────────────────
+const radarColors = [
+    'rgba(59,130,246,0.3)', 'rgba(99,102,241,0.3)', 'rgba(168,85,247,0.3)',
+    'rgba(236,72,153,0.3)', 'rgba(16,185,129,0.3)'
+];
+const radarBorders = ['#3b82f6','#6366f1','#a855f7','#ec4899','#10b981'];
+const radarLabels = ['C1 Ketepatan', 'C2 Kualitas', 'C3 Sikap', 'C4 Kegiatan', 'C5 Administrasi'];
+const radarMax = 100;
+
+new Chart(document.getElementById('chartRadar'), {
+    type: 'radar',
+    data: {
+        labels: radarLabels,
+        datasets: {!! json_encode($biRadarTop5->map(function($k, $i) { return [
+            'label' => '#'.$k['ranking'].' '.Str::limit($k['nama'], 18),
+            'data'  => [$k['c1'], $k['c2'], $k['c3'], min($k['c4']*10, 100), $k['c5']],
+        ]; })->values()) !!}.map((ds, i) => ({
+            ...ds,
+            backgroundColor: radarColors[i],
+            borderColor: radarBorders[i],
+            borderWidth: 2,
+            pointRadius: 3,
+        }))
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } } },
+        scales: {
+            r: {
+                min: 0, max: 100,
+                ticks: { stepSize: 25, font: { size: 10 } },
+                pointLabels: { font: { size: 11 } },
+                grid: { color: '#f1f5f9' },
+            }
+        }
+    }
+});
+@endif
+
+@if($biTren->count() > 0)
+// ── Tren Nilai Lintas Periode (Line Chart) ───────────────────
+new Chart(document.getElementById('chartTren'), {
+    type: 'line',
+    data: {
+        labels: {!! json_encode($biTren->pluck('tahun')) !!},
+        datasets: [
+            {
+                label: 'Rata-rata C1',
+                data: {!! json_encode($biTren->pluck('c1_avg')) !!},
+                borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)',
+                borderWidth: 2, tension: 0.4, pointRadius: 4, fill: false,
+            },
+            {
+                label: 'Rata-rata C2',
+                data: {!! json_encode($biTren->pluck('c2_avg')) !!},
+                borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)',
+                borderWidth: 2, tension: 0.4, pointRadius: 4, fill: false,
+            },
+            {
+                label: 'Rata-rata C3',
+                data: {!! json_encode($biTren->pluck('c3_avg')) !!},
+                borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,0.08)',
+                borderWidth: 2, tension: 0.4, pointRadius: 4, fill: false,
+            },
+            {
+                label: 'Rata-rata C5',
+                data: {!! json_encode($biTren->pluck('c5_avg')) !!},
+                borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)',
+                borderWidth: 2, tension: 0.4, pointRadius: 4, fill: false,
+            },
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } } },
+        scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
         }
     }
 });

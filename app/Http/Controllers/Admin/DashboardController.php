@@ -11,6 +11,7 @@ use App\Models\PenilaianTeknis;
 use App\Models\PenilaianAdministrasi;
 use App\Models\HasilSmart;
 use App\Models\FasePeriode;
+use App\Models\KegiatanMitra;
 
 class DashboardController extends Controller
 {
@@ -160,9 +161,65 @@ class DashboardController extends Controller
             })->filter(fn($t) => $t['kandidat'] > 0)->values();
         }
 
+        // ── BI: Radar chart Top 5 kandidat (C1-C5) ─────────────
+        $biRadarTop5 = collect();
+        if ($periode) {
+            $top5 = HasilSmart::with('mitra')
+                ->where('id_periode', $periode->id)
+                ->orderBy('ranking')
+                ->take(5)
+                ->get();
+
+            $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)
+                ->get()->groupBy('id_mitra');
+            $nilaiAdmin = PenilaianAdministrasi::where('id_periode', $periode->id)
+                ->get()->keyBy('id_mitra');
+
+            $biRadarTop5 = $top5->map(function($h) use ($nilaiTeknis, $nilaiAdmin, $periode) {
+                $nt = isset($nilaiTeknis[$h->id_mitra]) ? $nilaiTeknis[$h->id_mitra]->first() : null;
+                $na = $nilaiAdmin[$h->id_mitra] ?? null;
+                $c4 = KegiatanMitra::where('id_mitra', $h->id_mitra)
+                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                    ->count();
+                return [
+                    'nama'    => $h->mitra->nama,
+                    'ranking' => $h->ranking,
+                    'c1'      => round($nt?->c1 ?? 0, 1),
+                    'c2'      => round($nt?->c2 ?? 0, 1),
+                    'c3'      => round($nt?->c3 ?? 0, 1),
+                    'c4'      => $c4,
+                    'c5'      => round($na?->c5 ?? 0, 1),
+                ];
+            });
+        }
+
+        // ── BI: Tren nilai rata-rata lintas periode ──────────────
+        $biTren = collect();
+        $allPeriode = Periode::whereIn('status', ['aktif', 'selesai'])
+            ->orderBy('tahun')->get();
+
+        $biTren = $allPeriode->map(function($p) {
+            $nilaiSmartAvg = HasilSmart::where('id_periode', $p->id)->avg('nilai_akhir');
+            $totalKandidat = Usulan::where('id_periode', $p->id)->distinct('id_mitra')->count('id_mitra');
+            $nilaiC1Avg = PenilaianTeknis::where('id_periode', $p->id)->avg('c1');
+            $nilaiC2Avg = PenilaianTeknis::where('id_periode', $p->id)->avg('c2');
+            $nilaiC3Avg = PenilaianTeknis::where('id_periode', $p->id)->avg('c3');
+            $nilaiC5Avg = PenilaianAdministrasi::where('id_periode', $p->id)->avg('c5');
+            return [
+                'tahun'      => $p->tahun,
+                'smart_avg'  => round($nilaiSmartAvg * 100, 2),
+                'c1_avg'     => round($nilaiC1Avg ?? 0, 1),
+                'c2_avg'     => round($nilaiC2Avg ?? 0, 1),
+                'c3_avg'     => round($nilaiC3Avg ?? 0, 1),
+                'c5_avg'     => round($nilaiC5Avg ?? 0, 1),
+                'kandidat'   => $totalKandidat,
+            ];
+        });
+
         return view('admin.dashboard', compact(
             'totalMitra', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif',
-            'biNilaiPerTim', 'biProgress', 'biDistribusi', 'biTopMitra', 'biPartisipasi'
+            'biNilaiPerTim', 'biProgress', 'biDistribusi', 'biTopMitra', 'biPartisipasi',
+            'biRadarTop5', 'biTren'
         ));
     }
 }

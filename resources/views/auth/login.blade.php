@@ -153,13 +153,6 @@
                         @enderror
                     </div>
 
-                    {{-- Remember me --}}
-                    <div class="flex items-center">
-                        <input type="checkbox" name="remember" id="remember"
-                            class="w-4 h-4 rounded border-gray-300 text-blue-600 mr-2">
-                        <label for="remember" class="text-sm text-gray-600">Ingat saya</label>
-                    </div>
-
                     {{-- Submit --}}
                     <button type="submit" class="btn-login">
                         Masuk

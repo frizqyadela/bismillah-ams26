@@ -9,6 +9,7 @@ use App\Models\PenilaianAdministrasi;
 use App\Models\KegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\Tim;
+use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
 
 class MonitoringController extends Controller
@@ -58,7 +59,8 @@ class MonitoringController extends Controller
             return [
                 'id_mitra' => $u->id_mitra,
                 'nama'     => $u->mitra->nama,
-                'sobat_id' => $u->mitra->sobat_id,
+                'kode_mitra'    => $u->mitra->kode_mitra,
+                'pernah_menang' => $u->mitra->pernahMenang(),
                 'tim'      => $u->tim->nama_tim,
                 'id_tim'   => $u->id_tim,
                 'c1'       => $nt?->c1,

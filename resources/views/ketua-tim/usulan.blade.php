@@ -141,9 +141,9 @@
                     <div class="flex-1">
                         <p class="font-semibold text-gray-900 text-sm">{{ $m->nama }}</p>
                         <div class="flex items-center gap-3 mt-0.5">
-                            <span class="text-xs font-mono text-gray-400">{{ $m->sobat_id }}</span>
+                            <span class="text-xs font-mono text-gray-400">{{ $m->kode_mitra }}</span>
                             @if($pernahMenangMitra)
-                            <span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">Pernah menang</span>
+                            <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan — Tidak dapat diusulkan</span>
                             @endif
                         </div>
                     </div>

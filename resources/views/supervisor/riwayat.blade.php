@@ -12,7 +12,7 @@
 
     {{-- Filter tahun --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-        <form method="GET" action="{{ route('admin.riwayat.index') }}" class="flex flex-wrap gap-3 items-center">
+        <form method="GET" action="{{ route('supervisor.riwayat') }}" class="flex flex-wrap gap-3 items-center">
             <label class="text-sm font-medium text-gray-700">Filter Tahun:</label>
             <select name="tahun"
                 class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -28,7 +28,7 @@
                 Tampilkan
             </button>
             @if($tahunDipilih)
-            <a href="{{ route('admin.riwayat.index') }}"
+            <a href="{{ route('supervisor.riwayat') }}"
                class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
                 Reset
             </a>
