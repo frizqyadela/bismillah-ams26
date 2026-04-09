@@ -87,7 +87,9 @@
         <svg class="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
         <p class="text-sm text-blue-900">
             <strong>Catatan:</strong> Anda hanya perlu menilai <strong>5 kandidat finalis</strong> yang telah dinominasikan.
-            Nilai C4 (Jumlah Kegiatan) dihitung <strong>otomatis</strong> dari sistem. Skor SMART akan terlihat setelah perhitungan selesai.
+            Nilai <strong>C1 (Ketepatan Waktu)</strong> dihitung <strong>otomatis</strong> dari data deadline dan pengumpulan — isi terlebih dahulu di
+            <a href="{{ route('ketua-tim.pengumpulan') }}" class="underline font-semibold text-blue-700 hover:text-blue-900">halaman Ketepatan Waktu</a>.
+            Nilai C4 (Jumlah Kegiatan) juga dihitung otomatis dari sistem.
         </p>
     </div>
 </div>
@@ -112,9 +114,9 @@
                                     <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                                 </button>
                             </div>
-                            <div class="text-xs text-gray-400 font-normal">(1–100)</div>
+                            <div class="text-xs text-green-600 font-normal">(otomatis)</div>
                             <div id="tt-c1" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
-                                Tingkat kedisiplinan mitra dalam menyelesaikan dan menyerahkan dokumen hasil survei sesuai tenggat waktu
+                                Dihitung otomatis dari deadline vs tanggal pengumpulan. Rumus: 100 − (hari telat × 10), minimal 0. Isi data di halaman "Ketepatan Waktu".
                             </div>
                         </th>
 
@@ -192,11 +194,27 @@
                             </div>
                         </td>
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c1]"
-                                value="{{ old("nilai.$idx.c1", $nm?->c1) }}"
-                                min="1" max="100" step="0.01"
-                                placeholder="0"
-                                class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            @php
+                                $kmsC1 = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+                                    ->where('id_tim', $tim->id)
+                                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                                    ->get();
+                                $c1Values = $kmsC1->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                                $c1Auto = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : null;
+                            @endphp
+                            @if($c1Auto !== null)
+                                <span class="inline-block px-3 py-1.5 rounded-full text-sm font-bold
+                                    {{ $c1Auto >= 80 ? 'bg-green-100 text-green-700' : ($c1Auto >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700') }}">
+                                    {{ $c1Auto }}
+                                </span>
+                                <div class="text-xs text-gray-400 mt-1">dari {{ $c1Values->count() }} kegiatan</div>
+                            @else
+                                <a href="{{ route('ketua-tim.pengumpulan') }}"
+                                    class="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-orange-800 font-medium">
+                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                                    Isi deadline dulu
+                                </a>
+                            @endif
                         </td>
                         <td class="py-4 px-4 text-center border-r border-gray-100">
                             <input type="number" name="nilai[{{ $idx }}][c2]"

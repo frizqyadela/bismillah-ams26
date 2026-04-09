@@ -14,7 +14,8 @@ use App\Models\FasePeriode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\HasilSmart;
- 
+use Carbon\Carbon;
+
 class KetuaTimController extends Controller
 {
     // ── Helper: ambil tim ketua ini ─────────────────────────────
@@ -83,8 +84,12 @@ class KetuaTimController extends Controller
 
         if (!$tim || !$periode) {
             return view('ketua-tim.kegiatan', [
-                'kegiatan' => collect(), 'tim' => $tim,
-                'periode' => $periode, 'fase2Tutup' => false
+                'kegiatan'       => collect(),
+                'tim'            => $tim,
+                'periode'        => $periode,
+                'fase2Tutup'     => false,
+                'mitraTertandai' => collect(),
+                'semuaMitra'     => collect(),
             ]);
         }
 
@@ -328,18 +333,27 @@ class KetuaTimController extends Controller
         $request->validate([
             'nilai'             => 'required|array',
             'nilai.*.id_mitra'  => 'required|exists:mitra,id',
-            'nilai.*.c1'        => 'required|numeric|min:1|max:100',
             'nilai.*.c2'        => 'required|numeric|min:1|max:100',
             'nilai.*.c3'        => 'required|numeric|min:1|max:100',
         ], [
-            'nilai.*.c1.required' => 'Nilai C1 wajib diisi untuk semua kandidat.',
-            'nilai.*.c1.min'      => 'Nilai C1 minimal 1.',
-            'nilai.*.c1.max'      => 'Nilai C1 maksimal 100.',
-            'nilai.*.c2.required' => 'Nilai C2 wajib diisi.',
+            'nilai.*.c2.required' => 'Nilai C2 wajib diisi untuk semua kandidat.',
+            'nilai.*.c2.min'      => 'Nilai C2 minimal 1.',
+            'nilai.*.c2.max'      => 'Nilai C2 maksimal 100.',
             'nilai.*.c3.required' => 'Nilai C3 wajib diisi.',
+            'nilai.*.c3.min'      => 'Nilai C3 minimal 1.',
+            'nilai.*.c3.max'      => 'Nilai C3 maksimal 100.',
         ]);
- 
+
         foreach ($request->nilai as $item) {
+            // Hitung C1 otomatis: rata-rata hitungC1() dari semua kegiatan_mitra kandidat ini
+            $kms = KegiatanMitra::where('id_mitra', $item['id_mitra'])
+                ->where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->get();
+
+            $c1Values = $kms->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+            $c1 = $c1Values->isNotEmpty() ? round($c1Values->avg(), 2) : null;
+
             PenilaianTeknis::updateOrCreate(
                 [
                     'id_periode' => $periode->id,
@@ -348,7 +362,7 @@ class KetuaTimController extends Controller
                 ],
                 [
                     'id_penilai' => Auth::id(),
-                    'c1'         => $item['c1'],
+                    'c1'         => $c1,
                     'c2'         => $item['c2'],
                     'c3'         => $item['c3'],
                 ]
@@ -356,6 +370,65 @@ class KetuaTimController extends Controller
         }
  
         return back()->with('success', 'Nilai berhasil disimpan.');
+    }
+
+    // ── Halaman input tanggal pengumpulan per kegiatan ──────────
+    public function pengumpulan()
+    {
+        $tim     = $this->getTim();
+        $periode = $this->getPeriodeAktif();
+
+        if (!$tim || !$periode) {
+            return view('ketua-tim.pengumpulan', [
+                'tim' => $tim, 'periode' => $periode,
+                'kegiatan' => collect(), 'fase2Tutup' => false,
+            ]);
+        }
+
+        // Halaman ini aktif saat fase 2 ATAU fase 4 (input nilai)
+        $kegiatan = Kegiatan::where('id_periode', $periode->id)
+                            ->orderBy('bulan')->get();
+
+        // Ambil semua kegiatan_mitra tim ini, per kegiatan
+        $kegiatanMitraMap = KegiatanMitra::where('id_tim', $tim->id)
+            ->whereIn('id_kegiatan', $kegiatan->pluck('id'))
+            ->with('mitra')
+            ->get()
+            ->groupBy('id_kegiatan');
+
+        return view('ketua-tim.pengumpulan', compact(
+            'tim', 'periode', 'kegiatan', 'kegiatanMitraMap'
+        ));
+    }
+
+    // ── Simpan tanggal deadline + pengumpulan ───────────────────
+    public function simpanPengumpulan(Request $request)
+    {
+        $tim     = $this->getTim();
+        $periode = $this->getPeriodeAktif();
+
+        if (!$tim || !$periode) return back()->with('error', 'Periode tidak aktif.');
+
+        $request->validate([
+            'pengumpulan'                       => 'required|array',
+            'pengumpulan.*.id_kegiatan_mitra'   => 'required|exists:kegiatan_mitra,id',
+            'pengumpulan.*.tanggal_deadline'     => 'nullable|date',
+            'pengumpulan.*.tanggal_pengumpulan'  => 'nullable|date',
+        ]);
+
+        foreach ($request->pengumpulan as $item) {
+            $km = KegiatanMitra::find($item['id_kegiatan_mitra']);
+
+            // Pastikan hanya bisa ubah data tim sendiri
+            if (!$km || $km->id_tim !== $tim->id) continue;
+
+            $km->update([
+                'tanggal_deadline'    => $item['tanggal_deadline']    ?: null,
+                'tanggal_pengumpulan' => $item['tanggal_pengumpulan'] ?: null,
+            ]);
+        }
+
+        return back()->with('success', 'Data pengumpulan berhasil disimpan. Nilai C1 akan dihitung otomatis saat simpan nilai.');
     }
 
     // ── Assign banyak mitra sekaligus ────────────────────────────

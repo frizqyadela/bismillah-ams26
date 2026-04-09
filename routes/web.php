@@ -81,6 +81,8 @@ Route::middleware(['auth', 'role:ketua_tim'])->prefix('ketua-tim')->name('ketua-
     Route::delete('/usulan/{usulan}', [KetuaTimController::class, 'hapusUsulan'])->name('hapus-usulan');
     Route::get('/nilai', [KetuaTimController::class, 'nilai'])->name('nilai');
     Route::post('/nilai', [KetuaTimController::class, 'simpanNilai'])->name('simpan-nilai');
+    Route::get('/pengumpulan', [KetuaTimController::class, 'pengumpulan'])->name('pengumpulan');
+    Route::post('/pengumpulan', [KetuaTimController::class, 'simpanPengumpulan'])->name('simpan-pengumpulan');
 });
 
 // ── Tim Keuangan ─────────────────────────────────────────────

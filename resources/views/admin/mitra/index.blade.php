@@ -56,6 +56,19 @@
         {{ session('error') }}
     </div>
     @endif
+    @if(session('import_warnings'))
+    <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-sm">
+        <p class="font-semibold text-yellow-800 mb-2">Peringatan import — beberapa baris tidak diproses:</p>
+        <ul class="space-y-1">
+            @foreach(session('import_warnings') as $warn)
+            <li class="text-yellow-700 flex items-start gap-2">
+                <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                {{ $warn }}
+            </li>
+            @endforeach
+        </ul>
+    </div>
+    @endif
 
     {{-- Filter --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">

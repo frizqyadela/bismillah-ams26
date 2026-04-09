@@ -74,9 +74,6 @@
         <div class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between flex-shrink-0">
             <div class="flex items-center gap-2 text-sm text-gray-500">
                 <span>Kepala BPS</span>
-                <span>•</span>
-                @php $periodeAktif = \App\Models\Periode::where('status','aktif')->first(); @endphp
-                <span class="font-medium text-gray-800">Periode AMS: {{ $periodeAktif?->tahun ?? date('Y') }}</span>
             </div>
             <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">

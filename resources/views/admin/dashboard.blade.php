@@ -31,7 +31,7 @@
         <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-500 mb-1">Tim Menggunakan Mitra</p>
+                    <p class="text-sm text-gray-500 mb-1">Total Tim</p>
                     <p class="text-3xl font-bold text-gray-900">{{ $totalTim }}</p>
                 </div>
                 <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -222,7 +222,7 @@
                 </div>
                 @php
                     $kriteria = [
-                        'C1' => ['label' => 'C1 — Kehadiran', 'persen' => $biProgress['c1'], 'color' => 'bg-blue-500'],
+                        'C1' => ['label' => 'C1 — Ketepatan Waktu', 'persen' => $biProgress['c1'], 'color' => 'bg-blue-500'],
                         'C2' => ['label' => 'C2 — Kualitas Data', 'persen' => $biProgress['c2'], 'color' => 'bg-indigo-500'],
                         'C3' => ['label' => 'C3 — Sikap', 'persen' => $biProgress['c3'], 'color' => 'bg-violet-500'],
                         'C5' => ['label' => 'C5 — Administrasi', 'persen' => $biProgress['c5'], 'color' => 'bg-emerald-500'],

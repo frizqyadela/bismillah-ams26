@@ -109,11 +109,30 @@ class MitraController extends Controller
         $request->validate([
             'file' => 'required|mimes:xlsx,xls,csv',
         ]);
- 
-        Excel::import(new MitraImport, $request->file('file'));
- 
+
+        $importer = new MitraImport;
+        Excel::import($importer, $request->file('file'));
+
+        // Susun pesan hasil
+        $pesan = "Import selesai: {$importer->berhasil} mitra berhasil ditambahkan";
+
+        if ($importer->duplikat > 0) {
+            $pesan .= ", {$importer->duplikat} dilewati (nama sudah ada)";
+        }
+        if ($importer->dilewati > 0) {
+            $pesan .= ", {$importer->dilewati} baris kosong dilewati";
+        }
+        $pesan .= ".";
+
+        if (!empty($importer->gagal)) {
+            // Simpan detail error ke session flash
+            session()->flash('import_warnings', $importer->gagal);
+        }
+
+        $type = $importer->berhasil > 0 ? 'success' : 'error';
+
         return redirect()->route('admin.mitra.index')
-                         ->with('success', 'Import mitra berhasil.');
+                         ->with($type, $pesan);
     }
 
     public function cetak()

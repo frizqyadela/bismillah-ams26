@@ -57,10 +57,12 @@
                         <p class="text-sm font-medium text-gray-900">{{ $k->nama }}</p>
                         <div class="flex gap-2 mt-1">
                             <span class="text-xs px-2 py-0.5 rounded-full
-                                {{ $k->tipe_input === 'otomatis' ? 'bg-green-100 text-green-700' :
-                                   ($k->tipe_input === 'manual_ketua' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700') }}">
-                                {{ $k->tipe_input === 'otomatis' ? 'Otomatis' :
-                                   ($k->tipe_input === 'manual_ketua' ? 'Ketua Tim' : 'Tim Keuangan') }}
+                                {{ $k->tipe_input === 'otomatis'      ? 'bg-green-100 text-green-700' :
+                                   ($k->tipe_input === 'semi_otomatis' ? 'bg-amber-100 text-amber-700' :
+                                   ($k->tipe_input === 'manual_ketua'  ? 'bg-blue-100 text-blue-700'  : 'bg-yellow-100 text-yellow-700')) }}">
+                                {{ $k->tipe_input === 'otomatis'       ? 'Otomatis penuh (C4)' :
+                                   ($k->tipe_input === 'semi_otomatis'  ? 'Semi-otomatis (C1)' :
+                                   ($k->tipe_input === 'manual_ketua'   ? 'Manual – Ketua Tim' : 'Manual – Tim Keuangan')) }}
                             </span>
                             @if($k->masuk_ahp)
                             <span class="text-xs px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full">Masuk AHP</span>
@@ -118,6 +120,19 @@
  
             <div class="grid grid-cols-2 gap-4">
                 <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Input <span class="text-red-500">*</span></label>
+                    <select name="tipe_input" id="tipe_input" onchange="handleTipeInput(this.value)"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="manual_ketua">Manual – Ketua Tim (C2, C3)</option>
+                        <option value="manual_keuangan">Manual – Tim Keuangan (C5)</option>
+                        <option value="semi_otomatis">Semi-otomatis – sistem hitung dari tanggal (C1)</option>
+                        <option value="otomatis">Otomatis penuh – sistem hitung dari database (C4)</option>
+                    </select>
+                    <div id="info-tipe" class="mt-2 text-xs rounded-lg px-3 py-2 bg-blue-50 text-blue-800 border border-blue-200">
+                        Ketua Tim menginput nilai C2/C3 langsung di form penilaian (skala 1–100).
+                    </div>
+                </div>
+                <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Kriteria <span class="text-red-500">*</span></label>
                     <select name="tipe_kriteria"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -172,6 +187,26 @@
  
 @push('scripts')
 <script>
+const tipeInfoMap = {
+    'manual_ketua':    'Ketua Tim menginput nilai langsung di form penilaian (skala 1–100). Contoh: C2 (Kualitas Data), C3 (Sikap).',
+    'manual_keuangan': 'Tim Keuangan menginput nilai langsung di form penilaian (skala 1–100). Contoh: C5 (Administrasi).',
+    'semi_otomatis':   'Ketua Tim menginput tanggal deadline dan tanggal pengumpulan dokumen per mitra. Sistem menghitung nilai otomatis: 100 − (hari telat × 10), minimal 0. Contoh: C1 (Ketepatan Waktu).',
+    'otomatis':        'Nilai dihitung murni oleh sistem tanpa input apapun dari pengguna. Dihitung dari COUNT keikutsertaan mitra di kegiatan. Contoh: C4 (Jumlah Kegiatan).',
+};
+
+function handleTipeInput(val) {
+    const info = document.getElementById('info-tipe');
+    info.textContent = tipeInfoMap[val] || '';
+
+    const colorMap = {
+        'manual_ketua':    'bg-blue-50 text-blue-800 border-blue-200',
+        'manual_keuangan': 'bg-yellow-50 text-yellow-800 border-yellow-200',
+        'semi_otomatis':   'bg-amber-50 text-amber-800 border-amber-200',
+        'otomatis':        'bg-green-50 text-green-800 border-green-200',
+    };
+    info.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (colorMap[val] || 'bg-blue-50 text-blue-800 border-blue-200');
+}
+
 function toggleBobot(val) {
     document.getElementById('bobot-tetap-wrapper').classList.toggle('hidden', val === '1');
 }

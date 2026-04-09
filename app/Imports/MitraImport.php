@@ -2,40 +2,117 @@
 namespace App\Imports;
 
 use App\Models\Mitra;
-use Maatwebsite\Excel\Concerns\ToModel;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\SkipsOnError;
-use Maatwebsite\Excel\Concerns\SkipsErrors;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
-class MitraImport implements ToModel, WithHeadingRow, SkipsOnError
+class MitraImport implements ToCollection, WithHeadingRow
 {
-    use SkipsErrors;
+    public int $berhasil  = 0;
+    public int $dilewati  = 0;
+    public int $duplikat  = 0;
+    public array $gagal   = [];
 
-    public function model(array $row)
+    /**
+     * Normalisasi key heading: lowercase, hilangkan spasi/strip berlebih.
+     * "Tanggal Lahir" → "tanggal_lahir", "NO TELP" → "no_telp"
+     */
+    private function normalizeKey(string $key): string
     {
-        // Skip baris kosong
-        if (empty($row['nama'])) return null;
+        return strtolower(preg_replace('/[\s\-]+/', '_', trim($key)));
+    }
 
-        $sudahAda = Mitra::where('nama', trim($row['nama']))->exists();
-        if ($sudahAda) return null;
+    /**
+     * Cari nilai dari row dengan berbagai kemungkinan nama kolom.
+     */
+    private function get(array $row, array $candidates): mixed
+    {
+        foreach ($candidates as $key) {
+            $k = $this->normalizeKey($key);
+            if (isset($row[$k]) && $row[$k] !== '' && $row[$k] !== null) {
+                return $row[$k];
+            }
+        }
+        return null;
+    }
 
-        return new Mitra([
-            'kode_mitra'    => \App\Models\Mitra::generateKodeMitra(),
-            'nama'          => trim($row['nama']),
-            'posisi'        => $row['posisi'] ?? null,
-            'tempat_lahir'  => $row['tempat_lahir'] ?? null,
-            'tanggal_lahir' => !empty($row['tanggal_lahir'])
-                                ? \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['tanggal_lahir'])->format('Y-m-d')
-                                : null,
-            'jenis_kelamin' => !empty($row['jenis_kelamin'])
-                                ? strtoupper(substr(trim($row['jenis_kelamin']), 0, 1))
-                                : null,
-            'pendidikan'    => $row['pendidikan'] ?? null,
-            'pekerjaan_lain'=> $row['pekerjaan_lain'] ?? null,
-            'no_telp'       => $row['no_telp'] ?? null,
-            'email'         => $row['email'] ?? null,
-            'alamat'        => $row['alamat'] ?? null,
-            'status_aktif'  => true,
-        ]);
+    public function collection(Collection $rows)
+    {
+        foreach ($rows as $index => $rawRow) {
+            $nomor = $index + 2; // baris Excel (1 = header, jadi data mulai baris 2)
+
+            // Normalisasi semua key di baris ini
+            $row = [];
+            foreach ($rawRow->toArray() as $k => $v) {
+                $row[$this->normalizeKey((string) $k)] = $v;
+            }
+
+            // Ambil nama — wajib ada
+            $nama = trim((string) $this->get($row, ['nama', 'name', 'nama_mitra', 'nama lengkap']));
+
+            if (empty($nama)) {
+                $this->dilewati++;
+                continue;
+            }
+
+            // Cek duplikat nama
+            if (Mitra::where('nama', $nama)->exists()) {
+                $this->duplikat++;
+                $this->gagal[] = "Baris {$nomor} ({$nama}): sudah terdaftar, dilewati.";
+                continue;
+            }
+
+            // Parse tanggal lahir
+            $tanggalLahir = null;
+            $rawTgl = $this->get($row, ['tanggal_lahir', 'tgl_lahir', 'tanggal lahir', 'lahir']);
+            if (!empty($rawTgl)) {
+                try {
+                    if (is_numeric($rawTgl)) {
+                        // Format Excel serial number
+                        $tanggalLahir = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($rawTgl)->format('Y-m-d');
+                    } else {
+                        // Format string: coba parse
+                        $tanggalLahir = \Carbon\Carbon::parse($rawTgl)->format('Y-m-d');
+                    }
+                } catch (\Exception $e) {
+                    $this->gagal[] = "Baris {$nomor} ({$nama}): format tanggal lahir tidak dikenali (\"{$rawTgl}\"), diisi kosong.";
+                }
+            }
+
+            // Jenis kelamin: ambil huruf pertama, L atau P
+            $jk = null;
+            $rawJk = $this->get($row, ['jenis_kelamin', 'jk', 'gender', 'kelamin']);
+            if (!empty($rawJk)) {
+                $huruf = strtoupper(substr(trim((string) $rawJk), 0, 1));
+                $jk = in_array($huruf, ['L', 'P']) ? $huruf : null;
+                if (!$jk) {
+                    // Coba "laki" → L, "perempuan" → P
+                    $lower = strtolower(trim((string) $rawJk));
+                    if (str_starts_with($lower, 'l')) $jk = 'L';
+                    elseif (str_starts_with($lower, 'p')) $jk = 'P';
+                }
+            }
+
+            try {
+                Mitra::create([
+                    'kode_mitra'     => Mitra::generateKodeMitra(),
+                    'nama'           => $nama,
+                    'posisi'         => $this->get($row, ['posisi', 'jabatan', 'position']) ?? null,
+                    'tempat_lahir'   => $this->get($row, ['tempat_lahir', 'tempat lahir', 'kota_lahir']) ?? null,
+                    'tanggal_lahir'  => $tanggalLahir,
+                    'jenis_kelamin'  => $jk,
+                    'pendidikan'     => $this->get($row, ['pendidikan', 'pendidikan_terakhir', 'education']) ?? null,
+                    'pekerjaan_lain' => $this->get($row, ['pekerjaan_lain', 'pekerjaan lain', 'pekerjaan']) ?? null,
+                    'no_telp'        => $this->get($row, ['no_telp', 'no_hp', 'telepon', 'hp', 'phone', 'no telepon', 'no. telepon']) ?? null,
+                    'email'          => $this->get($row, ['email', 'e_mail', 'e-mail']) ?? null,
+                    'alamat'         => $this->get($row, ['alamat', 'address', 'alamat_lengkap']) ?? null,
+                    'status_aktif'   => true,
+                ]);
+                $this->berhasil++;
+            } catch (\Exception $e) {
+                $this->gagal[] = "Baris {$nomor} ({$nama}): gagal disimpan — " . $e->getMessage();
+            }
+        }
     }
 }

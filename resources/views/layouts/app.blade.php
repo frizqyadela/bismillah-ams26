@@ -122,10 +122,7 @@
         <div class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between flex-shrink-0">
             <div class="flex items-center gap-2 text-sm text-gray-500">
                 <span>{{ ucfirst(str_replace('_', ' ', Auth::user()->role)) }}</span>
-                <span>•</span>
-                <span class="font-medium text-gray-800">
-                    Periode AMS: {{ isset($periode) && $periode ? $periode->tahun : date('Y') }}
-                </span>
+                
             </div>
             <div class="flex items-center gap-4">
                 {{-- Avatar --}}

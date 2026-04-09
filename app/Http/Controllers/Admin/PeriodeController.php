@@ -84,8 +84,8 @@ class PeriodeController extends Controller
         $request->validate([
             'kode'          => 'required|string|max:5',
             'nama'          => 'required|string|max:100',
-            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis',
-            'tipe_kriteria' => 'required|in:benefit,cost',  // ← tambah
+            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
+            'tipe_kriteria' => 'required|in:benefit,cost',
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
         ]);

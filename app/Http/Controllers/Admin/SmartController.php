@@ -54,32 +54,61 @@ class SmartController extends Controller
         // ── 3. Kumpulkan nilai tiap kandidat ─────────────────────
         $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)
                                       ->get()->groupBy('id_mitra');
- 
+
         $nilaiAdmin = PenilaianAdministrasi::where('id_periode', $periode->id)
                                            ->get()->keyBy('id_mitra');
- 
+
         $rawNilai = [];
         foreach ($usulan as $u) {
             $nt = isset($nilaiTeknis[$u->id_mitra])
                 ? $nilaiTeknis[$u->id_mitra]->first()
                 : null;
- 
-            $c4 = KegiatanMitra::where('id_mitra', $u->id_mitra)
-                               ->where('id_tim', $u->id_tim)
-                               ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                               ->count();
- 
+
             $na = $nilaiAdmin[$u->id_mitra] ?? null;
- 
-            $rawNilai[$u->id_mitra] = [
+
+            $row = [
                 'id_mitra' => $u->id_mitra,
                 'nama'     => $u->mitra->nama,
-                'C1'       => $nt?->c1 ?? 0,
-                'C2'       => $nt?->c2 ?? 0,
-                'C3'       => $nt?->c3 ?? 0,
-                'C4'       => $c4,
-                'C5'       => $na?->c5 ?? 0,
             ];
+
+            foreach ($kriteria as $k) {
+                switch ($k->tipe_input) {
+                    // Otomatis penuh: COUNT kegiatan_mitra (C4)
+                    case 'otomatis':
+                        $row[$k->kode] = KegiatanMitra::where('id_mitra', $u->id_mitra)
+                            ->where('id_tim', $u->id_tim)
+                            ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                            ->count();
+                        break;
+
+                    // Semi-otomatis: rata-rata hitungC1() dari deadline vs pengumpulan (C1)
+                    case 'semi_otomatis':
+                        $kms = KegiatanMitra::where('id_mitra', $u->id_mitra)
+                            ->where('id_tim', $u->id_tim)
+                            ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                            ->get();
+                        $c1vals = $kms->map(fn($km) => $km->hitungC1())
+                                      ->filter(fn($v) => $v !== null);
+                        $row[$k->kode] = $c1vals->isNotEmpty()
+                            ? round($c1vals->avg(), 2)
+                            : 0;
+                        break;
+
+                    // Manual keuangan: kolom di penilaian_administrasi (C5)
+                    case 'manual_keuangan':
+                        $col = strtolower($k->kode); // 'c5'
+                        $row[$k->kode] = $na?->$col ?? 0;
+                        break;
+
+                    // Manual ketua tim: kolom di penilaian_teknis (C2, C3)
+                    default:
+                        $col = strtolower($k->kode); // 'c2', 'c3'
+                        $row[$k->kode] = $nt?->$col ?? 0;
+                        break;
+                }
+            }
+
+            $rawNilai[$u->id_mitra] = $row;
         }
  
         // ── 4. Hitung min & max tiap kriteria ────────────────────
