@@ -7,6 +7,8 @@ use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
 use App\Models\Kriteria;
 use App\Models\Usulan;
+use App\Models\AhpHasilPeriode;
+use App\Models\AhpHasilKriteria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
  
@@ -24,18 +26,42 @@ class SupervisorController extends Controller
         $hasil     = collect();
         $sudahKonfirmasi = false;
  
+        $ahpValid  = null;
+        $kriteria  = collect();
+        $bobotMap  = [];
+
         if ($periode) {
             $hasil = HasilSmart::with('mitra')
                                ->where('id_periode', $periode->id)
                                ->orderBy('ranking')
                                ->get();
- 
+
             $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)
                                                  ->where('status_teladan', true)
                                                  ->exists();
+
+            $ahpValid = AhpHasilPeriode::where('id_periode', $periode->id)
+                                        ->where('status_valid', true)
+                                        ->first();
+
+            $kriteria = Kriteria::where('id_periode', $periode->id)
+                                 ->where('status_aktif', true)
+                                 ->orderBy('urutan')
+                                 ->get();
+
+            foreach ($kriteria as $k) {
+                if ($k->masuk_ahp) {
+                    $ahpKriteria = AhpHasilKriteria::where('id_periode', $periode->id)
+                                                    ->where('id_kriteria', $k->id)
+                                                    ->first();
+                    $bobotMap[$k->id] = $ahpKriteria ? $ahpKriteria->bobot : 0;
+                } else {
+                    $bobotMap[$k->id] = $k->bobot_tetap ?? 0;
+                }
+            }
         }
- 
-        return view('supervisor.dashboard', compact('periode', 'hasil', 'sudahKonfirmasi'));
+
+        return view('supervisor.dashboard', compact('periode', 'hasil', 'sudahKonfirmasi', 'ahpValid', 'kriteria', 'bobotMap'));
     }
  
     // ── Halaman ranking + konfirmasi ─────────────────────────────

@@ -373,7 +373,7 @@
                 </div>
             </div>
             <p class="text-xs text-center">
-                Jl. Khatib Sulaiman No. 48, Padang, Sumatera Barat
+                Jl. By Pass KM. 13 Kel. Sungai Sapih Kec. Kuranji Padang 25159
             </p>
             <p class="text-xs">© {{ date('Y') }} BPS Kota Padang</p>
         </div>

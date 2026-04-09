@@ -56,7 +56,7 @@
     {{-- KOP SURAT --}}
     <div class="kop">
         <h1>Badan Pusat Statistik Kota Padang</h1>
-        <p>Jl. Khatib Sulaiman No. 48, Padang, Sumatera Barat | Telp. (0751) 7051512</p>
+        <p>Jl. By Pass KM. 13 Kel. Sungai Sapih Kec. Kuranji Padang 25159 | Telp. (0751) 498515</p>
         <p>Website: padangkota.bps.go.id | Email: bps1371@bps.go.id</p>
     </div>
 
