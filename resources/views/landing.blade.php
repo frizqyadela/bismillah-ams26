@@ -256,7 +256,7 @@
                 ['icon'=>'📊', 'judul'=>'Perhitungan AHP', 'desc'=>'Pembobotan kriteria menggunakan Analytic Hierarchy Process dengan uji konsistensi CR ≤ 0.10'],
                 ['icon'=>'🎯', 'judul'=>'Metode SMART', 'desc'=>'Simple Multi Attribute Rating Technique untuk perankingan kandidat secara matematis'],
                 ['icon'=>'👥', 'judul'=>'Multi Pengguna', 'desc'=>'4 role pengguna: Admin, Ketua Tim, Tim Keuangan, dan Kepala BPS dengan akses berbeda'],
-                ['icon'=>'📋', 'judul'=>'Pengelolaan Nilai', 'desc'=>'Input nilai C1-C5 oleh ketua tim dan tim keuangan dengan validasi kelengkapan data'],
+                ['icon'=>'📋', 'judul'=>'Pengelolaan Nilai', 'desc'=>'C1 dihitung otomatis sistem, C2/C3 diinput ketua tim, C4 otomatis, C5 diinput tim keuangan'],
                 ['icon'=>'🏆', 'judul'=>'Konfirmasi Kepala BPS', 'desc'=>'Kepala BPS dapat meninjau, mengkonfirmasi, atau melakukan override terhadap Top 5 ranking'],
                 ['icon'=>'📈', 'judul'=>'Laporan & Ekspor', 'desc'=>'Ekspor laporan dalam format Excel dan PDF lengkap dengan kop surat resmi BPS'],
             ];
@@ -277,7 +277,7 @@
     <div class="max-w-6xl mx-auto px-4">
         <div class="text-center mb-12">
             <h2 class="text-3xl font-bold text-gray-900 mb-3">Alur Sistem</h2>
-            <p class="text-gray-500 max-w-xl mx-auto">7 fase proses pemilihan yang terstruktur dari konfigurasi hingga pengumuman</p>
+            <p class="text-gray-500 max-w-xl mx-auto">8 fase proses pemilihan yang terstruktur dari konfigurasi hingga pengumuman</p>
         </div>
         <div class="space-y-4">
             @php
@@ -286,7 +286,8 @@
                 ['fase'=>'1', 'judul'=>'Setup Data', 'desc'=>'Import data mitra, buat tim, tambah kegiatan survei untuk periode berjalan', 'role'=>'Admin', 'warna'=>'bg-blue-100 text-blue-700'],
                 ['fase'=>'2', 'judul'=>'Pencatatan Kegiatan', 'desc'=>'Ketua tim menandai mitra yang ikut kegiatan survei (Jan–Agt)', 'role'=>'Ketua Tim', 'warna'=>'bg-green-100 text-green-700'],
                 ['fase'=>'3', 'judul'=>'Pengusulan Kandidat', 'desc'=>'Ketua tim mengusulkan 5 kandidat terbaik dari timnya', 'role'=>'Ketua Tim', 'warna'=>'bg-yellow-100 text-yellow-700'],
-                ['fase'=>'4', 'judul'=>'Input Nilai', 'desc'=>'Ketua tim input C1/C2/C3, Tim Keuangan input C5, C4 otomatis sistem', 'role'=>'Ketua Tim + Keuangan', 'warna'=>'bg-orange-100 text-orange-700'],
+                ['fase'=>'4a', 'judul'=>'Input Ketepatan Waktu (C1)', 'desc'=>'Ketua tim input tanggal pengumpulan dokumen per mitra, sistem hitung C1 otomatis', 'role'=>'Ketua Tim', 'warna'=>'bg-orange-100 text-orange-700'],
+                ['fase'=>'4b', 'judul'=>'Input Nilai C2, C3 & C5', 'desc'=>'Ketua tim input C2/C3, Tim Keuangan input C5, C4 sudah otomatis dari sistem', 'role'=>'Ketua Tim + Keuangan', 'warna'=>'bg-red-100 text-red-700'],
                 ['fase'=>'5', 'judul'=>'Perhitungan SMART', 'desc'=>'Sistem menghitung nilai akhir dan ranking menggunakan metode SMART', 'role'=>'Sistem', 'warna'=>'bg-indigo-100 text-indigo-700'],
                 ['fase'=>'6', 'judul'=>'Konfirmasi & Pengumuman', 'desc'=>'Kepala BPS mengkonfirmasi Top 5 dan hasil diumumkan ke publik', 'role'=>'Kepala BPS', 'warna'=>'bg-red-100 text-red-700'],
             ];
@@ -320,7 +321,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             @php
             $kriteria = [
-                ['kode'=>'C1', 'nama'=>'Ketepatan Waktu', 'desc'=>'Kedisiplinan mitra dalam menyelesaikan tugas survei sesuai tenggat waktu', 'metode'=>'Manual', 'warna'=>'border-blue-300 bg-blue-50'],
+                ['kode'=>'C1', 'nama'=>'Ketepatan Waktu', 'desc'=>'Dihitung otomatis sistem dari selisih tanggal pengumpulan dokumen vs deadline. Tepat waktu = 100, telat 1 hari = -10', 'metode'=>'Semi-otomatis', 'warna'=>'border-blue-300 bg-blue-50'],
                 ['kode'=>'C2', 'nama'=>'Kualitas Data', 'desc'=>'Akurasi dan kelengkapan data hasil survei yang dikumpulkan', 'metode'=>'Manual', 'warna'=>'border-green-300 bg-green-50'],
                 ['kode'=>'C3', 'nama'=>'Sikap', 'desc'=>'Etika kerja, komunikasi, dan kooperatif selama kegiatan', 'metode'=>'Manual', 'warna'=>'border-purple-300 bg-purple-50'],
                 ['kode'=>'C4', 'nama'=>'Jumlah Kegiatan', 'desc'=>'Total kegiatan survei yang diikuti mitra dalam periode', 'metode'=>'Otomatis', 'warna'=>'border-orange-300 bg-orange-50'],

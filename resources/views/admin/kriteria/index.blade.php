@@ -104,10 +104,12 @@
                         </td>
                         <td class="px-3 py-4">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full
-                                {{ $k->tipe_input === 'otomatis' ? 'bg-green-100 text-green-700' :
-                                   ($k->tipe_input === 'manual_ketua' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700') }}">
-                                {{ $k->tipe_input === 'otomatis' ? 'Otomatis' :
-                                   ($k->tipe_input === 'manual_ketua' ? 'Ketua Tim' : 'Keuangan') }}
+                                {{ $k->tipe_input === 'otomatis'      ? 'bg-green-100 text-green-700' :
+                                   ($k->tipe_input === 'semi_otomatis' ? 'bg-amber-100 text-amber-700' :
+                                   ($k->tipe_input === 'manual_ketua'  ? 'bg-blue-100 text-blue-700'  : 'bg-yellow-100 text-yellow-700')) }}">
+                                {{ $k->tipe_input === 'otomatis'      ? 'Otomatis' :
+                                   ($k->tipe_input === 'semi_otomatis' ? 'Semi-otomatis' :
+                                   ($k->tipe_input === 'manual_ketua'  ? 'Ketua Tim' : 'Keuangan')) }}
                             </span>
                         </td>
                         <td class="px-3 py-4">
