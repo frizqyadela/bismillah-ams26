@@ -152,6 +152,7 @@ class KetuaTimController extends Controller
                 'tim'            => $tim,
                 'periode'        => $periode,
                 'fase2Tutup'     => false,
+                'fase4Aktif'     => false, // <-- TAMBAHAN: Cegah error saat periode kosong
                 'mitraTertandai' => collect(),
                 'semuaMitra'     => collect(),
             ]);
@@ -160,17 +161,26 @@ class KetuaTimController extends Controller
         $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
         $fase2Tutup = $fase3 && now()->gte($fase3->tanggal_buka);
 
+        // <-- TAMBAHAN: Cek apakah Fase 4 (Input Nilai) sudah dimulai
+        $fase4Aktif = FasePeriode::where('id_periode', $periode->id)
+            ->where('fase', '4')
+            ->where('tanggal_buka', '<=', now())
+            ->exists();
+
         $kegiatan = Kegiatan::where('id_periode', $periode->id)
                             ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
                             ->orderBy('bulan')->get();
+                            
         $mitraTertandai = KegiatanMitra::where('id_tim', $tim->id)
                                     ->whereIn('id_kegiatan', $kegiatan->pluck('id'))
                                     ->with('mitra')
                                     ->get()->groupBy('id_kegiatan');
+                                    
         $semuaMitra = Mitra::where('status_aktif', true)->orderBy('nama')->get();
 
+        // <-- TAMBAHAN: Masukkan 'fase4Aktif' ke dalam compact
         return view('ketua-tim.kegiatan', compact(
-            'kegiatan', 'tim', 'periode', 'mitraTertandai', 'semuaMitra', 'fase2Tutup'
+            'kegiatan', 'tim', 'periode', 'mitraTertandai', 'semuaMitra', 'fase2Tutup', 'fase4Aktif' 
         ));
     }
  
@@ -183,7 +193,13 @@ class KetuaTimController extends Controller
         $request->validate([
             'id_mitra' => 'required|exists:mitra,id',
         ]);
- 
+
+        // Cek: mitra tidak aktif tidak boleh di-assign ke kegiatan
+        $mitra = Mitra::find($request->id_mitra);
+        if (!$mitra->status_aktif) {
+            return back()->with('error', 'Mitra "' . $mitra->nama . '" tidak dapat ditambahkan karena berstatus tidak aktif.');
+        }
+
         $sudahAda = KegiatanMitra::where('id_kegiatan', $kegiatan->id)
                                   ->where('id_mitra', $request->id_mitra)
                                   ->where('id_tim', $tim->id)
@@ -201,7 +217,6 @@ class KetuaTimController extends Controller
         ]);
 
         // ── Log ─────────────────────────────────────────────────
-        $mitra = Mitra::find($request->id_mitra);
         ActivityLog::catat('tambah', 'Kegiatan Mitra',
             Auth::user()->nama . ' menandai mitra ' . $mitra->nama . ' pada kegiatan ' . $kegiatan->nama_kegiatan . ' (Tim: ' . $tim->nama_tim . ')'
         );
@@ -334,12 +349,6 @@ class KetuaTimController extends Controller
             return back()->with('error', 'Mitra sudah diusulkan.');
         }
 
-        if (KonfirmasiTeladan::where('id_mitra', $request->id_mitra)
-                              ->where('status_teladan', true)
-                              ->where('id_periode', '!=', $periode->id)
-                              ->exists()) {
-            return back()->with('error', 'Mitra ini pernah menjadi Mitra Teladan di periode sebelumnya dan tidak dapat diusulkan kembali.');
-        }
  
         Usulan::create([
             'id_periode' => $periode->id,
@@ -478,31 +487,34 @@ class KetuaTimController extends Controller
     }
 
     // ── Halaman input tanggal pengumpulan per kegiatan ──────────
-    public function pengumpulan()
-    {
-        $tim     = $this->getTim();
-        $periode = $this->getPeriodeAktif();
+        public function pengumpulan()
+        {
+            $tim     = $this->getTim();
+            $periode = $this->getPeriodeAktif();
 
-        if (!$tim || !$periode) {
-            return view('ketua-tim.pengumpulan', [
-                'tim' => $tim, 'periode' => $periode,
-                'kegiatan' => collect(), 'fase2Tutup' => false,
-            ]);
+            if (!$tim || !$periode) {
+                return view('ketua-tim.pengumpulan', [
+                    'tim' => $tim, 'periode' => $periode,
+                    'kegiatan' => collect(), 'fase2Tutup' => false,
+                ]);
+            }
+
+            // PERBAIKAN: Menambahkan filter whereHas agar hanya kegiatan tim ini yang muncul
+            $kegiatan = Kegiatan::where('id_periode', $periode->id)
+                                ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
+                                ->orderBy('bulan')
+                                ->get();
+
+            $kegiatanMitraMap = KegiatanMitra::where('id_tim', $tim->id)
+                ->whereIn('id_kegiatan', $kegiatan->pluck('id'))
+                ->with('mitra')
+                ->get()
+                ->groupBy('id_kegiatan');
+
+            return view('ketua-tim.pengumpulan', compact(
+                'tim', 'periode', 'kegiatan', 'kegiatanMitraMap'
+            ));
         }
-
-        $kegiatan = Kegiatan::where('id_periode', $periode->id)
-                            ->orderBy('bulan')->get();
-
-        $kegiatanMitraMap = KegiatanMitra::where('id_tim', $tim->id)
-            ->whereIn('id_kegiatan', $kegiatan->pluck('id'))
-            ->with('mitra')
-            ->get()
-            ->groupBy('id_kegiatan');
-
-        return view('ketua-tim.pengumpulan', compact(
-            'tim', 'periode', 'kegiatan', 'kegiatanMitraMap'
-        ));
-    }
 
     // ── Simpan tanggal deadline + pengumpulan ───────────────────
     public function simpanPengumpulan(Request $request)
@@ -546,6 +558,12 @@ class KetuaTimController extends Controller
         if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
 
         $mitraIds = $request->input('mitra_ids', []);
+
+        // Cek: filter mitra yang tidak aktif dari daftar assign
+        $mitraTidakAktif = Mitra::whereIn('id', $mitraIds)->where('status_aktif', false)->pluck('nama')->toArray();
+        if (!empty($mitraTidakAktif)) {
+            return back()->with('error', 'Mitra berikut tidak dapat di-assign karena berstatus tidak aktif: ' . implode(', ', $mitraTidakAktif) . '.');
+        }
 
         KegiatanMitra::where('id_kegiatan', $kegiatan->id)
                       ->where('id_tim', $tim->id)

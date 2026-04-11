@@ -93,7 +93,7 @@
                 <div class="flex items-center gap-2 mb-3">
                     <div class="w-7 h-7 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold">4</div>
                     <div>
-                        <p class="text-sm font-semibold text-gray-900">Fase 4 — Input Nilai C1–C5</p>
+                        <p class="text-sm font-semibold text-gray-900">Fase 4 — Input Nilai </p>
                         <p class="text-xs text-gray-500">Ketua tim input C1/C2/C3, Tim Keuangan input C5</p>
                     </div>
                 </div>

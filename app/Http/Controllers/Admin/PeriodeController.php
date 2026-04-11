@@ -16,9 +16,10 @@ class PeriodeController extends Controller
     public function index()
     {
         $periodeList = Periode::withCount(['kriteria', 'kegiatan'])
-                              ->orderBy('tahun', 'desc')
-                              ->get();
-        return view('admin.periode.index', compact('periodeList'));
+                            ->orderBy('tahun', 'desc')
+                            ->get();
+        $adaPeriodeAktif = $periodeList->where('status', 'aktif')->isNotEmpty();
+        return view('admin.periode.index', compact('periodeList', 'adaPeriodeAktif'));
     }
  
     // ── Langkah 1: Form buat periode baru ───────────────────────
@@ -75,7 +76,18 @@ class PeriodeController extends Controller
     public function kriteria(Periode $periode)
     {
         $kriteria = Kriteria::where('id_periode', $periode->id)->orderBy('urutan')->get();
-        return view('admin.periode.kriteria', compact('periode', 'kriteria'));
+
+        // Cek apakah fase 3 (pengusulan) atau fase 4 (penilaian) sudah dimulai
+        $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+        $fase4 = FasePeriode::where('id_periode', $periode->id)->where('fase', '4')->first();
+        $penilaianDimulai = ($fase3 && now()->gte($fase3->tanggal_buka))
+                         || ($fase4 && now()->gte($fase4->tanggal_buka));
+
+        // Untuk tombol Lihat Proses AHP
+        $ahpValid = AhpHasilPeriode::where('id_periode', $periode->id)
+                                   ->where('status_valid', true)->exists();
+
+        return view('admin.periode.kriteria', compact('periode', 'kriteria', 'penilaianDimulai', 'ahpValid'));
     }
  
     // ── Simpan kriteria baru ─────────────────────────────────────

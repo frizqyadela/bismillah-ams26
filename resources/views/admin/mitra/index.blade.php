@@ -323,7 +323,7 @@ const mitraData = {
         nama:           "{{ addslashes($m->nama) }}",
         posisi:         "{{ addslashes($m->posisi ?? '-') }}",
         tempat_lahir:   "{{ addslashes($m->tempat_lahir ?? '-') }}",
-        tanggal_lahir:  "{{ $m->tanggal_lahir ? $m->tanggal_lahir->format('d M Y') : '-' }}",
+        tanggal_lahir:  "{{ $m->tanggal_lahir ? $m->tanggal_lahir->format('d/m/Y') : '-' }}",
         jenis_kelamin:  "{{ $m->jenis_kelamin == 'L' ? 'Laki-laki' : ($m->jenis_kelamin == 'P' ? 'Perempuan' : '-') }}",
         pendidikan:     "{{ addslashes($m->pendidikan ?? '-') }}",
         pekerjaan_lain: "{{ addslashes($m->pekerjaan_lain ?? '-') }}",

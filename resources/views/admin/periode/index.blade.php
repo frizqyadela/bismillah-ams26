@@ -10,11 +10,22 @@
             <h1 class="text-2xl font-bold text-gray-900">Periode Penilaian AMS</h1>
             <p class="text-gray-500 text-sm mt-1">Kelola periode tahunan program Anugrah Mitra Statistik</p>
         </div>
+        
+        @if($adaPeriodeAktif)
+        {{-- Tombol dimanipulasi dengan CSS agar terlihat disabled, dan memanggil amsToast saat diklik --}}
+        <button type="button" 
+            onclick="amsToast({message:'Tutup periode aktif terlebih dahulu sebelum membuat periode baru!', type:'warning'})"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-200 text-gray-500 text-sm font-medium cursor-not-allowed hover:bg-gray-300 transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Buat Periode Baru
+        </button>
+        @else
         <a href="{{ route('admin.periode.create') }}"
            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Buat Periode Baru
         </a>
+        @endif
     </div>
  
     @if(session('success'))

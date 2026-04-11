@@ -93,6 +93,18 @@ class MitraController extends Controller
             'tahun_bergabung' => 'nullable|integer|min:2000|max:' . (date('Y') + 1),
         ]);
 
+        // Cek: jika status diubah menjadi tidak aktif, pastikan mitra belum dinilai
+        if ((int) $request->status_aktif === 0 && $mitra->status_aktif) {
+            $sudahDinilai = \App\Models\PenilaianTeknis::where('id_mitra', $mitra->id)->exists()
+                         || \App\Models\PenilaianAdministrasi::where('id_mitra', $mitra->id)->exists();
+
+            if ($sudahDinilai) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Mitra tidak dapat dinonaktifkan karena sudah memiliki data penilaian pada suatu kegiatan.');
+            }
+        }
+
         $mitra->update($request->except('kode_mitra'));
 
         // ── Log ─────────────────────────────────────────────────
@@ -104,6 +116,16 @@ class MitraController extends Controller
  
     public function destroy(Mitra $mitra)
     {
+        // Cek: mitra yang sudah di-assign ke kegiatan DAN sudah dinilai tidak bisa dihapus
+        $sudahDiAssign = \App\Models\KegiatanMitra::where('id_mitra', $mitra->id)->exists();
+        $sudahDinilai  = \App\Models\PenilaianTeknis::where('id_mitra', $mitra->id)->exists()
+                      || \App\Models\PenilaianAdministrasi::where('id_mitra', $mitra->id)->exists();
+
+        if ($sudahDiAssign && $sudahDinilai) {
+            return redirect()->route('admin.mitra.index')
+                ->with('error', 'Mitra "' . $mitra->nama . '" tidak dapat dihapus karena sudah di-assign ke kegiatan dan memiliki data penilaian.');
+        }
+
         $namaMitra = $mitra->nama;
         $kodeMitra = $mitra->kode_mitra;
         $mitra->delete();
@@ -180,14 +202,33 @@ class MitraController extends Controller
     public function destroyBulk(Request $request)
     {
         $request->validate(['ids' => 'required|array']);
-        $jumlah = count($request->ids);
-        Mitra::whereIn('id', $request->ids)->delete();
 
-        // ── Log ─────────────────────────────────────────────────
-        ActivityLog::catat('hapus', 'Mitra', 'Menghapus ' . $jumlah . ' mitra sekaligus');
+        // Filter: jangan hapus mitra yang sudah di-assign DAN sudah dinilai
+        $mitraProtected = \App\Models\Mitra::whereIn('id', $request->ids)
+            ->whereHas('kegiatanMitra')
+            ->where(function ($q) {
+                $q->whereHas('penilaianTeknis')
+                  ->orWhereHas('penilaianAdministrasi');
+            })->pluck('nama')->toArray();
 
-        return redirect()->route('admin.mitra.index')
-                        ->with('success', $jumlah . ' mitra berhasil dihapus.');
+        $idsToDelete = array_filter($request->ids, function ($id) use ($mitraProtected) {
+            $mitra = \App\Models\Mitra::find($id);
+            return !in_array($mitra?->nama, $mitraProtected);
+        });
+
+        $jumlah = count($idsToDelete);
+
+        if ($jumlah > 0) {
+            Mitra::whereIn('id', array_values($idsToDelete))->delete();
+            ActivityLog::catat('hapus', 'Mitra', 'Menghapus ' . $jumlah . ' mitra sekaligus');
+        }
+
+        $pesan = $jumlah . ' mitra berhasil dihapus.';
+        if (!empty($mitraProtected)) {
+            $pesan .= ' ' . count($mitraProtected) . ' mitra tidak dapat dihapus karena sudah memiliki penilaian: ' . implode(', ', $mitraProtected) . '.';
+        }
+
+        return redirect()->route('admin.mitra.index')->with($jumlah > 0 ? 'success' : 'error', $pesan);
     }
 
     public function destroyAll()

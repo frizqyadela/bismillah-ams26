@@ -14,9 +14,9 @@
             </p>
         </div>
         <div class="flex gap-2 flex-wrap">
-            <a href="{{ route('admin.periode.ahp', $periode->id) }}"
+            <a href="{{ route('admin.kriteria.index', $periode->id) }}"
                class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
-                ← Kembali ke Form AHP
+                ← Kembali
             </a>
         </div>
     </div>
@@ -421,20 +421,6 @@
                 </p>
             </div>
         </div>
-    </div>
-
-    {{-- Tombol aksi bawah --}}
-    <div class="flex gap-3 justify-end pb-4">
-        <a href="{{ route('admin.periode.ahp', $periode->id) }}"
-           class="px-5 py-2.5 border border-gray-300 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
-            ← Kembali ke Form AHP
-        </a>
-        @if($hasilPeriode->status_valid)
-        <a href="{{ route('admin.periode.jadwal', $periode->id) }}"
-           class="px-5 py-2.5 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition">
-            Lanjut ke Jadwal →
-        </a>
-        @endif
     </div>
 
 </div>

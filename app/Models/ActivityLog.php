@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class ActivityLog extends Model
 {
@@ -27,7 +28,7 @@ class ActivityLog extends Model
     // ── Helper statis untuk merekam aktivitas ───────────────────
     public static function catat(string $aksi, string $modul, string $keterangan): void
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         static::create([
             'user_id'     => $user?->id,

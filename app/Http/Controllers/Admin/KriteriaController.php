@@ -6,6 +6,7 @@ use App\Models\Periode;
 use App\Models\Kriteria;
 use App\Models\AhpHasilKriteria;
 use App\Models\AhpHasilPeriode;
+use App\Models\FasePeriode;
  
 class KriteriaController extends Controller
 {
@@ -16,6 +17,8 @@ class KriteriaController extends Controller
         $kriteria = collect();
         $hasilKriteria = collect();
         $hasilPeriode = null;
+        $penilaianDimulai = false;
+        $ahpValid = false;
  
         if ($periode) {
             $kriteria = Kriteria::where('id_periode', $periode->id)
@@ -28,8 +31,18 @@ class KriteriaController extends Controller
                                              ->keyBy('id_kriteria');
  
             $hasilPeriode = AhpHasilPeriode::where('id_periode', $periode->id)->first();
+
+            $ahpValid = $hasilPeriode && $hasilPeriode->status_valid;
+
+            // Cek apakah fase 3 (pengusulan) atau fase 4 (penilaian) sudah dimulai
+            $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+            $fase4 = FasePeriode::where('id_periode', $periode->id)->where('fase', '4')->first();
+            $penilaianDimulai = ($fase3 && now()->gte($fase3->tanggal_buka))
+                             || ($fase4 && now()->gte($fase4->tanggal_buka));
         }
  
-        return view('admin.kriteria.index', compact('periode', 'kriteria', 'hasilKriteria', 'hasilPeriode'));
+        return view('admin.kriteria.index', compact(
+            'periode', 'kriteria', 'hasilKriteria', 'hasilPeriode', 'penilaianDimulai', 'ahpValid'
+        ));
     }
 }

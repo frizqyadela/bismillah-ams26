@@ -26,7 +26,7 @@
 
     <h1>Data Mitra Statistik</h1>
     <h2>BPS Kota Padang</h2>
-    <p class="sub">Dicetak: {{ now()->format('d M Y, H:i') }} — Total: {{ $mitra->count() }} mitra</p>
+    <p class="sub">Dicetak: {{ now()->format('d/m/Y H:i') }} — Total: {{ $mitra->count() }} mitra</p>
 
     <div class="no-print" style="text-align:center; margin-bottom:16px;">
         <button onclick="window.print()"
