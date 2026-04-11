@@ -58,6 +58,17 @@
         $kegiatanPerBulan = $kegiatan->groupBy('bulan');
     @endphp
 
+    @php
+        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+    @endphp
+
+    @if($smartDihitung)
+    <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span>🔒 Perhitungan SMART sudah dilakukan — pengumpulan dokumen <strong>terkunci</strong> dan tidak dapat diubah.</span>
+    </div>
+    @endif
+
     @if($kegiatan->isEmpty())
     <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
         <p class="font-medium">Belum ada kegiatan survei</p>
@@ -152,7 +163,8 @@
                                     <input type="date"
                                         name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
                                         value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
-                                        class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
+                                        class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-center {{ $smartDihitung ? 'bg-gray-100 cursor-not-allowed' : '' }}"
+                                        {{ $smartDihitung ? 'disabled' : '' }}
                                         onchange="updateC1Preview({{ $km->id }}, this)">
                                 </td>
                                 <td class="py-3 px-4 text-center">
@@ -197,11 +209,18 @@
             <p class="text-sm text-gray-500">
                 Setelah menyimpan, nilai C1 akan dihitung ulang secara otomatis saat Anda menyimpan nilai di halaman <strong>Input Nilai Teknis</strong>.
             </p>
+            @if($smartDihitung)
+            <button type="button" disabled
+                class="flex-shrink-0 flex items-center gap-2 px-6 py-3 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed font-semibold text-sm shadow">
+                🔒 Terkunci
+            </button>
+            @else
             <button type="submit"
                 class="flex-shrink-0 flex items-center gap-2 px-6 py-3 bg-[#002b6a] text-white rounded-lg hover:bg-[#001f4f] transition font-semibold text-sm shadow">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
                 Simpan Data Pengumpulan
             </button>
+            @endif
         </div>
     </form>
 

@@ -52,7 +52,7 @@
             <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
                 <div class="flex items-start gap-3">
                     <input type="checkbox" name="salin_kriteria" id="salin_kriteria" value="1"
-                        class="mt-0.5 w-4 h-4 text-blue-600" {{ old('salin_kriteria') ? 'checked' : 'checked' }}>
+                        class="mt-0.5 w-4 h-4 text-blue-600" {{ old('salin_kriteria', '1') ? 'checked' : '' }}>
                     <div>
                         <label for="salin_kriteria" class="text-sm font-medium text-gray-800 cursor-pointer">
                             Salin kriteria dari tahun {{ $periodeSebelumnya->tahun }}

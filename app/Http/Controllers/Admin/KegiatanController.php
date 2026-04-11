@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Kegiatan;
 use App\Models\Periode;
 use App\Models\Tim;
+use App\Models\HasilSmart;
 use Illuminate\Http\Request;
 
 class KegiatanController extends Controller
@@ -25,7 +26,11 @@ class KegiatanController extends Controller
 
         $kegiatan = $query->orderBy('bulan', 'asc')->paginate(15)->withQueryString();
 
-        return view('admin.kegiatan.index', compact('kegiatan', 'periode'));
+        $smartDihitung = $periode
+            ? HasilSmart::where('id_periode', $periode->id)->exists()
+            : false;
+
+        return view('admin.kegiatan.index', compact('kegiatan', 'periode', 'smartDihitung'));
     }
 
     public function create()
@@ -44,6 +49,12 @@ class KegiatanController extends Controller
 
     public function store(Request $request)
     {
+        $periode = Periode::latest()->first();
+        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
         $request->validate([
             'nama_kegiatan'  => 'required|string|max:150',
             'bulan'          => 'required|integer|min:1|max:12',
@@ -73,6 +84,12 @@ class KegiatanController extends Controller
 
     public function update(Request $request, Kegiatan $kegiatan)
     {
+        $periode = Periode::latest()->first();
+        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
         $request->validate([
             'nama_kegiatan'  => 'required|string|max:150',
             'bulan'          => 'required|integer|min:1|max:12',
@@ -92,6 +109,12 @@ class KegiatanController extends Controller
 
     public function destroy(Kegiatan $kegiatan)
     {
+        $periode = Periode::latest()->first();
+        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
         if ($kegiatan->kegiatanMitra()->count() > 0) {
             return redirect()->route('admin.kegiatan.index')
                              ->with('error', 'Kegiatan tidak bisa dihapus karena sudah ada mitra yang ditandai.');

@@ -8,6 +8,7 @@ use App\Models\AhpMatriks;
 use App\Models\AhpHasilKriteria;
 use App\Models\AhpHasilPeriode;
 use App\Models\FasePeriode;
+use App\Models\HasilSmart;
 use Illuminate\Http\Request;
  
 class PeriodeController extends Controller
@@ -25,12 +26,18 @@ class PeriodeController extends Controller
     // ── Langkah 1: Form buat periode baru ───────────────────────
     public function create()
     {
-        $tahunTerakhir = Periode::max('tahun');
-        $tahunBaru     = $tahunTerakhir ? $tahunTerakhir + 1 : date('Y');
-        $periodeSebelumnya = $tahunTerakhir
-            ? Periode::where('tahun', $tahunTerakhir)->with('kriteria')->first()
-            : null;
- 
+        $tahunBaru = (Periode::max('tahun') ?? (date('Y') - 1)) + 1;
+
+        // Pastikan kita mengambil periode yang benar-benar punya kriteria AKTIF
+        $periodeSebelumnya = Periode::whereHas('kriteria', function($q) {
+                $q->where('status_aktif', true);
+            })
+            ->with(['kriteria' => function($q) {
+                $q->where('status_aktif', true)->orderBy('urutan', 'asc');
+            }])
+            ->orderBy('tahun', 'desc')
+            ->first();
+
         return view('admin.periode.create', compact('tahunBaru', 'periodeSebelumnya'));
     }
  
@@ -48,17 +55,24 @@ class PeriodeController extends Controller
             'status' => 'draft',
         ]);
  
-        // Jika salin kriteria dari tahun sebelumnya
+        // Jika admin memilih untuk menyalin kriteria dari periode sebelumnya
         if ($request->salin_kriteria && $request->id_periode_asal) {
-            $periodeAsal = Periode::find($request->id_periode_asal);
-            if ($periodeAsal) {
-                foreach ($periodeAsal->kriteria as $k) {
+            
+            // Ambil kriteria dari periode asal yang AKTIF, urutkan dari C1 s.d C5
+            $kriteriaAsal = Kriteria::where('id_periode', $request->id_periode_asal)
+                                    ->where('status_aktif', true)
+                                    ->orderBy('urutan', 'asc')
+                                    ->get();
+
+            if ($kriteriaAsal->isNotEmpty()) {
+                foreach ($kriteriaAsal as $k) {
                     Kriteria::create([
                         'id_periode'   => $periode->id,
                         'kode'         => $k->kode,
                         'nama'         => $k->nama,
                         'deskripsi'    => $k->deskripsi,
                         'tipe_input'   => $k->tipe_input,
+                        'tipe_kriteria'=> $k->tipe_kriteria,
                         'masuk_ahp'    => $k->masuk_ahp,
                         'bobot_tetap'  => $k->bobot_tetap,
                         'urutan'       => $k->urutan,
@@ -155,14 +169,21 @@ class PeriodeController extends Controller
         $hasilKriteria = AhpHasilKriteria::where('id_periode', $periode->id)->get()
                                          ->keyBy('id_kriteria');
  
+        $smartDihitung = HasilSmart::where('id_periode', $periode->id)->exists();
+
         return view('admin.periode.ahp', compact(
-            'periode', 'kriteria', 'matriks', 'hasilPeriode', 'hasilKriteria'
+            'periode', 'kriteria', 'matriks', 'hasilPeriode', 'hasilKriteria', 'smartDihitung'
         ));
     }
  
     // ── Hitung AHP ──────────────────────────────────────────────
     public function hitungAhp(Request $request, Periode $periode)
     {
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.kriteria.index')
+                ->with('error', 'Bobot AHP tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
         $kriteria = Kriteria::where('id_periode', $periode->id)
                             ->where('masuk_ahp', true)
                             ->where('status_aktif', true)
@@ -281,12 +302,19 @@ class PeriodeController extends Controller
                              ->with('error', 'Selesaikan konfigurasi AHP terlebih dahulu.');
         }
  
-        return view('admin.periode.jadwal', compact('periode', 'fase'));
+        $smartDihitung = HasilSmart::where('id_periode', $periode->id)->exists();
+
+        return view('admin.periode.jadwal', compact('periode', 'fase', 'smartDihitung'));
     }
  
     // ── Simpan jadwal & aktifkan ────────────────────────────────
     public function simpanJadwal(Request $request, Periode $periode)
     {
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.periode.jadwal', $periode->id)
+                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
         $request->validate([
             'fase2_buka'   => 'required|date',
             'fase3_buka'   => 'required|date|after:fase2_buka',

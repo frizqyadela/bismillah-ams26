@@ -178,9 +178,11 @@ class KetuaTimController extends Controller
                                     
         $semuaMitra = Mitra::where('status_aktif', true)->orderBy('nama')->get();
 
+        $smartDihitung = HasilSmart::where('id_periode', $periode->id)->exists();
+
         // <-- TAMBAHAN: Masukkan 'fase4Aktif' ke dalam compact
         return view('ketua-tim.kegiatan', compact(
-            'kegiatan', 'tim', 'periode', 'mitraTertandai', 'semuaMitra', 'fase2Tutup', 'fase4Aktif' 
+            'kegiatan', 'tim', 'periode', 'mitraTertandai', 'semuaMitra', 'fase2Tutup', 'fase4Aktif', 'smartDihitung'
         ));
     }
  
@@ -189,6 +191,11 @@ class KetuaTimController extends Controller
     {
         $tim = $this->getTim();
         if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
+
+        $periode = $this->getPeriodeAktif();
+        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
  
         $request->validate([
             'id_mitra' => 'required|exists:mitra,id',
@@ -228,6 +235,11 @@ class KetuaTimController extends Controller
     public function hapusTandai(KegiatanMitra $kegiatanMitra)
     {
         $tim = $this->getTim();
+        $periodeAktif = $this->getPeriodeAktif();
+        if ($periodeAktif && HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
+
         if ($kegiatanMitra->id_tim !== $tim->id) {
             return back()->with('error', 'Tidak bisa menghapus data tim lain.');
         }
@@ -341,6 +353,10 @@ class KetuaTimController extends Controller
         $tim     = $this->getTim();
         $periode = $this->getPeriodeAktif();
 
+        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
+
         $sudahDikunci = Usulan::where('id_periode', $periode->id)
                           ->where('id_tim', $tim->id)
                           ->where('dikunci', true)->exists();
@@ -385,6 +401,11 @@ class KetuaTimController extends Controller
     // ── Hapus usulan ─────────────────────────────────────────────
     public function hapusUsulan(Usulan $usulan)
     {
+        $periodeAktif = $this->getPeriodeAktif();
+        if ($periodeAktif && HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
+
         if ($usulan->dikunci) {
             return back()->with('error', 'Nominasi sudah dikunci dan tidak dapat diubah.');
         }
@@ -451,6 +472,10 @@ class KetuaTimController extends Controller
         $periode = $this->getPeriodeAktif();
  
         if (!$tim || !$periode) return back()->with('error', 'Periode tidak aktif.');
+
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
  
         $request->validate([
             'nilai'             => 'required|array',
@@ -541,6 +566,10 @@ class KetuaTimController extends Controller
 
         if (!$tim || !$periode) return back()->with('error', 'Periode tidak aktif.');
 
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
+
         $request->validate([
             'pengumpulan'                       => 'required|array',
             'pengumpulan.*.id_kegiatan_mitra'   => 'required|exists:kegiatan_mitra,id',
@@ -572,6 +601,11 @@ class KetuaTimController extends Controller
     {
         $tim = $this->getTim();
         if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
+
+        $periodeAktif = $this->getPeriodeAktif();
+        if ($periodeAktif && HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
 
         $mitraIds = $request->input('mitra_ids', []);
         $tanggalDeadline = $request->input('tanggal_deadline') ?: null;

@@ -4,6 +4,10 @@
 @section('content')
 <div class="space-y-6">
 
+@php
+    $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+@endphp
+
 @if(!$tim || !$periode)
 <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
     {{ !$tim ? 'Anda belum di-assign ke tim.' : 'Belum ada periode aktif.' }}
@@ -115,10 +119,12 @@
                 @endphp
                 <div class="flex items-center gap-4 px-6 py-4 transition
                     {{ $sudahUsul ? 'bg-blue-50 cursor-pointer hover:bg-blue-100' : (!$pernahMenangMitra && count($usulanAda) < 5 ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
+                    @if(!($smartDihitung ?? false))
                     @if($sudahUsul && isset($usulanObj))
                         onclick="document.getElementById('form-hapus-{{ $m->id }}').submit()"
                     @elseif(!$pernahMenangMitra && !$sudahUsul && count($usulanAda) < 5)
                         onclick="document.getElementById('form-usul-{{ $m->id }}').submit()"
+                    @endif
                     @endif
                 >
                     {{-- Checkbox --}}
@@ -224,7 +230,12 @@
             </div>
 
             {{-- Tombol submit --}}
-            @if($dikunci)
+            @if($smartDihitung ?? false)
+            <button disabled
+                class="w-full py-3 rounded-xl font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed">
+                🔒 Terkunci — SMART Sudah Dihitung
+            </button>
+            @elseif($dikunci)
             <button disabled
                 class="w-full py-3 bg-green-100 text-green-700 rounded-lg font-semibold cursor-not-allowed flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>

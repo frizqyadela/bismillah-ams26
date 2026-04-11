@@ -7,6 +7,7 @@ use App\Models\Kriteria;
 use App\Models\AhpHasilKriteria;
 use App\Models\AhpHasilPeriode;
 use App\Models\FasePeriode;
+use App\Models\HasilSmart;
  
 class KriteriaController extends Controller
 {
@@ -40,9 +41,13 @@ class KriteriaController extends Controller
             $penilaianDimulai = ($fase3 && now()->gte($fase3->tanggal_buka))
                              || ($fase4 && now()->gte($fase4->tanggal_buka));
         }
+
+        $smartDihitung = $periode
+            ? HasilSmart::where('id_periode', $periode->id)->exists()
+            : false;
  
         return view('admin.kriteria.index', compact(
-            'periode', 'kriteria', 'hasilKriteria', 'hasilPeriode', 'penilaianDimulai', 'ahpValid'
+            'periode', 'kriteria', 'hasilKriteria', 'hasilPeriode', 'penilaianDimulai', 'ahpValid', 'smartDihitung'
         ));
     }
 }

@@ -19,11 +19,18 @@
             </p>
         </div>
         @if($periode)
+        @if($smartDihitung ?? false)
+        <span class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200"
+              title="Tidak dapat ditambah karena perhitungan SMART sudah dilakukan">
+            🔒 Tambah Kegiatan
+        </span>
+        @else
         <a href="{{ route('admin.kegiatan.create') }}"
            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Tambah Kegiatan
         </a>
+        @endif
         @endif
     </div>
 
@@ -37,6 +44,13 @@
     <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
         <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
         {{ session('error') }}
+    </div>
+    @endif
+
+    @if($smartDihitung ?? false)
+    <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+        <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span>🔒 Perhitungan SMART sudah dilakukan. Jadwal kegiatan <strong>tidak dapat diubah</strong>.</span>
     </div>
     @endif
 
@@ -104,6 +118,14 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-1">
+                                @if($smartDihitung ?? false)
+                                <span class="p-1.5 text-gray-300 cursor-not-allowed rounded-lg" title="Tidak dapat diedit karena SMART sudah dihitung">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                                </span>
+                                <span class="p-1.5 text-gray-300 cursor-not-allowed rounded-lg" title="Tidak dapat dihapus karena SMART sudah dihitung">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                </span>
+                                @else
                                 <a href="{{ route('admin.kegiatan.edit', $k) }}"
                                    class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
@@ -115,6 +137,7 @@
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                                     </button>
                                 </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

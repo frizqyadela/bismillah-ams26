@@ -25,7 +25,13 @@
             </a>
             @endif
 
-            @if($penilaianDimulai)
+            @if($smartDihitung ?? false)
+            <button type="button" disabled
+                title="Bobot tidak dapat diubah karena perhitungan SMART sudah dilakukan"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200">
+                🔒 Ubah Bobot AHP
+            </button>
+            @elseif($penilaianDimulai)
             <button type="button" disabled
                 title="Bobot tidak dapat diubah karena fase pengusulan/penilaian sudah dimulai"
                 class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200">
@@ -49,7 +55,12 @@
     </div>
     @else
 
-    @if($penilaianDimulai)
+    @if($smartDihitung ?? false)
+    <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+        <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span>🔒 Perhitungan SMART sudah dilakukan. Bobot AHP <strong>tidak dapat diubah</strong> untuk menjaga integritas hasil ranking.</span>
+    </div>
+    @elseif($penilaianDimulai)
     <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
         <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
         <span>⚠️ Fase pengusulan atau penilaian sudah dimulai. Bobot AHP <strong>tidak dapat diubah</strong> untuk menjaga integritas proses AMS yang sedang berjalan.</span>

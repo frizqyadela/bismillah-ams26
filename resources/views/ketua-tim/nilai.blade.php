@@ -4,6 +4,10 @@
 @section('content')
 <div class="space-y-6">
 
+@php
+    $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+@endphp
+
 @if(!$tim || !$periode)
 <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
     {{ !$tim ? 'Anda belum di-assign ke tim.' : 'Belum ada periode aktif.' }}
@@ -93,6 +97,14 @@
         </p>
     </div>
 </div>
+
+{{-- Smart Lock Banner --}}
+@if($smartDihitung)
+<div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
+    <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+    <span>🔒 Perhitungan SMART sudah dilakukan — input nilai <strong>terkunci</strong> dan tidak dapat diubah.</span>
+</div>
+@endif
 
 {{-- Tabel Input Nilai --}}
 <form action="{{ route('ketua-tim.simpan-nilai') }}" method="POST" id="form-nilai">
@@ -217,14 +229,14 @@
                             @endif
                         </td>
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c2]"
+                            <input type="number" name="nilai[{{ $idx }}][c2]" {{ $smartDihitung ? 'disabled' : '' }}"
                                 value="{{ old("nilai.$idx.c2", $nm?->c2) }}"
                                 min="1" max="100" step="0.01"
                                 placeholder="0"
                                 class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         </td>
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c3]"
+                            <input type="number" name="nilai[{{ $idx }}][c3]" {{ $smartDihitung ? 'disabled' : '' }}"
                                 value="{{ old("nilai.$idx.c3", $nm?->c3) }}"
                                 min="1" max="100" step="0.01"
                                 placeholder="0"
@@ -247,7 +259,7 @@
         {{-- Actions --}}
         <div class="bg-gray-50 p-6 space-y-4 border-t border-gray-200">
             <div class="flex gap-4">
-                <button type="submit"
+                <button type="submit" {{ $smartDihitung ? 'disabled' : '' }}
                     class="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#002b6a] text-white rounded-lg hover:bg-[#001f4f] transition shadow-lg text-base font-semibold">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
                     💾 Simpan Semua Nilai

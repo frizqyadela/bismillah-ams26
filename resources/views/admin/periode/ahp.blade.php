@@ -62,10 +62,28 @@
         </div>
         <div class="mt-4 flex justify-between items-center">
             <p class="text-sm text-green-700">Ingin mengubah bobot? Isi ulang form di bawah.</p>
-            <a href="{{ route('admin.periode.kriteria', $periode->id) }}"
-               class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
-                ← Kembali ke Kriteria
-            </a>
+            <div class="flex items-center gap-2">
+                {{-- LOGIKA TOMBOL KEMBALI --}}
+                @if($periode->status === 'draft' || request('from') === 'wizard')
+                    <a href="{{ route('admin.periode.kriteria', $periode->id) }}"
+                       class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
+                        ← Kembali ke Kriteria
+                    </a>
+                @else
+                    <a href="{{ route('admin.kriteria.index') }}"
+                       class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
+                        ← Kembali ke Data Kriteria
+                    </a>
+                @endif
+
+                {{-- TOMBOL LANJUT KE JADWAL --}}
+                @if(!($smartDihitung ?? false) && ($periode->status === 'draft' || request('from') === 'wizard'))
+                <a href="{{ route('admin.periode.jadwal', $periode->id) }}"
+                   class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
+                    Lanjut ke Atur Jadwal →
+                </a>
+                @endif
+            </div>
         </div>
     </div>
     @endif
@@ -94,8 +112,17 @@
             </p>
         </div>
 
+        @if($smartDihitung ?? false)
+        <div class="mx-0 mb-0 flex items-center gap-3 p-4 bg-amber-50 border-b border-amber-200 text-amber-800 text-sm">
+            <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            <span>🔒 Perhitungan SMART sudah dilakukan. Bobot AHP <strong>tidak dapat diubah</strong>.</span>
+        </div>
+        @endif
         <form action="{{ route('admin.periode.hitung-ahp', $periode->id) }}" method="POST" class="p-6 space-y-4">
             @csrf
+            
+            {{-- TAMBAHKAN HIDDEN INPUT UNTUK MENGIRIM PARAMETER FROM --}}
+            <input type="hidden" name="from" value="{{ request('from') }}">
 
             @php $saaty = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9]; @endphp
 
@@ -170,7 +197,7 @@
                 @endfor
             @endfor
 
-            <button type="submit"
+            <button type="submit" {{ ($smartDihitung ?? false) ? 'disabled' : '' }}
                 class="w-full py-3 bg-[#002b6a] text-white rounded-lg font-medium hover:bg-[#001f4f] transition">
                 Hitung Bobot AHP →
             </button>

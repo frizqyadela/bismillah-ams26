@@ -63,30 +63,32 @@
                 </div>
             </div>
             <div class="flex gap-2">
-                 {{-- Tombol Edit Jadwal — tampil untuk semua status --}}
-            <a href="{{ route('admin.periode.edit', $p->id) }}"
-            class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
-                Edit Jadwal
-            </a>
+                {{-- Tombol Edit Jadwal — tampil HANYA JIKA fase sudah pernah dibuat ($faseDone = true) --}}
+                @if($faseDone)
+                <a href="{{ route('admin.periode.edit', $p->id) }}"
+                   class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                    Edit Jadwal
+                </a>
+                @endif
 
-            @if($p->status === 'aktif')
-            @php
-                $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
-                                                                ->where('status_teladan', true)
-                                                                ->exists();
-            @endphp
-            <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
-                onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode AMS {{ $p->tahun }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
-                @csrf
-                <button type="submit"
-                    class="{{ $sudahKonfirmasi ? 'border-red-300 text-red-600 hover:bg-red-50' : 'border-gray-200 text-gray-300 cursor-not-allowed' }} px-3 py-1.5 text-sm border rounded-lg transition"
-                    {{ $sudahKonfirmasi ? '' : 'disabled' }}
-                    title="{{ $sudahKonfirmasi ? 'Tutup periode' : 'Tunggu konfirmasi Kepala BPS terlebih dahulu' }}">
-                    Tutup Periode
-                </button>
-            </form>
-            @endif
-            
+                @if($p->status === 'aktif')
+                @php
+                    $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
+                                                                    ->where('status_teladan', true)
+                                                                    ->exists();
+                @endphp
+                <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
+                    onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode AMS {{ $p->tahun }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
+                    @csrf
+                    <button type="submit"
+                        class="{{ $sudahKonfirmasi ? 'border-red-300 text-red-600 hover:bg-red-50' : 'border-gray-200 text-gray-300 cursor-not-allowed' }} px-3 py-1.5 text-sm border rounded-lg transition"
+                        {{ $sudahKonfirmasi ? '' : 'disabled' }}
+                        title="{{ $sudahKonfirmasi ? 'Tutup periode' : 'Tunggu konfirmasi Kepala BPS terlebih dahulu' }}">
+                        Tutup Periode
+                    </button>
+                </form>
+                @endif
+                
                 {{-- Tombol lanjutkan setup jika draft --}}
                 @if($p->status === 'draft')
                     @if($p->kriteria_count === 0)
@@ -104,11 +106,8 @@
                        class="px-3 py-1.5 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
                         Atur Jadwal
                     </a>
-                    <a href="{{ route('admin.periode.edit', $p->id) }}"
-                    class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
-                        Edit Jadwal
-                    </a>
                     @endif
+                    
                     <form action="{{ route('admin.periode.destroy', $p->id) }}" method="POST"
                           onsubmit="event.preventDefault();amsConfirm({title:'Hapus Periode?',message:'Periode AMS <strong>{{ $p->tahun }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
@@ -117,16 +116,17 @@
                         </button>
                     </form>
                 @endif
+
                 @if($p->status !== 'selesai')
-<form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST"
-      onsubmit="event.preventDefault();amsConfirm({title:'Reset Data Periode {{ $p->tahun }}?',message:'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong>',type:'reset',confirmText:'Ya, Reset Semua',onConfirm:()=>this.submit()})">
-    @csrf
-    <button type="submit"
-        class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
-        Reset Data
-    </button>
-</form>
-@endif
+                <form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST"
+                      onsubmit="event.preventDefault();amsConfirm({title:'Reset Data Periode {{ $p->tahun }}?',message:'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong>',type:'reset',confirmText:'Ya, Reset Semua',onConfirm:()=>this.submit()})">
+                    @csrf
+                    <button type="submit"
+                        class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
+                        Reset Data
+                    </button>
+                </form>
+                @endif
             </div>
         </div>
  

@@ -43,7 +43,7 @@
                 <th width="130">Nama</th>
                 <th width="80">Posisi</th>
                 <th width="60">TTL</th>
-                <th width="30">JK</th>
+                <th width="30">Jenis Kelamin</th>
                 <th width="70">Pendidikan</th>
                 <th width="90">Pekerjaan Lain</th>
                 <th width="85">No. Telp</th>
