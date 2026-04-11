@@ -23,10 +23,17 @@
             <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide border-b border-gray-100 pb-2">Identitas</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Kode Mitra <span class="text-red-500">*</span></label>
-                    <input type="text" name="kode_mitra" value="{{ old('kode_mitra', $mitra->kode_mitra) }}"
-                        class="w-full px-3 py-2 border {{ $errors->has('kode_mitra') ? 'border-red-400' : 'border-gray-300' }} rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    @error('kode_mitra') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kode Mitra</label>
+                    <div class="flex gap-2">
+                        <input type="text" value="{{ $mitra->kode_mitra }}"
+                            readonly
+                            class="flex-1 px-3 py-2 border border-gray-200 bg-gray-50 rounded-lg text-sm font-mono text-gray-500 cursor-not-allowed">
+                        <span class="px-3 py-2 bg-gray-100 border border-gray-200 text-gray-500 rounded-lg text-xs font-medium flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                            Terkunci
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">Kode mitra tidak dapat diubah</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
@@ -100,14 +107,24 @@
             </div>
 
             {{-- Status --}}
-            <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide border-b border-gray-100 pb-2 pt-2">Status</h2>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Status Aktif <span class="text-red-500">*</span></label>
-                <select name="status_aktif"
-                    class="w-full sm:w-48 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="1" {{ old('status_aktif', $mitra->status_aktif ? '1' : '0') == '1' ? 'selected' : '' }}>Aktif</option>
-                    <option value="0" {{ old('status_aktif', $mitra->status_aktif ? '1' : '0') == '0' ? 'selected' : '' }}>Tidak Aktif</option>
-                </select>
+            <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide border-b border-gray-100 pb-2 pt-2">Status & Keanggotaan</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status Aktif <span class="text-red-500">*</span></label>
+                    <select name="status_aktif"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="1" {{ old('status_aktif', $mitra->status_aktif ? '1' : '0') == '1' ? 'selected' : '' }}>Aktif</option>
+                        <option value="0" {{ old('status_aktif', $mitra->status_aktif ? '1' : '0') == '0' ? 'selected' : '' }}>Tidak Aktif</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tahun Bergabung</label>
+                    <input type="number" name="tahun_bergabung"
+                        value="{{ old('tahun_bergabung', $mitra->tahun_bergabung) }}"
+                        min="2000" max="{{ date('Y') + 1 }}" placeholder="Contoh: 2022"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    @error('tahun_bergabung') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
             </div>
 
             <div class="flex gap-3 pt-2">

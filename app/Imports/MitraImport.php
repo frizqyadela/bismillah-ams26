@@ -107,7 +107,8 @@ class MitraImport implements ToCollection, WithHeadingRow
                     'no_telp'        => $this->get($row, ['no_telp', 'no_hp', 'telepon', 'hp', 'phone', 'no telepon', 'no. telepon']) ?? null,
                     'email'          => $this->get($row, ['email', 'e_mail', 'e-mail']) ?? null,
                     'alamat'         => $this->get($row, ['alamat', 'address', 'alamat_lengkap']) ?? null,
-                    'status_aktif'   => true,
+                    'status_aktif'    => true,
+                    'tahun_bergabung' => $this->get($row, ['tahun_bergabung', 'tahun bergabung', 'tahun_masuk', 'tahun masuk', 'thn_bergabung']) ?? null,
                 ]);
                 $this->berhasil++;
             } catch (\Exception $e) {

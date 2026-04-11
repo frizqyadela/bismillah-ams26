@@ -13,11 +13,38 @@
         </div>
         <div class="flex flex-wrap gap-2">
             {{-- Cetak PDF --}}
-            <a href="{{ route('admin.mitra.cetak') }}" target="_blank"
-               class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
-                Cetak PDF
-            </a>
+            <div class="relative" x-data="{ open: false }">
+                <button @click="open = !open" @click.outside="open = false"
+                    class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                    Cetak PDF
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </button>
+                <div x-show="open" x-transition
+                    class="absolute left-0 mt-1 w-52 bg-white rounded-xl border border-gray-200 shadow-lg z-50 py-1">
+                    <a href="{{ route('admin.mitra.cetak') }}" target="_blank"
+                       class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+                        Semua Mitra
+                    </a>
+                    <a href="{{ route('admin.mitra.cetak', ['status' => '1']) }}" target="_blank"
+                       class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                        <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        Mitra Aktif Saja
+                    </a>
+                    <a href="{{ route('admin.mitra.cetak', ['status' => '0']) }}" target="_blank"
+                       class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                        Mitra Tidak Aktif
+                    </a>
+                    <hr class="my-1 border-gray-100">
+                    <a href="{{ route('admin.mitra.cetak') }}" target="_blank"
+                       class="flex items-center gap-2 px-4 py-2 text-sm text-blue-600 hover:bg-blue-50">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+                        Filter per Tahun...
+                    </a>
+                </div>
+            </div>
 
             {{-- Import Excel --}}
             <button onclick="document.getElementById('modal-import').classList.remove('hidden')"
@@ -103,6 +130,7 @@
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Posisi</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No. Telp</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Thn Gabung</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Aksi</th>
                     </tr>
@@ -131,6 +159,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-600">{{ $m->posisi ?? '-' }}</td>
                         <td class="px-4 py-3 text-sm text-gray-600">{{ $m->no_telp ?? '-' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500 text-center">{{ $m->tahun_bergabung ?? '-' }}</td>
                         <td class="px-4 py-3">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full
                                 {{ $m->status_aktif ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
@@ -301,8 +330,9 @@ const mitraData = {
         no_telp:        "{{ $m->no_telp ?? '-' }}",
         email:          "{{ $m->email ?? '-' }}",
         alamat:         "{{ addslashes($m->alamat ?? '-') }}",
-        status:         "{{ $m->status_aktif ? 'Aktif' : 'Tidak Aktif' }}",
-        edit_url:       "{{ route('admin.mitra.edit', $m) }}",
+        status:          "{{ $m->status_aktif ? 'Aktif' : 'Tidak Aktif' }}",
+        tahun_bergabung: "{{ $m->tahun_bergabung ?? '-' }}",
+        edit_url:        "{{ route('admin.mitra.edit', $m) }}",
     },
     @endforeach
 };

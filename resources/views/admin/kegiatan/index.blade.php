@@ -43,6 +43,7 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
         <form method="GET" action="{{ route('admin.kegiatan.index') }}" class="flex gap-3">
             <div class="flex-1 relative">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 <input type="text" name="search" value="{{ request('search') }}"
                     placeholder="Cari nama kegiatan..."
                     class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -62,6 +63,7 @@
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Kegiatan</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Bulan</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Assigned Tim</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mitra Terlibat</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Aksi</th>
                     </tr>
@@ -81,19 +83,35 @@
                             </span>
                         </td>
                         <td class="px-4 py-3">
+                            @if($k->tim->isEmpty())
+                                <span class="inline-flex items-center gap-1 px-2 py-1 bg-yellow-50 text-yellow-700 text-xs font-semibold rounded-full">
+                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                                    Belum di-assign
+                                </span>
+                            @else
+                                <div class="flex flex-wrap gap-1">
+                                    @foreach($k->tim as $t)
+                                    <span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-full">
+                                        {{ $t->nama_tim }}
+                                    </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
                             <span class="text-sm font-semibold text-gray-900">{{ $k->kegiatanMitra()->count() }}</span>
                             <span class="text-xs text-gray-400 ml-1">mitra</span>
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-1">
                                 <a href="{{ route('admin.kegiatan.edit', $k) }}"
-                                   class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                   class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </a>
                                 <form action="{{ route('admin.kegiatan.destroy', $k) }}" method="POST"
                                       onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kegiatan?',message:'Data kegiatan ini akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition">
+                                    <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                                     </button>
                                 </form>
@@ -102,7 +120,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-12 text-center text-gray-400">
+                        <td colspan="6" class="px-4 py-12 text-center text-gray-400">
                             <p class="font-medium">Belum ada kegiatan survei</p>
                             <p class="text-sm mt-1">Tambah kegiatan survei untuk memulai pencatatan mitra</p>
                         </td>

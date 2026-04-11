@@ -29,7 +29,6 @@
                 @error('nama_kegiatan') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
-            {{-- Ganti grid tanggal dengan ini --}}
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -39,8 +38,7 @@
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="">-- Pilih Bulan --</option>
                         @foreach(['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] as $idx => $bln)
-                        <option value="{{ $idx+1 }}"
-                            {{ old('bulan', isset($kegiatan) ? $kegiatan->bulan : '') == $idx+1 ? 'selected' : '' }}>
+                        <option value="{{ $idx+1 }}" {{ old('bulan', $kegiatan->bulan) == $idx+1 ? 'selected' : '' }}>
                             {{ $bln }}
                         </option>
                         @endforeach
@@ -52,11 +50,48 @@
                         Tahun <span class="text-red-500">*</span>
                     </label>
                     <input type="number" name="tahun_kegiatan"
-                        value="{{ old('tahun_kegiatan', isset($kegiatan) ? $kegiatan->tahun_kegiatan : date('Y')) }}"
+                        value="{{ old('tahun_kegiatan', $kegiatan->tahun_kegiatan) }}"
                         min="2020" max="2099"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     @error('tahun_kegiatan') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
+            </div>
+
+            {{-- Assign Tim --}}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Assign ke Tim
+                    <span class="ml-1 text-xs text-gray-400 font-normal">(bisa pilih lebih dari satu)</span>
+                </label>
+                @if($timList->isEmpty())
+                    <p class="text-sm text-yellow-600 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2">
+                        Belum ada tim terdaftar.
+                    </p>
+                @else
+                    <div class="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-48 overflow-y-auto">
+                        @foreach($timList as $tim)
+                        @php
+                            $checked = in_array($tim->id, old('tim_ids', $assignedTimIds));
+                        @endphp
+                        <label class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer {{ $checked ? 'bg-indigo-50' : '' }}">
+                            <input type="checkbox" name="tim_ids[]" value="{{ $tim->id }}"
+                                {{ $checked ? 'checked' : '' }}
+                                class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">{{ $tim->nama_tim }}</p>
+                                @if($tim->ketua)
+                                <p class="text-xs text-gray-400">Ketua: {{ $tim->ketua->nama ?? $tim->ketua->name }}</p>
+                                @endif
+                            </div>
+                            @if($checked)
+                            <span class="ml-auto text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium">Assigned</span>
+                            @endif
+                        </label>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">Kegiatan yang tidak di-assign ke tim manapun tidak akan muncul di halaman ketua tim.</p>
+                @endif
+                @error('tim_ids') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
             {{-- Info mitra terlibat --}}

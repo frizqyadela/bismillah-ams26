@@ -41,4 +41,10 @@ class Tim extends Model
         return $this->belongsToMany(Mitra::class, 'kegiatan_mitra', 'id_tim', 'id_mitra')
                     ->distinct();
     }
+
+    // Tim ini di-assign ke kegiatan apa saja (many-to-many)
+    public function kegiatan()
+    {
+        return $this->belongsToMany(Kegiatan::class, 'kegiatan_tim', 'id_tim', 'id_kegiatan');
+    }
 }

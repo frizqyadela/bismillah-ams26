@@ -40,25 +40,28 @@ class MitraController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'kode_mitra'    => 'required|string|max:20|unique:mitra,kode_mitra',
-            'nama'          => 'required|string|max:100',
-            'posisi'        => 'nullable|string|max:100',
-            'tempat_lahir'  => 'nullable|string|max:100',
-            'tanggal_lahir' => 'nullable|date',
-            'jenis_kelamin' => 'nullable|in:L,P',
-            'pendidikan'    => 'nullable|string|max:50',
-            'pekerjaan_lain'=> 'nullable|string|max:100',
-            'no_telp'       => 'nullable|string|max:20',
-            'email'         => 'nullable|email|max:100',
-            'alamat'        => 'nullable|string',
-            'status_aktif'  => 'required|boolean',
+            'nama'            => 'required|string|max:100',
+            'posisi'          => 'nullable|string|max:100',
+            'tempat_lahir'    => 'nullable|string|max:100',
+            'tanggal_lahir'   => 'nullable|date',
+            'jenis_kelamin'   => 'nullable|in:L,P',
+            'pendidikan'      => 'nullable|string|max:50',
+            'pekerjaan_lain'  => 'nullable|string|max:100',
+            'no_telp'         => 'nullable|string|max:20',
+            'email'           => 'nullable|email|max:100',
+            'alamat'          => 'nullable|string',
+            'status_aktif'    => 'required|boolean',
+            'tahun_bergabung' => 'nullable|integer|min:2000|max:' . (date('Y') + 1),
         ]);
- 
-        $mitra = Mitra::create($request->all());
+
+        $data = $request->except('kode_mitra');
+        $data['kode_mitra'] = Mitra::generateKodeMitra();
+
+        $mitra = Mitra::create($data);
 
         // ── Log ─────────────────────────────────────────────────
         ActivityLog::catat('tambah', 'Mitra', 'Menambahkan mitra baru: ' . $mitra->nama . ' (' . $mitra->kode_mitra . ')');
- 
+
         return redirect()->route('admin.mitra.index')
                          ->with('success', 'Mitra berhasil ditambahkan.');
     }
@@ -76,21 +79,21 @@ class MitraController extends Controller
     public function update(Request $request, Mitra $mitra)
     {
         $request->validate([
-            'kode_mitra'    => 'required|string|max:20|unique:mitra,kode_mitra,'.$mitra->id,
-            'nama'          => 'required|string|max:100',
-            'posisi'        => 'nullable|string|max:100',
-            'tempat_lahir'  => 'nullable|string|max:100',
-            'tanggal_lahir' => 'nullable|date',
-            'jenis_kelamin' => 'nullable|in:L,P',
-            'pendidikan'    => 'nullable|string|max:50',
-            'pekerjaan_lain'=> 'nullable|string|max:100',
-            'no_telp'       => 'nullable|string|max:20',
-            'email'         => 'nullable|email|max:100',
-            'alamat'        => 'nullable|string',
-            'status_aktif'  => 'required|boolean',
+            'nama'            => 'required|string|max:100',
+            'posisi'          => 'nullable|string|max:100',
+            'tempat_lahir'    => 'nullable|string|max:100',
+            'tanggal_lahir'   => 'nullable|date',
+            'jenis_kelamin'   => 'nullable|in:L,P',
+            'pendidikan'      => 'nullable|string|max:50',
+            'pekerjaan_lain'  => 'nullable|string|max:100',
+            'no_telp'         => 'nullable|string|max:20',
+            'email'           => 'nullable|email|max:100',
+            'alamat'          => 'nullable|string',
+            'status_aktif'    => 'required|boolean',
+            'tahun_bergabung' => 'nullable|integer|min:2000|max:' . (date('Y') + 1),
         ]);
- 
-        $mitra->update($request->all());
+
+        $mitra->update($request->except('kode_mitra'));
 
         // ── Log ─────────────────────────────────────────────────
         ActivityLog::catat('ubah', 'Mitra', 'Memperbarui data mitra: ' . $mitra->nama . ' (' . $mitra->kode_mitra . ')');
@@ -149,10 +152,29 @@ class MitraController extends Controller
                          ->with($type, $pesan);
     }
 
-    public function cetak()
+    public function cetak(Request $request)
     {
-        $mitra = Mitra::orderBy('nama')->get();
-        return view('admin.mitra.cetak', compact('mitra'));
+        $query = Mitra::query();
+
+        if ($request->status !== null && $request->status !== '') {
+            $query->where('status_aktif', $request->status);
+        }
+
+        if ($request->tahun) {
+            $query->where('tahun_bergabung', $request->tahun);
+        }
+
+        $mitra = $query->orderBy('nama')->get();
+
+        $tahunList = Mitra::whereNotNull('tahun_bergabung')
+                          ->distinct()
+                          ->orderBy('tahun_bergabung')
+                          ->pluck('tahun_bergabung');
+
+        $filterStatus = $request->status;
+        $filterTahun  = $request->tahun;
+
+        return view('admin.mitra.cetak', compact('mitra', 'tahunList', 'filterStatus', 'filterTahun'));
     }
 
     public function destroyBulk(Request $request)

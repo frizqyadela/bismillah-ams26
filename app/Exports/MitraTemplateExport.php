@@ -26,6 +26,7 @@ class MitraTemplateExport implements FromArray, WithHeadings, WithStyles, WithCo
             'no_telp',
             'email',
             'alamat',
+            'tahun_bergabung',
         ];
     }
 
@@ -44,6 +45,7 @@ class MitraTemplateExport implements FromArray, WithHeadings, WithStyles, WithCo
                 '0812-3456-7890',
                 'contoh@email.com',
                 'Jl. Contoh No. 1, Padang',
+                date('Y'),
             ],
         ];
     }
@@ -72,6 +74,7 @@ class MitraTemplateExport implements FromArray, WithHeadings, WithStyles, WithCo
             'H' => 18,  // no_telp
             'I' => 25,  // email
             'J' => 40,  // alamat
+            'K' => 15,  // tahun_bergabung
         ];
     }
 }

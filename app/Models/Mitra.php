@@ -12,7 +12,7 @@ class Mitra extends Model
     protected $fillable = [
         'kode_mitra', 'nama', 'posisi', 'tempat_lahir', 'tanggal_lahir',
         'jenis_kelamin', 'pendidikan', 'pekerjaan_lain',
-        'no_telp', 'email', 'alamat', 'status_aktif'
+        'no_telp', 'email', 'alamat', 'status_aktif', 'tahun_bergabung'
     ];
  
     protected $casts = [

@@ -102,7 +102,7 @@
     {{-- Timeline Fase --}}
     <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
         <h2 class="text-xl font-bold text-gray-900 mb-6">
-            Timeline Fase AMS {{ $periode ? $periode->tahun : date('Y') }}
+            Timeline Fase AMS {{ $periode ? $periode->tahun : '(Belum Ada Periode)' }}
         </h2>
         <div class="flex items-center justify-between overflow-x-auto pb-2">
             @php
@@ -280,7 +280,7 @@
                         <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0
                             {{ $mitra['ranking'] == 1 ? 'bg-amber-400 text-white' :
                                ($mitra['ranking'] == 2 ? 'bg-gray-300 text-gray-700' :
-                               ($mitra['ranking'] == 3 ? 'bg-orange-300 text-white' : 'bg-gray-100 text-gray-600')) }}">
+                               ($mitra['ranking'] == 3 ? 'bg-[#ad6231] text-white' : 'bg-gray-100 text-gray-600')) }}">
                             {{ $mitra['ranking'] }}
                         </div>
                         <div class="flex-1 min-w-0">

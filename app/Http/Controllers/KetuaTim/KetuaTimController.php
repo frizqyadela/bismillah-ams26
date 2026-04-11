@@ -42,13 +42,20 @@ class KetuaTimController extends Controller
         $faseAktif     = null;
         $usulanDikunci = false;
 
+        // Data statistik untuk grafik
+        $statPerBulan      = collect();
+        $topMitra          = collect();
+        $statPendidikan    = collect();
+        $statStatusMitra   = ['aktif' => 0, 'nonaktif' => 0];
+        $mitraTerlibat     = collect();
+
         if ($tim && $periode) {
             $totalMitra = KegiatanMitra::where('id_tim', $tim->id)
                 ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                 ->distinct('id_mitra')->count('id_mitra');
 
             $totalKegiatan = Kegiatan::where('id_periode', $periode->id)
-                ->whereHas('kegiatanMitra', fn($q) => $q->where('id_tim', $tim->id))
+                ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
                 ->count();
 
             $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
@@ -68,11 +75,68 @@ class KetuaTimController extends Controller
                 ->where('tanggal_buka', '<=', now())
                 ->where('tanggal_tutup', '>=', now())
                 ->first();
+
+            // ── Grafik 1: Jumlah keikutsertaan mitra per bulan ──────
+            $statPerBulan = KegiatanMitra::where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->with('kegiatan:id,bulan')
+                ->get()
+                ->groupBy(fn($km) => $km->kegiatan->bulan)
+                ->map(fn($group) => $group->count())
+                ->sortKeys();
+
+            // ── Grafik 2: Top 10 mitra paling aktif (jumlah kegiatan) ─
+            $topMitra = KegiatanMitra::where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->with('mitra:id,nama')
+                ->get()
+                ->groupBy('id_mitra')
+                ->map(fn($group) => [
+                    'nama'       => $group->first()->mitra->nama ?? '-',
+                    'jumlah'     => $group->count(),
+                ])
+                ->sortByDesc('jumlah')
+                ->take(10)
+                ->values();
+
+            // ── Grafik 3: Distribusi pendidikan mitra yang dipakai ───
+            $idMitraTerlibat = KegiatanMitra::where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->distinct('id_mitra')
+                ->pluck('id_mitra');
+
+            $statPendidikan = Mitra::whereIn('id', $idMitraTerlibat)
+                ->whereNotNull('pendidikan')
+                ->get()
+                ->groupBy('pendidikan')
+                ->map(fn($g) => $g->count())
+                ->sortDesc();
+
+            // ── Grafik 4: Status aktif vs tidak aktif ───────────────
+            $mitraObj = Mitra::whereIn('id', $idMitraTerlibat)->get();
+            $statStatusMitra = [
+                'aktif'    => $mitraObj->where('status_aktif', true)->count(),
+                'nonaktif' => $mitraObj->where('status_aktif', false)->count(),
+            ];
+
+            // ── Tabel: daftar mitra + jumlah kegiatan ───────────────
+            $mitraTerlibat = KegiatanMitra::where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->with('mitra:id,nama,posisi,status_aktif')
+                ->get()
+                ->groupBy('id_mitra')
+                ->map(fn($group) => [
+                    'mitra'   => $group->first()->mitra,
+                    'jumlah'  => $group->count(),
+                ])
+                ->sortByDesc('jumlah')
+                ->values();
         }
 
         return view('ketua-tim.dashboard', compact(
             'tim', 'periode', 'totalMitra', 'totalKegiatan',
-            'totalUsulan', 'totalNilai', 'faseAktif', 'usulanDikunci'
+            'totalUsulan', 'totalNilai', 'faseAktif', 'usulanDikunci',
+            'statPerBulan', 'topMitra', 'statPendidikan', 'statStatusMitra', 'mitraTerlibat'
         ));
     }
  
@@ -96,7 +160,9 @@ class KetuaTimController extends Controller
         $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
         $fase2Tutup = $fase3 && now()->gte($fase3->tanggal_buka);
 
-        $kegiatan = Kegiatan::where('id_periode', $periode->id)->orderBy('bulan')->get();
+        $kegiatan = Kegiatan::where('id_periode', $periode->id)
+                            ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
+                            ->orderBy('bulan')->get();
         $mitraTertandai = KegiatanMitra::where('id_tim', $tim->id)
                                     ->whereIn('id_kegiatan', $kegiatan->pluck('id'))
                                     ->with('mitra')
