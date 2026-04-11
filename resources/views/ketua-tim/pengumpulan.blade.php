@@ -5,8 +5,8 @@
 <div class="space-y-6">
 
     <div>
-        <h1 class="text-2xl font-bold text-gray-900">Input Ketepatan Waktu Mitra</h1>
-        <p class="text-gray-500 text-sm mt-1">Isi tanggal deadline dan tanggal pengumpulan dokumen — nilai C1 dihitung otomatis oleh sistem</p>
+        <h1 class="text-2xl font-bold text-gray-900">Input Tanggal Pengumpulan Dokumen</h1>
+        <p class="text-gray-500 text-sm mt-1">Isi tanggal aktual mitra mengumpulkan dokumen — nilai C1 dihitung otomatis berdasarkan deadline yang sudah ditetapkan</p>
     </div>
 
     @if(session('success'))
@@ -102,7 +102,7 @@
                                 <th class="text-left py-3 px-4 font-semibold text-gray-600">Nama Mitra</th>
                                 <th class="text-center py-3 px-4 font-semibold text-gray-600 w-44">
                                     Deadline Pengumpulan
-                                    <div class="text-xs font-normal text-gray-400">Batas waktu dari BPS</div>
+                                    <div class="text-xs font-normal text-gray-400">Ditetapkan saat assign mitra</div>
                                 </th>
                                 <th class="text-center py-3 px-4 font-semibold text-gray-600 w-44">
                                     Tanggal Pengumpulan
@@ -133,19 +133,27 @@
                                         </div>
                                     </div>
                                 </td>
+                                {{-- Deadline: read-only, abu-abu, tidak bisa diubah --}}
                                 <td class="py-3 px-4 text-center">
-                                    <input type="date"
-                                        name="pengumpulan[{{ $inputIndex }}][tanggal_deadline]"
-                                        value="{{ $km->tanggal_deadline ? $km->tanggal_deadline->format('Y-m-d') : '' }}"
-                                        class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
-                                        onchange="updateC1Preview({{ $km->id }}, this.form)">
+                                    @if($km->tanggal_deadline)
+                                    <div class="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-sm text-center bg-gray-100 text-gray-500 cursor-not-allowed select-none">
+                                        {{ $km->tanggal_deadline->format('d M Y') }}
+                                    </div>
+                                    <p class="text-xs text-gray-400 mt-0.5">🔒 Dari halaman assign</p>
+                                    @else
+                                    <div class="w-full px-2 py-1.5 border border-dashed border-gray-300 rounded-lg text-sm text-center bg-gray-50 text-gray-400">
+                                        Belum diset
+                                    </div>
+                                    <p class="text-xs text-amber-500 mt-0.5">⚠️ Set di halaman kegiatan</p>
+                                    @endif
                                 </td>
+                                {{-- Tanggal pengumpulan: bisa diisi --}}
                                 <td class="py-3 px-4 text-center">
                                     <input type="date"
                                         name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
                                         value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
                                         class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
-                                        onchange="updateC1Preview({{ $km->id }}, this.form)">
+                                        onchange="updateC1Preview({{ $km->id }}, this)">
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <span id="c1-preview-{{ $km->id }}"
@@ -156,6 +164,21 @@
                                            'bg-red-100 text-red-700')) }}">
                                         {{ $c1Preview !== null ? number_format($c1Preview, 0) : '—' }}
                                     </span>
+                                    {{-- Keterangan singkat di bawah badge --}}
+                                    <div id="c1-label-{{ $km->id }}" class="text-xs mt-0.5
+                                        {{ $c1Preview === null ? 'text-gray-400' :
+                                           ($c1Preview >= 80 ? 'text-green-600' :
+                                           ($c1Preview >= 50 ? 'text-yellow-600' :
+                                           'text-red-600')) }}">
+                                        @if($c1Preview === null)
+                                            Belum diisi
+                                        @elseif($c1Preview == 100) {{-- HANYA NILAI 100 YANG TEPAT WAKTU --}}
+                                            Tepat waktu
+                                        @else
+                                            {{-- SISANYA PASTI TERLAMBAT --}}
+                                            {{ (int)(($km->tanggal_pengumpulan && $km->tanggal_deadline) ? $km->tanggal_pengumpulan->diffInDays($km->tanggal_deadline, false) * -1 : 0) }} hari terlambat
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                             @php $inputIndex++; @endphp
@@ -188,25 +211,27 @@
 
 @push('scripts')
 <script>
-// Preview C1 secara real-time saat tanggal diubah
-function updateC1Preview(kmId, form) {
-    // Cari semua input di baris yang sama (id_kegiatan_mitra = kmId)
-    const inputs = form.querySelectorAll('input[type="hidden"]');
-    let idxFound = null;
-    inputs.forEach(inp => {
-        const m = inp.name.match(/pengumpulan\[(\d+)\]\[id_kegiatan_mitra\]/);
-        if (m && inp.value == kmId) idxFound = m[1];
-    });
-    if (idxFound === null) return;
+// Data deadline per kegiatan_mitra (dari server, tidak bisa diubah user)
+const deadlineMap = {
+    @foreach($kegiatanMitraMap as $kegId => $kmList)
+    @foreach($kmList as $km)
+    {{ $km->id }}: '{{ $km->tanggal_deadline ? $km->tanggal_deadline->format('Y-m-d') : '' }}',
+    @endforeach
+    @endforeach
+};
 
-    const deadline    = form.querySelector(`input[name="pengumpulan[${idxFound}][tanggal_deadline]"]`)?.value;
-    const pengumpulan = form.querySelector(`input[name="pengumpulan[${idxFound}][tanggal_pengumpulan]"]`)?.value;
+// Preview C1 secara real-time saat tanggal pengumpulan diubah
+function updateC1Preview(kmId, inputEl) {
+    const deadline    = deadlineMap[kmId] || '';
+    const pengumpulan = inputEl.value;
     const badge = document.getElementById('c1-preview-' + kmId);
+    const label = document.getElementById('c1-label-' + kmId);
     if (!badge) return;
 
     if (!deadline || !pengumpulan) {
         badge.textContent = '—';
         badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-gray-100 text-gray-400';
+        if (label) { label.textContent = 'Belum diisi'; label.className = 'text-xs mt-0.5 text-gray-400'; }
         return;
     }
 
@@ -218,13 +243,34 @@ function updateC1Preview(kmId, form) {
     if (diffDays >= 0) {
         nilai = 100;
     } else {
-        nilai = Math.max(0, 100 + (diffDays * 10)); // diffDays negatif, jadi +
+        nilai = Math.max(0, 100 + (diffDays * 10));
     }
 
+    // 1. Atur Warna Lingkaran (Badge)
     badge.textContent = nilai;
-    if (nilai >= 80)      badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-green-100 text-green-700';
-    else if (nilai >= 50) badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700';
-    else                  badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-red-100 text-red-700';
+    if (nilai >= 80) {
+        badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-green-100 text-green-700';
+    } else if (nilai >= 50) {
+        badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700';
+    } else {
+        badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-red-100 text-red-700';
+    }
+
+    // 2. Atur Teks Keterangan (Label)
+    if (label) {
+        if (nilai == 100) {
+            label.textContent = 'Tepat waktu';
+            label.className = 'text-xs mt-0.5 text-green-600';
+        } else {
+            const hariTelat = Math.abs(diffDays);
+            label.textContent = hariTelat + ' hari terlambat';
+            
+            // Warna teks mengikuti nilai
+            if (nilai >= 80) label.className = 'text-xs mt-0.5 text-green-600';
+            else if (nilai >= 50) label.className = 'text-xs mt-0.5 text-yellow-600';
+            else label.className = 'text-xs mt-0.5 text-red-600';
+        }
+    }
 }
 </script>
 @endpush

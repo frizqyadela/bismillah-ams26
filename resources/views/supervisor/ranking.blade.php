@@ -141,57 +141,118 @@
     {{-- Override section --}}
     <div class="bg-white rounded-xl border border-orange-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-orange-200 bg-orange-50">
-            <h2 class="font-bold text-orange-800">⚠️ Override Ranking (Opsional)</h2>
-            <p class="text-xs text-orange-600 mt-0.5">Ganti salah satu dari Top 5 jika ada pertimbangan khusus</p>
+            <h2 class="font-bold text-orange-800">⚠️ Override Top 5 (Opsional)</h2>
+            <p class="text-xs text-orange-600 mt-0.5">Ganti salah satu posisi dari Top 5 dengan mitra lain yang diusulkan — alasan wajib diisi</p>
         </div>
         <div class="p-6">
-            <form action="{{ route('supervisor.override') }}" method="POST"
-                  onsubmit="return confirm('Override ranking ini? Pastikan ada alasan yang kuat.')">
-                @csrf
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Ganti Mitra (dari Top 5)</label>
-                        <select name="id_mitra_lama"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                            <option value="">-- Pilih mitra yang diganti --</option>
-                            @foreach($konfirmasi as $k)
-                            <option value="{{ $k->id_mitra }}">
-                                #{{ $k->ranking_final }} — {{ $k->mitra->nama }}
-                            </option>
-                            @endforeach
-                        </select>
+
+            {{-- Tampilan Top 5 saat ini (setelah override) --}}
+            <div class="mb-6">
+                <p class="text-sm font-semibold text-gray-700 mb-3">Top 5 Saat Ini:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                    @foreach($konfirmasi->sortBy('ranking_final') as $kf)
+                    <div class="rounded-lg border p-3 text-center
+                        {{ $kf->catatan && str_starts_with($kf->catatan, '[Override]') ? 'border-orange-300 bg-orange-50' : 'border-gray-200 bg-gray-50' }}">
+                        <div class="text-xs font-bold text-gray-400 mb-1">Posisi {{ $kf->ranking_final }}</div>
+                        <div class="text-sm font-semibold text-gray-900 leading-tight">{{ $kf->mitra->nama }}</div>
+                        @if($kf->catatan && str_starts_with($kf->catatan, '[Override]'))
+                        <div class="text-xs text-orange-500 mt-1">✏️ Override</div>
+                        @else
+                        <div class="text-xs text-blue-500 mt-1">Sistem</div>
+                        @endif
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Ganti Dengan</label>
-                        <select name="id_mitra_baru"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                            <option value="">-- Pilih mitra pengganti --</option>
-                            @foreach($hasil->skip(5) as $h)
-                            <option value="{{ $h->id_mitra }}">
-                                #{{ $h->ranking }} — {{ $h->mitra->nama }} ({{ round($h->nilai_akhir, 4) }})
-                            </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Posisi Ranking</label>
-                        <select name="ranking_final"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                            @for($i = 1; $i <= 5; $i++)
-                            <option value="{{ $i }}">Ranking {{ $i }}</option>
-                            @endfor
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Alasan Override <span class="text-red-500">*</span></label>
-                        <input type="text" name="catatan" placeholder="Contoh: Pertimbangan senioritas..."
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                    </div>
+                    @endforeach
                 </div>
-                <button type="submit"
-                    class="px-5 py-2 bg-orange-500 text-white rounded-lg text-sm font-semibold hover:bg-orange-600 transition">
-                    Lakukan Override
-                </button>
+            </div>
+
+            @if(session('error'))
+            <div class="flex items-center gap-3 p-3 mb-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                {{ session('error') }}
+            </div>
+            @endif
+
+            <form action="{{ route('supervisor.override') }}" method="POST" id="form-override">
+                @csrf
+                <div class="space-y-5">
+
+                    {{-- Baris 1: Pilih posisi yang diganti --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Pilih Posisi yang Akan Diganti <span class="text-red-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2" id="posisi-selector">
+                            @foreach($konfirmasi->sortBy('ranking_final') as $kf)
+                            <label class="relative cursor-pointer">
+                                <input type="radio" name="posisi" value="{{ $kf->ranking_final }}"
+                                    class="peer sr-only" onchange="updatePosisiInfo({{ $kf->ranking_final }}, '{{ addslashes($kf->mitra->nama) }}')">
+                                <div class="rounded-xl border-2 border-gray-200 p-3 text-center transition
+                                    peer-checked:border-orange-500 peer-checked:bg-orange-50 hover:border-orange-300">
+                                    <div class="text-xs text-gray-400 font-semibold">Posisi {{ $kf->ranking_final }}</div>
+                                    <div class="text-sm font-bold text-gray-800 mt-0.5 leading-tight">{{ $kf->mitra->nama }}</div>
+                                    @php
+                                        $hasilPosisi = $hasil->firstWhere('id_mitra', $kf->id_mitra);
+                                    @endphp
+                                    @if($hasilPosisi)
+                                    <div class="text-xs text-blue-600 font-mono mt-1">{{ round($hasilPosisi->nilai_akhir, 4) }}</div>
+                                    @endif
+                                </div>
+                            </label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Baris 2: Pilih pengganti dari semua usulan --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">
+                            Ganti Dengan <span class="text-red-500">*</span>
+                            <span class="text-xs font-normal text-gray-400 ml-1">— dari semua mitra yang diusulkan</span>
+                        </label>
+                        <select name="id_mitra_baru" id="select-mitra-baru"
+                            class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white">
+                            <option value="">-- Pilih posisi dahulu, lalu pilih mitra pengganti --</option>
+                            @foreach($semuaUsulan as $u)
+                            <option value="{{ $u->id_mitra }}"
+                                data-nilai="{{ round($hasil->firstWhere('id_mitra', $u->id_mitra)?->nilai_akhir ?? 0, 4) }}"
+                                data-ranking="{{ $hasil->firstWhere('id_mitra', $u->id_mitra)?->ranking ?? '-' }}"
+                                data-tim="{{ addslashes($u->tim->nama_tim ?? '-') }}">
+                                {{ $u->mitra->nama }}
+                                (Rank #{{ $hasil->firstWhere('id_mitra', $u->id_mitra)?->ranking ?? '?' }}
+                                · {{ $u->tim->nama_tim ?? '-' }})
+                            </option>
+                            @endforeach
+                        </select>
+                        {{-- Info mitra yang dipilih --}}
+                        <div id="info-mitra-baru" class="hidden mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800"></div>
+                    </div>
+
+                    {{-- Baris 3: Alasan override (wajib) --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">
+                            Alasan Override <span class="text-red-500">*</span>
+                            <span class="text-xs font-normal text-gray-400 ml-1">— minimal 10 karakter</span>
+                        </label>
+                        <textarea name="catatan" rows="3"
+                            placeholder="Contoh: Pertimbangan senioritas, prestasi khusus di luar penilaian sistem, rekomendasi pimpinan..."
+                            class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                            oninput="updateCharCount(this)"></textarea>
+                        <div class="flex justify-between mt-1">
+                            <span id="char-count" class="text-xs text-gray-400">0 karakter</span>
+                            <span class="text-xs text-gray-400">maks. 500 karakter</span>
+                        </div>
+                    </div>
+
+                    {{-- Ringkasan sebelum submit --}}
+                    <div id="ringkasan-override" class="hidden p-4 bg-orange-50 border border-orange-200 rounded-xl text-sm">
+                        <p class="font-semibold text-orange-800 mb-2">📋 Ringkasan Override:</p>
+                        <p class="text-orange-700" id="ringkasan-teks"></p>
+                    </div>
+
+                    <button type="button" onclick="konfirmasiOverride()"
+                        class="w-full sm:w-auto px-6 py-2.5 bg-orange-500 text-white rounded-lg text-sm font-semibold hover:bg-orange-600 transition">
+                        Lakukan Override
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -199,4 +260,97 @@
 
     @endif
 </div>
+
+@push('scripts')
+<script>
+let posisiDipilih = null;
+let namaPosisiLama = '';
+
+function updatePosisiInfo(posisi, namaMitra) {
+    posisiDipilih = posisi;
+    namaPosisiLama = namaMitra;
+    // Reset dropdown mitra baru
+    document.getElementById('select-mitra-baru').value = '';
+    document.getElementById('info-mitra-baru').classList.add('hidden');
+    updateRingkasan();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const selectMitra = document.getElementById('select-mitra-baru');
+    if (selectMitra) {
+        selectMitra.addEventListener('change', function () {
+            const opt = this.options[this.selectedIndex];
+            const infoBox = document.getElementById('info-mitra-baru');
+            if (this.value && opt.dataset.nilai) {
+                infoBox.innerHTML =
+                    '<strong>' + opt.text.split('(')[0].trim() + '</strong> — ' +
+                    'Rank #' + opt.dataset.ranking +
+                    ' · Nilai: ' + opt.dataset.nilai +
+                    ' · Tim: ' + opt.dataset.tim;
+                infoBox.classList.remove('hidden');
+            } else {
+                infoBox.classList.add('hidden');
+            }
+            updateRingkasan();
+        });
+    }
+});
+
+function updateRingkasan() {
+    const selectMitra = document.getElementById('select-mitra-baru');
+    const ringkasan   = document.getElementById('ringkasan-override');
+    const teks        = document.getElementById('ringkasan-teks');
+    if (!selectMitra || !ringkasan) return;
+
+    const namaBaru = selectMitra.options[selectMitra.selectedIndex]?.text?.split('(')[0]?.trim();
+    if (posisiDipilih && selectMitra.value && namaBaru) {
+        teks.innerHTML =
+            'Posisi <strong>' + posisiDipilih + '</strong>: ' +
+            '<span class="line-through text-orange-400">' + namaPosisiLama + '</span>' +
+            ' → <strong>' + namaBaru + '</strong>';
+        ringkasan.classList.remove('hidden');
+    } else {
+        ringkasan.classList.add('hidden');
+    }
+}
+
+function updateCharCount(el) {
+    document.getElementById('char-count').textContent = el.value.length + ' karakter';
+    updateRingkasan();
+}
+
+function konfirmasiOverride() {
+    const posisi   = document.querySelector('input[name="posisi"]:checked');
+    const mitra    = document.getElementById('select-mitra-baru').value;
+    const catatan  = document.querySelector('textarea[name="catatan"]').value.trim();
+
+    if (!posisi) {
+        alert('Pilih posisi yang akan diganti terlebih dahulu.');
+        return;
+    }
+    if (!mitra) {
+        alert('Pilih mitra pengganti terlebih dahulu.');
+        return;
+    }
+    if (catatan.length < 10) {
+        alert('Alasan override wajib diisi minimal 10 karakter.');
+        return;
+    }
+
+    const namaBaruEl = document.getElementById('select-mitra-baru');
+    const namaBaru   = namaBaruEl.options[namaBaruEl.selectedIndex].text.split('(')[0].trim();
+
+    if (confirm(
+        'Override Posisi ' + posisi.value + '?\n\n' +
+        'Mengganti: ' + namaPosisiLama + '\n' +
+        'Dengan: ' + namaBaru + '\n\n' +
+        'Alasan: ' + catatan + '\n\n' +
+        'Aksi ini akan mengubah daftar mitra teladan terkonfirmasi.'
+    )) {
+        document.getElementById('form-override').submit();
+    }
+}
+</script>
+@endpush
+
 @endsection

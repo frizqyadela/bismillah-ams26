@@ -80,6 +80,8 @@
                     @php
                         $mitraKegiatan = $mitraTertandai[$k->id] ?? collect();
                         $jumlahMitra = $mitraKegiatan->count();
+                        // Ambil deadline dari mitra pertama (semua deadline sama per kegiatan)
+                        $deadlineKegiatan = $mitraKegiatan->first()?->tanggal_deadline;
                     @endphp
                     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
                         <div class="flex items-center justify-between">
@@ -90,6 +92,11 @@
                                     @if($jumlahMitra > 0)
                                     <p class="text-xs text-green-600 font-medium mt-0.5">
                                         ✅ {{ $jumlahMitra }} mitra assigned
+                                        @if($deadlineKegiatan)
+                                        &nbsp;·&nbsp;<span class="text-amber-600">⏰ Deadline: {{ $deadlineKegiatan->format('d M Y') }}</span>
+                                        @else
+                                        &nbsp;·&nbsp;<span class="text-gray-400">Deadline belum diset</span>
+                                        @endif
                                     </p>
                                     @else
                                     <p class="text-xs text-orange-500 mt-0.5">⚠️ Belum ada mitra</p>
@@ -99,7 +106,7 @@
                             <div class="flex items-center gap-2">
                                 @if(!$fase2Tutup)
                                 <button type="button"
-                                    onclick="openModal({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ $namaBulan[$bulan] }} {{ $periode->tahun }}', '{{ route('ketua-tim.assign-bulk', $k->id) }}')"
+                                    onclick="openModal({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ $namaBulan[$bulan] }} {{ $periode->tahun }}', '{{ route('ketua-tim.assign-bulk', $k->id) }}', '{{ $deadlineKegiatan ? $deadlineKegiatan->format('Y-m-d') : '' }}')"
                                     class="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
                                     Assign Mitra
                                 </button>
@@ -154,6 +161,16 @@
                     oninput="filterModalMitra()"
                     placeholder="Cari mitra berdasarkan nama, kode, atau tim..."
                     class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            {{-- Deadline --}}
+            <div class="mt-3 flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                <label for="modal-deadline" class="text-sm font-semibold text-amber-800 flex-shrink-0">
+                    📅 Deadline Pengumpulan:
+                </label>
+                <input type="date" id="modal-deadline"
+                    class="flex-1 min-w-[140px] px-2 py-1 border border-amber-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white text-gray-800">
+                <span class="text-xs text-amber-700 flex-shrink-0">Berlaku untuk semua mitra di kegiatan ini</span>
             </div>
 
             {{-- Counter --}}
@@ -221,13 +238,15 @@ let currentKegiatanId = null;
 let currentUrl = null;  // ← tambah ini
 let selectedMitra = new Set();
 
-function openModal(kegiatanId, namaKegiatan, bulanTahun, url) {
+function openModal(kegiatanId, namaKegiatan, bulanTahun, url, deadline) {
     currentKegiatanId = kegiatanId;
     currentUrl = url;
     selectedMitra = new Set(mitraTertandai[kegiatanId] || []);
 
     document.getElementById('modal-subtitle').textContent = namaKegiatan + ' — ' + bulanTahun;
     document.getElementById('modal-search').value = '';
+    // Pre-fill deadline jika sudah pernah di-set
+    document.getElementById('modal-deadline').value = deadline || '';
 
     // Reset semua item dulu
     document.querySelectorAll('#modal-list label').forEach(function(label) {
@@ -331,9 +350,17 @@ function simpanAssign() {
 
     const form = document.getElementById('form-assign');
     const inputs = document.getElementById('form-inputs');
+    const deadline = document.getElementById('modal-deadline').value;
 
     form.action = currentUrl;
     inputs.innerHTML = '';
+
+    // Kirim deadline
+    const dlInput = document.createElement('input');
+    dlInput.type = 'hidden';
+    dlInput.name = 'tanggal_deadline';
+    dlInput.value = deadline;
+    inputs.appendChild(dlInput);
 
     selectedMitra.forEach(function(id) {
         const input = document.createElement('input');

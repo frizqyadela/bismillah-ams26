@@ -79,8 +79,9 @@
         <div class="text-sm text-blue-800 space-y-1">
             <p class="font-semibold">Informasi Nominasi</p>
             <ul class="list-disc list-inside space-y-0.5 text-xs">
-                <li>Pilih <strong>5 mitra terbaik</strong> dari {{ $mitraList->count() }} anggota {{ $tim->nama_tim }} untuk maju ke seleksi akhir</li>
-                <li>Sistem menghitung skor sementara berdasarkan C1, C2, C3, dan C4</li>
+                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> dari {{ $tim->nama_tim }} ditampilkan, diurutkan berdasarkan <strong>total survei</strong></li>
+                <li>Mitra yang juga dipakai tim lain ditandai dengan label ungu — sebagai bahan pertimbangan</li>
+                <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir</li>
                 <li>Nilai administrasi (C5) akan ditambahkan oleh Tim Keuangan setelah nominasi</li>
                 <li>Batas pengusulan: <strong>{{ \Carbon\Carbon::parse($fase3->tanggal_tutup)->format('d M Y') }}</strong></li>
             </ul>
@@ -96,7 +97,7 @@
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200">
                 <h2 class="font-bold text-gray-900">Ranking Sementara {{ $tim->nama_tim }} ({{ $mitraList->count() }} Anggota)</h2>
-                <p class="text-xs text-gray-400 mt-0.5">Berdasarkan C1, C2, C3, dan C4 (tanpa C5) — Pilih 5 terbaik</p>
+                <p class="text-xs text-gray-400 mt-0.5">Berdasarkan C1, C2, C3, dan C4 (tanpa C5) — Klik mitra untuk nominasi/batalkan</p>
             </div>
 
             @if($mitraList->isEmpty())
@@ -110,6 +111,7 @@
                 @php 
                     $sudahUsul         = in_array($m->id, $usulanAda); 
                     $pernahMenangMitra = in_array($m->id, $pernahMenang);
+                    $timLain           = $m->nama_tim_lain ?? collect();
                 @endphp
                 <div class="flex items-center gap-4 px-6 py-4 transition
                     {{ $sudahUsul ? 'bg-blue-50 cursor-pointer hover:bg-blue-100' : (!$pernahMenangMitra && count($usulanAda) < 5 ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
@@ -138,20 +140,32 @@
                     <span class="text-sm font-bold text-gray-400 w-6">#{{ $idx+1 }}</span>
 
                     {{-- Info mitra --}}
-                    <div class="flex-1">
+                    <div class="flex-1 min-w-0">
                         <p class="font-semibold text-gray-900 text-sm">{{ $m->nama }}</p>
-                        <div class="flex items-center gap-3 mt-0.5">
+                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span class="text-xs font-mono text-gray-400">{{ $m->kode_mitra }}</span>
                             @if($pernahMenangMitra)
-                            <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan — Tidak dapat diusulkan</span>
+                            <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan</span>
+                            @endif
+                            {{-- Badge tim lain yang juga memakai mitra ini di periode ini --}}
+                            @if($timLain->isNotEmpty())
+                            <span class="text-xs text-purple-600 font-semibold flex items-center gap-0.5">
+                                <svg class="w-3 h-3 inline" fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                                Juga di:
+                            </span>
+                            @foreach($timLain as $tn)
+                            <span class="text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full font-medium">{{ $tn }}</span>
+                            @endforeach
                             @endif
                         </div>
                     </div>
 
-                    {{-- Jumlah kegiatan --}}
-                    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
-                        {{ $m->jumlah_kegiatan }} kegiatan
-                    </span>
+                    {{-- Total survei --}}
+                    <div class="flex-shrink-0 text-center">
+                        <div class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-semibold">
+                            {{ $m->jumlah_kegiatan }}× survei
+                        </div>
+                    </div>
 
                     {{-- Form hidden untuk aksi --}}
                     @if($sudahUsul)

@@ -94,11 +94,22 @@ class SupervisorController extends Controller
                                         ->orderBy('ranking_final')
                                         ->get()
                                         ->keyBy('id_mitra');
- 
+
         $sudahKonfirmasi = $konfirmasi->count() > 0;
- 
+
+        // Semua mitra yang diusulkan (semua tim) — untuk dropdown override
+        $semuaUsulan = Usulan::with(['mitra', 'tim'])
+                            ->where('id_periode', $periode->id)
+                            ->get()
+                            ->sortBy('mitra.nama')
+                            ->values();
+
+        // Top 5 sistem (ranking SMART 1–5) — untuk pilihan posisi yang bisa diganti
+        $top5Sistem = $hasil->take(5);
+
         return view('supervisor.ranking', compact(
-            'periode', 'hasil', 'kriteria', 'konfirmasi', 'sudahKonfirmasi'
+            'periode', 'hasil', 'kriteria', 'konfirmasi', 'sudahKonfirmasi',
+            'semuaUsulan', 'top5Sistem'
         ));
     }
  
@@ -142,31 +153,58 @@ class SupervisorController extends Controller
     {
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
- 
+
         $request->validate([
-            'id_mitra_lama' => 'required|exists:mitra,id',
-            'id_mitra_baru' => 'required|exists:mitra,id|different:id_mitra_lama',
-            'ranking_final' => 'required|integer|min:1|max:5',
-            'catatan'       => 'required|string|max:500',
+            'posisi'        => 'required|integer|min:1|max:5',
+            'id_mitra_baru' => 'required|exists:mitra,id',
+            'catatan'       => 'required|string|min:10|max:500',
+        ], [
+            'catatan.required' => 'Alasan override wajib diisi.',
+            'catatan.min'      => 'Alasan override minimal 10 karakter.',
         ]);
- 
-        // Hapus yang lama
+
+        // Cek mitra baru memang diusulkan pada periode ini
+        $diusulkan = Usulan::where('id_periode', $periode->id)
+                            ->where('id_mitra', $request->id_mitra_baru)
+                            ->exists();
+        if (!$diusulkan) {
+            return back()->with('error', 'Mitra pengganti harus berasal dari daftar usulan periode ini.');
+        }
+
+        // Ambil siapa yang saat ini menduduki posisi tersebut (dari konfirmasi aktif)
+        $posisiLama = KonfirmasiTeladan::where('id_periode', $periode->id)
+                                         ->where('ranking_final', $request->posisi)
+                                         ->first();
+
+        if (!$posisiLama) {
+            return back()->with('error', 'Posisi ranking yang dipilih tidak ditemukan.');
+        }
+
+        // Jangan override dengan mitra yang sama
+        if ($posisiLama->id_mitra == $request->id_mitra_baru) {
+            return back()->with('error', 'Mitra pengganti sama dengan yang sudah ada di posisi ini.');
+        }
+
+        // Hapus posisi lama
+        $posisiLama->delete();
+
+        // Jika mitra baru sudah ada di posisi lain dalam Top 5, hapus dulu
         KonfirmasiTeladan::where('id_periode', $periode->id)
-                          ->where('id_mitra', $request->id_mitra_lama)
+                          ->where('id_mitra', $request->id_mitra_baru)
                           ->delete();
- 
-        // Tambahkan yang baru
+
+        // Simpan override
         KonfirmasiTeladan::create([
             'id_periode'    => $periode->id,
             'id_mitra'      => $request->id_mitra_baru,
-            'ranking_final' => $request->ranking_final,
+            'ranking_final' => $request->posisi,
             'status_teladan'=> true,
             'id_konfirmator'=> Auth::id(),
             'confirmed_at'  => now(),
-            'catatan'       => 'Override: ' . $request->catatan,
+            'catatan'       => '[Override] ' . $request->catatan,
         ]);
- 
-        return back()->with('success', 'Ranking berhasil dioverride.');
+
+        return back()->with('success', 'Posisi ' . $request->posisi . ' berhasil di-override.');
     }
 
     public function riwayat()

@@ -270,13 +270,30 @@ class KetuaTimController extends Controller
             else $faseStatus = 'aktif';
         }
 
-        $mitraList    = Mitra::whereHas('kegiatanMitra', function($q) use ($tim, $periode) {
+        $mitraList = Mitra::whereHas('kegiatanMitra', function($q) use ($tim, $periode) {
             $q->where('id_tim', $tim->id)
             ->whereHas('kegiatan', fn($q2) => $q2->where('id_periode', $periode->id));
         })->withCount(['kegiatanMitra as jumlah_kegiatan' => function($q) use ($tim, $periode) {
             $q->where('id_tim', $tim->id)
             ->whereHas('kegiatan', fn($q2) => $q2->where('id_periode', $periode->id));
         }])->orderByDesc('jumlah_kegiatan')->orderBy('nama')->get();
+
+        // Hitung berapa tim lain yang juga memakai mitra ini di periode yang sama
+        $mitraIds = $mitraList->pluck('id');
+        $timLainMap = KegiatanMitra::whereIn('id_mitra', $mitraIds)
+            ->where('id_tim', '!=', $tim->id)
+            ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+            ->with('tim:id,nama_tim')
+            ->get()
+            ->groupBy('id_mitra')
+            ->map(function($rows) {
+                return $rows->pluck('tim.nama_tim')->unique()->values();
+            });
+
+        // Tambahkan info tim lain ke setiap mitra
+        $mitraList->each(function($m) use ($timLainMap) {
+            $m->nama_tim_lain = $timLainMap->get($m->id, collect());
+        });
 
         $usulanAda    = Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->pluck('id_mitra')->toArray();
         $usulanList   = Usulan::with('mitra')->where('id_periode', $periode->id)->where('id_tim', $tim->id)->get();
@@ -527,7 +544,6 @@ class KetuaTimController extends Controller
         $request->validate([
             'pengumpulan'                       => 'required|array',
             'pengumpulan.*.id_kegiatan_mitra'   => 'required|exists:kegiatan_mitra,id',
-            'pengumpulan.*.tanggal_deadline'     => 'nullable|date',
             'pengumpulan.*.tanggal_pengumpulan'  => 'nullable|date',
         ]);
 
@@ -537,7 +553,7 @@ class KetuaTimController extends Controller
             if (!$km || $km->id_tim !== $tim->id) continue;
 
             $km->update([
-                'tanggal_deadline'    => $item['tanggal_deadline']    ?: null,
+                // deadline TIDAK diubah di sini — sudah diset saat assign mitra
                 'tanggal_pengumpulan' => $item['tanggal_pengumpulan'] ?: null,
             ]);
             $jumlahUpdate++;
@@ -558,6 +574,7 @@ class KetuaTimController extends Controller
         if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
 
         $mitraIds = $request->input('mitra_ids', []);
+        $tanggalDeadline = $request->input('tanggal_deadline') ?: null;
 
         // Cek: filter mitra yang tidak aktif dari daftar assign
         $mitraTidakAktif = Mitra::whereIn('id', $mitraIds)->where('status_aktif', false)->pluck('nama')->toArray();
@@ -571,10 +588,11 @@ class KetuaTimController extends Controller
 
         foreach ($mitraIds as $idMitra) {
             KegiatanMitra::create([
-                'id_kegiatan' => $kegiatan->id,
-                'id_mitra'    => $idMitra,
-                'id_tim'      => $tim->id,
-                'id_ketua'    => Auth::id(),
+                'id_kegiatan'      => $kegiatan->id,
+                'id_mitra'         => $idMitra,
+                'id_tim'           => $tim->id,
+                'id_ketua'         => Auth::id(),
+                'tanggal_deadline' => $tanggalDeadline,
             ]);
         }
 
