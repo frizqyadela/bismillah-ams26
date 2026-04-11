@@ -12,25 +12,27 @@ use App\Models\PenilaianAdministrasi;
 use App\Models\HasilSmart;
 use App\Models\FasePeriode;
 use App\Models\KegiatanMitra;
+use App\Models\ActivityLog;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $totalMitra = Mitra::where('status_aktif', true)->count();
+        $totalMitra   = Mitra::where('status_aktif', true)->count();
+        $mitraBaru30  = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(30))->count();
+        $mitraBaru7   = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(7))->count();
         $totalTim   = Tim::count();
         $periode    = Periode::where('status', 'aktif')->first();
         $ahpValid   = false;
         $cr         = null;
-
+ 
         if ($periode) {
             $ahpHasil = AhpHasilPeriode::where('id_periode', $periode->id)->first();
             $ahpValid = $ahpHasil?->status_valid ?? false;
             $cr       = $ahpHasil?->cr;
         }
 
-        // Hitung fase aktif berdasarkan status data aktual (bukan hanya tanggal)
-        // 0=Konfigurasi, 1=Setup, 2=Kegiatan, 3=Pengusulan, 4=Penilaian, 5=Perhitungan, 6=Konfirmasi
+        // Hitung fase aktif
         $faseAktif = 0;
         if ($periode) {
             $now  = now();
@@ -38,19 +40,15 @@ class DashboardController extends Controller
                                ->orderBy('fase')
                                ->get();
 
-            // Cek status data aktual — lebih prioritas dari tanggal
             $sudahKonfirmasi  = \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)
                                     ->where('status_teladan', true)->exists();
             $sudahHitungSmart = HasilSmart::where('id_periode', $periode->id)->exists();
 
             if ($sudahKonfirmasi) {
-                // Fase 6: supervisor sudah konfirmasi top 5
                 $faseAktif = 6;
             } elseif ($sudahHitungSmart) {
-                // Fase 5: SMART sudah dihitung, menunggu konfirmasi
                 $faseAktif = 5;
             } else {
-                // Fase 0–4 dari tanggal
                 foreach ($fase as $f) {
                     if ($now->gte($f->tanggal_buka) && $now->lte($f->tanggal_tutup)) {
                         $faseAktif = intval($f->fase);
@@ -60,27 +58,22 @@ class DashboardController extends Controller
                     }
                 }
 
-                // Jika semua fase jadwal sudah lewat tapi SMART belum dihitung → tetap fase 4
                 $fase4 = $fase->firstWhere('fase', '4');
                 if ($fase4 && $now->gt($fase4->tanggal_tutup) && $faseAktif >= 4) {
                     $faseAktif = 4;
                 }
 
-                // Jika AHP sudah valid tapi fase belum dimulai → fase 1 (setup)
                 if ($faseAktif === 0 && $ahpValid) {
                     $faseAktif = 1;
                 }
             }
-
         }
 
-        // Cek apakah fase 3 sudah mulai
         $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id)
                                                     ->where('fase', '3')->first() : null;
         $fase3Mulai = $fase3 && now()->gte($fase3->tanggal_buka);
 
         $statusTim = Tim::with('ketua')->get()->map(function ($tim) use ($periode, $fase3Mulai) {
-            // Usulan hanya dihitung jika fase 3 sudah mulai
             $usulan = ($periode && $fase3Mulai)
                 ? Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->count()
                 : 0;
@@ -100,6 +93,12 @@ class DashboardController extends Controller
                                 : ($usulan > 0 ? 'sebagian' : 'belum'),
             ];
         });
+
+        // ── Log Aktivitas (50 terbaru) ───────────────────────────
+        $logAktivitas = ActivityLog::with('user')
+            ->orderByDesc('created_at')
+            ->take(50)
+            ->get();
 
         // ── BI: Nilai rata-rata C1-C5 per tim ───────────────────
         $biNilaiPerTim = collect();
@@ -233,7 +232,8 @@ class DashboardController extends Controller
         });
 
         return view('admin.dashboard', compact(
-            'totalMitra', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif',
+            'totalMitra', 'mitraBaru30', 'mitraBaru7', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif',
+            'logAktivitas',
             'biNilaiPerTim', 'biProgress', 'biDistribusi', 'biTopMitra', 'biPartisipasi',
             'biRadarTop5', 'biTren'
         ));

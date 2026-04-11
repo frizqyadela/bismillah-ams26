@@ -7,6 +7,7 @@ use App\Models\Usulan;
 use App\Models\PenilaianAdministrasi;
 use App\Models\FasePeriode;
 use App\Models\KegiatanMitra;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Exports\RekapAdministrasiExport;
@@ -29,7 +30,6 @@ class TimKeuanganController extends Controller
         $faseAktif      = null;
  
         if ($periode) {
-            // Ambil semua kandidat unik dari semua tim
             $totalKandidat = Usulan::where('id_periode', $periode->id)
                                    ->distinct('id_mitra')->count('id_mitra');
  
@@ -71,7 +71,6 @@ class TimKeuanganController extends Controller
             else $faseStatus = 'aktif';
         }
  
-        // Ambil semua kandidat unik dari semua tim
         $kandidat = Usulan::with(['mitra', 'tim'])
                           ->where('id_periode', $periode->id)
                           ->get()
@@ -115,6 +114,12 @@ class TimKeuanganController extends Controller
                 ]
             );
         }
+
+        // ── Log ─────────────────────────────────────────────────
+        $jumlah = count($request->nilai);
+        ActivityLog::catat('ubah', 'Penilaian Administrasi',
+            Auth::user()->nama . ' mengisi nilai C5 (administrasi) untuk ' . $jumlah . ' kandidat periode ' . $periode->tahun
+        );
  
         return back()->with('success', 'Nilai C5 berhasil disimpan.');
     }
@@ -129,7 +134,6 @@ class TimKeuanganController extends Controller
                         ->where('id_periode', $periode?->id)
                         ->get()->unique('id_mitra')->values();
 
-        // Filter tim
         $kandidatFiltered = $kandidat
             ->when($request->tim, fn($c) => $c->filter(fn($u) => $u->id_tim == $request->tim))
             ->map(fn($u) => [
@@ -139,7 +143,6 @@ class TimKeuanganController extends Controller
                 'c5'       => $nilaiAda[$u->id_mitra]->c5 ?? 0,
             ])->sortByDesc('c5')->values();
 
-        // Ringkasan per tim
         $ringkasanTim = $timList->map(function($t) use ($kandidat, $nilaiAda) {
             $timKandidat = $kandidat->filter(fn($u) => $u->id_tim == $t->id);
             $nilaiList   = $timKandidat->map(fn($u) => $nilaiAda[$u->id_mitra]->c5 ?? 0)->filter(fn($v) => $v > 0);
@@ -157,6 +160,7 @@ class TimKeuanganController extends Controller
             'nilaiAda', 'timList', 'ringkasanTim'
         ));
     }
+
     public function exportRekap(Request $request)
     {
         $periode = $this->getPeriodeAktif();

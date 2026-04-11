@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
  
 use App\Http\Controllers\Controller;
 use App\Models\Mitra;
+use App\Models\ActivityLog;
 use App\Imports\MitraImport;
 use App\Exports\MitraTemplateExport;
 use Maatwebsite\Excel\Facades\Excel;
@@ -53,7 +54,10 @@ class MitraController extends Controller
             'status_aktif'  => 'required|boolean',
         ]);
  
-        Mitra::create($request->all());
+        $mitra = Mitra::create($request->all());
+
+        // ── Log ─────────────────────────────────────────────────
+        ActivityLog::catat('tambah', 'Mitra', 'Menambahkan mitra baru: ' . $mitra->nama . ' (' . $mitra->kode_mitra . ')');
  
         return redirect()->route('admin.mitra.index')
                          ->with('success', 'Mitra berhasil ditambahkan.');
@@ -87,6 +91,9 @@ class MitraController extends Controller
         ]);
  
         $mitra->update($request->all());
+
+        // ── Log ─────────────────────────────────────────────────
+        ActivityLog::catat('ubah', 'Mitra', 'Memperbarui data mitra: ' . $mitra->nama . ' (' . $mitra->kode_mitra . ')');
  
         return redirect()->route('admin.mitra.index')
                          ->with('success', 'Data mitra berhasil diperbarui.');
@@ -94,7 +101,13 @@ class MitraController extends Controller
  
     public function destroy(Mitra $mitra)
     {
+        $namaMitra = $mitra->nama;
+        $kodeMitra = $mitra->kode_mitra;
         $mitra->delete();
+
+        // ── Log ─────────────────────────────────────────────────
+        ActivityLog::catat('hapus', 'Mitra', 'Menghapus mitra: ' . $namaMitra . ' (' . $kodeMitra . ')');
+
         return redirect()->route('admin.mitra.index')
                          ->with('success', 'Mitra berhasil dihapus.');
     }
@@ -113,7 +126,6 @@ class MitraController extends Controller
         $importer = new MitraImport;
         Excel::import($importer, $request->file('file'));
 
-        // Susun pesan hasil
         $pesan = "Import selesai: {$importer->berhasil} mitra berhasil ditambahkan";
 
         if ($importer->duplikat > 0) {
@@ -125,9 +137,11 @@ class MitraController extends Controller
         $pesan .= ".";
 
         if (!empty($importer->gagal)) {
-            // Simpan detail error ke session flash
             session()->flash('import_warnings', $importer->gagal);
         }
+
+        // ── Log ─────────────────────────────────────────────────
+        ActivityLog::catat('import', 'Mitra', 'Import data mitra: ' . $importer->berhasil . ' berhasil ditambahkan');
 
         $type = $importer->berhasil > 0 ? 'success' : 'error';
 
@@ -144,8 +158,12 @@ class MitraController extends Controller
     public function destroyBulk(Request $request)
     {
         $request->validate(['ids' => 'required|array']);
-        Mitra::whereIn('id', $request->ids)->delete();
         $jumlah = count($request->ids);
+        Mitra::whereIn('id', $request->ids)->delete();
+
+        // ── Log ─────────────────────────────────────────────────
+        ActivityLog::catat('hapus', 'Mitra', 'Menghapus ' . $jumlah . ' mitra sekaligus');
+
         return redirect()->route('admin.mitra.index')
                         ->with('success', $jumlah . ' mitra berhasil dihapus.');
     }
@@ -154,7 +172,6 @@ class MitraController extends Controller
     {
         $jumlah = Mitra::count();
         
-        // Hapus semua data terkait dulu
         \App\Models\KegiatanMitra::whereIn('id_mitra', Mitra::pluck('id'))->delete();
         \App\Models\Usulan::whereIn('id_mitra', Mitra::pluck('id'))->delete();
         \App\Models\PenilaianTeknis::whereIn('id_mitra', Mitra::pluck('id'))->delete();
@@ -162,8 +179,10 @@ class MitraController extends Controller
         \App\Models\HasilSmart::whereIn('id_mitra', Mitra::pluck('id'))->delete();
         \App\Models\KonfirmasiTeladan::whereIn('id_mitra', Mitra::pluck('id'))->delete();
         
-        // Baru hapus semua mitra
         Mitra::query()->delete();
+
+        // ── Log ─────────────────────────────────────────────────
+        ActivityLog::catat('hapus', 'Mitra', 'Menghapus semua data mitra (' . $jumlah . ' mitra)');
 
         return redirect()->route('admin.mitra.index')
                         ->with('success', 'Semua ' . $jumlah . ' mitra berhasil dihapus.');
