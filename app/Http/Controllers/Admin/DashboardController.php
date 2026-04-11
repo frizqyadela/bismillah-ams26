@@ -29,7 +29,8 @@ class DashboardController extends Controller
             $cr       = $ahpHasil?->cr;
         }
 
-        // Hitung fase aktif dari tanggal secara dinamis
+        // Hitung fase aktif berdasarkan status data aktual (bukan hanya tanggal)
+        // 0=Konfigurasi, 1=Setup, 2=Kegiatan, 3=Pengusulan, 4=Penilaian, 5=Perhitungan, 6=Konfirmasi
         $faseAktif = 0;
         if ($periode) {
             $now  = now();
@@ -37,25 +38,40 @@ class DashboardController extends Controller
                                ->orderBy('fase')
                                ->get();
 
-            foreach ($fase as $f) {
-                if ($now->gte($f->tanggal_buka) && $now->lte($f->tanggal_tutup)) {
-                    $faseAktif = intval($f->fase);
-                    break;
-                } elseif ($now->gt($f->tanggal_tutup)) {
-                    $faseAktif = max($faseAktif, intval($f->fase));
+            // Cek status data aktual — lebih prioritas dari tanggal
+            $sudahKonfirmasi  = \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)
+                                    ->where('status_teladan', true)->exists();
+            $sudahHitungSmart = HasilSmart::where('id_periode', $periode->id)->exists();
+
+            if ($sudahKonfirmasi) {
+                // Fase 6: supervisor sudah konfirmasi top 5
+                $faseAktif = 6;
+            } elseif ($sudahHitungSmart) {
+                // Fase 5: SMART sudah dihitung, menunggu konfirmasi
+                $faseAktif = 5;
+            } else {
+                // Fase 0–4 dari tanggal
+                foreach ($fase as $f) {
+                    if ($now->gte($f->tanggal_buka) && $now->lte($f->tanggal_tutup)) {
+                        $faseAktif = intval($f->fase);
+                        break;
+                    } elseif ($now->gt($f->tanggal_tutup)) {
+                        $faseAktif = max($faseAktif, intval($f->fase));
+                    }
+                }
+
+                // Jika semua fase jadwal sudah lewat tapi SMART belum dihitung → tetap fase 4
+                $fase4 = $fase->firstWhere('fase', '4');
+                if ($fase4 && $now->gt($fase4->tanggal_tutup) && $faseAktif >= 4) {
+                    $faseAktif = 4;
+                }
+
+                // Jika AHP sudah valid tapi fase belum dimulai → fase 1 (setup)
+                if ($faseAktif === 0 && $ahpValid) {
+                    $faseAktif = 1;
                 }
             }
 
-            // Jika AHP sudah valid tapi fase 2 belum dimulai, set fase 1 (setup)
-            if ($faseAktif === 0 && $ahpValid) {
-                $faseAktif = 1;
-            }
-
-            // Jika AHP valid, fase 2 sudah selesai semua → fase 5 (hitung)
-            if ($faseAktif === intval(optional($fase->last())->fase) &&
-                $now->gt(optional($fase->last())->tanggal_tutup)) {
-                $faseAktif = 5;
-            }
         }
 
         // Cek apakah fase 3 sudah mulai

@@ -323,6 +323,106 @@ class PeriodeController extends Controller
                          ->with('success', 'Periode '.$periode->tahun.' berhasil diaktifkan!');
     }
  
+    // ── Proses AHP (halaman detail perhitungan) ──────────────────
+    public function prosesAhp(Periode $periode)
+    {
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('masuk_ahp', true)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')
+                            ->get();
+
+        $hasilPeriode  = AhpHasilPeriode::where('id_periode', $periode->id)->first();
+        $hasilKriteria = AhpHasilKriteria::where('id_periode', $periode->id)
+                                          ->get()->keyBy('id_kriteria');
+
+        if (!$hasilPeriode) {
+            return redirect()->route('admin.periode.ahp', $periode->id)
+                             ->with('error', 'Belum ada hasil AHP. Silakan hitung terlebih dahulu.');
+        }
+
+        $n   = $kriteria->count();
+        $ids = $kriteria->pluck('id')->toArray();
+
+        // ── Rekonstruksi matriks penuh dari DB ───────────────────
+        $matriksDb = AhpMatriks::where('id_periode', $periode->id)->get()
+                               ->keyBy(fn($m) => $m->id_kriteria_1.'_'.$m->id_kriteria_2);
+
+        $matriks = [];
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = 0; $j < $n; $j++) {
+                if ($i === $j) {
+                    $matriks[$i][$j] = 1.0;
+                } elseif ($i < $j) {
+                    $key = $ids[$i].'_'.$ids[$j];
+                    $matriks[$i][$j] = isset($matriksDb[$key]) ? (float) $matriksDb[$key]->nilai : 1.0;
+                    $matriks[$j][$i] = 1 / $matriks[$i][$j];
+                }
+            }
+        }
+
+        // ── Jumlah kolom ─────────────────────────────────────────
+        $sumKolom = array_fill(0, $n, 0.0);
+        for ($j = 0; $j < $n; $j++) {
+            for ($i = 0; $i < $n; $i++) {
+                $sumKolom[$j] += $matriks[$i][$j];
+            }
+        }
+
+        // ── Matriks ternormalisasi ────────────────────────────────
+        $matriksNorm = [];
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = 0; $j < $n; $j++) {
+                $matriksNorm[$i][$j] = $matriks[$i][$j] / $sumKolom[$j];
+            }
+        }
+
+        // ── Bobot prioritas (rata-rata baris normalisasi) ─────────
+        $bobotAhp = [];
+        for ($i = 0; $i < $n; $i++) {
+            $bobotAhp[$i] = array_sum($matriksNorm[$i]) / $n;
+        }
+
+        // ── Weighted Sum Vector & λ per baris ────────────────────
+        $weightedSum = array_fill(0, $n, 0.0);
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = 0; $j < $n; $j++) {
+                $weightedSum[$i] += $matriks[$i][$j] * $bobotAhp[$j];
+            }
+        }
+
+        $lambdaPerBaris = [];
+        for ($i = 0; $i < $n; $i++) {
+            $lambdaPerBaris[$i] = $bobotAhp[$i] > 0 ? $weightedSum[$i] / $bobotAhp[$i] : 0;
+        }
+
+        // ── Bobot tetap (kriteria non-AHP) ───────────────────────
+        $bobotTetapTotal = Kriteria::where('id_periode', $periode->id)
+                                   ->where('masuk_ahp', false)
+                                   ->where('status_aktif', true)
+                                   ->sum('bobot_tetap');
+        $sisaBobot = 1 - $bobotTetapTotal;
+
+        // ── Bobot final (setelah dikalikan sisa bobot) ────────────
+        $bobotFinal = [];
+        foreach ($ids as $idx => $id) {
+            $bobotFinal[$id] = $bobotAhp[$idx] * $sisaBobot;
+        }
+
+        // ── RI Table ─────────────────────────────────────────────
+        $riTable = [0, 0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49];
+        $ri      = $riTable[$n] ?? 1.49;
+
+        return view('admin.periode.proses-ahp', compact(
+            'periode', 'kriteria', 'hasilPeriode', 'hasilKriteria',
+            'n', 'ids', 'matriks', 'sumKolom',
+            'matriksNorm', 'bobotAhp',
+            'weightedSum', 'lambdaPerBaris',
+            'bobotTetapTotal', 'sisaBobot', 'bobotFinal',
+            'ri', 'riTable'
+        ));
+    }
+
     // ── Hapus periode ────────────────────────────────────────────
     public function destroy(Periode $periode)
     {

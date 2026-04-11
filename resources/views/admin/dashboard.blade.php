@@ -93,7 +93,7 @@
         </h2>
         <div class="flex items-center justify-between overflow-x-auto pb-2">
             @php
-                $faseLabels = ['0 Konfigurasi', '1 Setup', '2 Kegiatan', '3 Pengusulan', '4 Penilaian', '5 Perhitungan', '6 Konfirmasi'];
+                $faseLabels = ['Konfigurasi', 'Setup', 'Kegiatan', 'Pengusulan', 'Penilaian', 'Perhitungan', 'Konfirmasi'];
                 $faseAktif  = $faseAktif ?? 0;
             @endphp
             @foreach($faseLabels as $idx => $label)

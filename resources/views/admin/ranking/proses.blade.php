@@ -1,0 +1,411 @@
+@extends('layouts.app')
+@section('title', 'Proses Perhitungan SMART')
+@section('page-title', 'Proses Perhitungan SMART')
+
+@section('content')
+<div class="space-y-8">
+
+    {{-- ── Header ── --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Proses Perhitungan SMART</h1>
+            <p class="text-gray-500 text-sm mt-1">
+                AMS {{ $periode->tahun }} — Langkah demi langkah
+            </p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+            <a href="{{ route('admin.ranking.index') }}"
+               class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-semibold hover:bg-blue-800 transition">
+                Lihat Ranking Akhir →
+            </a>
+            <form action="{{ route('admin.smart.hitung') }}" method="POST"
+                  onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
+                @csrf
+                <button type="submit"
+                    class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
+                    ↺ Hitung Ulang
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if(session('success'))
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+
+    {{-- ── Panduan Alur ── --}}
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <p class="text-sm font-semibold text-blue-800 mb-3">Alur Perhitungan SMART</p>
+        <div class="flex flex-wrap gap-2 items-center text-xs text-blue-700">
+            @foreach(['① Data Mentah', '② Bobot Kriteria', '③ Min & Max', '④ Nilai Utility', '⑤ Skor Akhir & Ranking'] as $i => $step)
+                <span class="px-3 py-1 bg-white border border-blue-300 rounded-full font-medium">{{ $step }}</span>
+                @if($i < 4)<span class="text-blue-400">→</span>@endif
+            @endforeach
+        </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════ --}}
+    {{-- TAHAP 1: DATA MENTAH                                     --}}
+    {{-- ════════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
+            <div>
+                <h2 class="font-bold text-gray-900">Data Mentah (Raw Values)</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Nilai asli tiap kandidat pada masing-masing kriteria sebelum dinormalisasi</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Sobat ID</th>
+                        @foreach($kriteria as $k)
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
+                            {{ $k->kode }}<br>
+                            <span class="text-gray-400 normal-case font-normal">{{ $k->nama }}</span>
+                        </th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @php $no = 1; @endphp
+                    @foreach($rawNilai as $idMitra => $row)
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-900">{{ $row['nama'] }}</td>
+                        <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ $row['sobat_id'] ?? '-' }}</td>
+                        @foreach($kriteria as $k)
+                        <td class="px-3 py-3 text-center text-gray-700 font-mono">
+                            {{ is_float($row[$k->kode] ?? 0) ? number_format($row[$k->kode], 2) : ($row[$k->kode] ?? 0) }}
+                        </td>
+                        @endforeach
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════ --}}
+    {{-- TAHAP 2: BOBOT KRITERIA                                  --}}
+    {{-- ════════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
+            <div>
+                <h2 class="font-bold text-gray-900">Bobot Kriteria (w)</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Bobot masing-masing kriteria — diperoleh dari AHP atau nilai tetap</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Kode</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Kriteria</th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tipe Kriteria</th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Sumber Bobot</th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Bobot (w)</th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Bobot (%)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @php $totalBobot = array_sum($bobotMap); @endphp
+                    @foreach($kriteria as $k)
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-4 py-3 font-bold text-[#002b6a]">{{ $k->kode }}</td>
+                        <td class="px-4 py-3 text-gray-900">{{ $k->nama }}</td>
+                        <td class="px-4 py-3 text-center">
+                            @if(($k->tipe_kriteria ?? 'benefit') === 'benefit')
+                                <span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">Benefit ↑</span>
+                            @else
+                                <span class="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs font-medium">Cost ↓</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs">{{ $sumberBobot[$k->kode] ?? '-' }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-center font-mono font-bold text-gray-800">
+                            {{ number_format($bobotMap[$k->kode] ?? 0, 6) }}
+                        </td>
+                        <td class="px-4 py-3 text-center font-mono text-gray-600">
+                            {{ number_format(($bobotMap[$k->kode] ?? 0) * 100, 4) }}%
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="bg-blue-50 border-t-2 border-blue-200">
+                        <td colspan="4" class="px-4 py-3 font-bold text-blue-800 text-right">Total Bobot:</td>
+                        <td class="px-4 py-3 text-center font-mono font-bold text-blue-800">
+                            {{ number_format($totalBobot, 6) }}
+                        </td>
+                        <td class="px-4 py-3 text-center font-mono text-blue-700">
+                            {{ number_format($totalBobot * 100, 2) }}%
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        @if(abs($totalBobot - 1) > 0.001)
+        <div class="px-4 py-2 bg-yellow-50 border-t border-yellow-200 text-xs text-yellow-800">
+            ⚠️ Total bobot = {{ number_format($totalBobot, 6) }} (seharusnya mendekati 1.000000)
+        </div>
+        @endif
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════ --}}
+    {{-- TAHAP 3: MIN & MAX TIAP KRITERIA                         --}}
+    {{-- ════════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
+            <div>
+                <h2 class="font-bold text-gray-900">Nilai Min & Max Tiap Kriteria</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Digunakan sebagai batas normalisasi dalam rumus utility</p>
+            </div>
+        </div>
+        <div class="p-6">
+            {{-- Rumus --}}
+            <div class="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200 text-xs text-gray-600 font-mono">
+                <p class="font-semibold text-gray-700 mb-1 font-sans">Rumus Utility:</p>
+                <p>Benefit: u(xᵢ) = (xᵢ − x<sub>min</sub>) / (x<sub>max</sub> − x<sub>min</sub>)</p>
+                <p>Cost:    u(xᵢ) = (x<sub>max</sub> − xᵢ) / (x<sub>max</sub> − x<sub>min</sub>)</p>
+                <p class="mt-1 text-gray-500">Jika x<sub>max</sub> = x<sub>min</sub>, maka u(xᵢ) = 1</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-200">
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Kriteria</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama</th>
+                            <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tipe</th>
+                            <th class="text-center px-4 py-3 text-xs font-semibold text-red-500 uppercase">x<sub>min</sub></th>
+                            <th class="text-center px-4 py-3 text-xs font-semibold text-green-600 uppercase">x<sub>max</sub></th>
+                            <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Selisih (max−min)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach($kriteria as $k)
+                        @php
+                            $xmin = $minMax[$k->kode]['min'];
+                            $xmax = $minMax[$k->kode]['max'];
+                        @endphp
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-4 py-3 font-bold text-[#002b6a]">{{ $k->kode }}</td>
+                            <td class="px-4 py-3 text-gray-700">{{ $k->nama }}</td>
+                            <td class="px-4 py-3 text-center">
+                                @if(($k->tipe_kriteria ?? 'benefit') === 'benefit')
+                                    <span class="text-xs text-green-600 font-medium">Benefit</span>
+                                @else
+                                    <span class="text-xs text-red-600 font-medium">Cost</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-center font-mono text-red-600 font-semibold">
+                                {{ is_float($xmin) ? number_format($xmin, 2) : $xmin }}
+                            </td>
+                            <td class="px-4 py-3 text-center font-mono text-green-600 font-semibold">
+                                {{ is_float($xmax) ? number_format($xmax, 2) : $xmax }}
+                            </td>
+                            <td class="px-4 py-3 text-center font-mono text-gray-500">
+                                @if($xmax == $xmin)
+                                    <span class="text-yellow-600">0 → u = 1</span>
+                                @else
+                                    {{ number_format($xmax - $xmin, 4) }}
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════ --}}
+    {{-- TAHAP 4: NILAI UTILITY                                   --}}
+    {{-- ════════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
+            <div>
+                <h2 class="font-bold text-gray-900">Nilai Utility u(xᵢ)</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Hasil normalisasi setiap nilai mentah ke skala 0–1</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                        @foreach($kriteria as $k)
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
+                            u({{ $k->kode }})
+                        </th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @php $no = 1; @endphp
+                    @foreach($hasil as $idMitra => $h)
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-900">{{ $h['nama'] }}</td>
+                        @foreach($kriteria as $k)
+                        @php $u = $h['utility'][$k->kode] ?? 0; @endphp
+                        <td class="px-3 py-3 text-center font-mono">
+                            {{-- warna: hijau kalau mendekati 1, merah mendekati 0 --}}
+                            @if($u >= 0.8)
+                                <span class="text-green-600 font-semibold">{{ number_format($u, 4) }}</span>
+                            @elseif($u >= 0.5)
+                                <span class="text-blue-600">{{ number_format($u, 4) }}</span>
+                            @elseif($u > 0)
+                                <span class="text-orange-500">{{ number_format($u, 4) }}</span>
+                            @else
+                                <span class="text-red-500">{{ number_format($u, 4) }}</span>
+                            @endif
+                        </td>
+                        @endforeach
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <div class="px-4 py-2 bg-gray-50 border-t border-gray-100 text-xs text-gray-400 flex gap-4">
+            <span><span class="text-green-600 font-semibold">■</span> ≥ 0.8</span>
+            <span><span class="text-blue-600">■</span> 0.5–0.79</span>
+            <span><span class="text-orange-500">■</span> 0.01–0.49</span>
+            <span><span class="text-red-500">■</span> = 0</span>
+        </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════ --}}
+    {{-- TAHAP 5: KONTRIBUSI w × u TIAP KRITERIA                  --}}
+    {{-- ════════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">5</span>
+            <div>
+                <h2 class="font-bold text-gray-900">Kontribusi Tiap Kriteria (w × u)</h2>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    Hasil perkalian bobot × utility. Skor akhir = Σ(w × u) untuk semua kriteria
+                </p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                        @foreach($kriteria as $k)
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
+                            w×u({{ $k->kode }})<br>
+                            <span class="text-gray-400 normal-case font-normal text-xs">
+                                w={{ number_format($bobotMap[$k->kode] ?? 0, 4) }}
+                            </span>
+                        </th>
+                        @endforeach
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-[#002b6a] uppercase">
+                            Skor Akhir<br><span class="font-normal normal-case">Σ(w×u)</span>
+                        </th>
+                        <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Ranking</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @php $no = 1; @endphp
+                    @foreach($hasil as $idMitra => $h)
+                    @php
+                        $isTop = $h['ranking'] <= 5;
+                    @endphp
+                    <tr class="hover:bg-gray-50 transition {{ $h['ranking'] == 1 ? 'bg-yellow-50' : '' }}">
+                        <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-900">{{ $h['nama'] }}</td>
+                        @foreach($kriteria as $k)
+                        <td class="px-3 py-3 text-center font-mono text-gray-600 text-xs">
+                            {{ number_format($h['kontribusi'][$k->kode] ?? 0, 6) }}
+                        </td>
+                        @endforeach
+                        <td class="px-4 py-3 text-center">
+                            <span class="font-bold font-mono text-lg text-blue-700">
+                                {{ number_format($h['nilai_akhir'], 4) }}
+                            </span>
+                            {{-- tampilkan 6 desimal untuk transparansi --}}
+                            <br><span class="text-xs text-gray-400 font-mono">{{ number_format($h['nilai_akhir'], 6) }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="w-8 h-8 rounded-full mx-auto flex items-center justify-center font-bold text-sm
+                                {{ $h['ranking'] == 1 ? 'bg-yellow-400 text-yellow-900' :
+                                   ($h['ranking'] == 2 ? 'bg-gray-300 text-gray-700' :
+                                   ($h['ranking'] == 3 ? 'bg-orange-300 text-orange-800' :
+                                   ($h['ranking'] <= 5 ? 'bg-blue-100 text-blue-700' :
+                                   'bg-gray-100 text-gray-500'))) }}">
+                                {{ $h['ranking'] }}
+                            </div>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        {{-- Catatan presisi --}}
+        <div class="px-6 py-3 bg-blue-50 border-t border-blue-100 text-xs text-blue-700">
+            <strong>📌 Catatan Presisi:</strong>
+            Skor akhir dihitung dengan presisi floating-point penuh (tidak ada pembulatan di tengah proses).
+            Angka 4 desimal di atas adalah tampilan — angka 6 desimal di bawahnya adalah nilai sebenarnya yang tersimpan di database.
+            Perbedaan kecil antara hasil sistem dan Excel (contoh: 0.9386 vs 0.9387) bisa terjadi karena Excel
+            melakukan pembulatan bertahap pada setiap langkah, sedangkan sistem ini mengakumulasi tanpa pembulatan
+            hingga langkah terakhir sehingga lebih akurat.
+        </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════ --}}
+    {{-- RINGKASAN RANKING AKHIR                                  --}}
+    {{-- ════════════════════════════════════════════════════════ --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-green-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">✓</span>
+            <div>
+                <h2 class="font-bold text-gray-900">Hasil Akhir — Ranking SMART</h2>
+                <p class="text-xs text-gray-500 mt-0.5">{{ count($hasil) }} kandidat telah diranking berdasarkan skor akhir</p>
+            </div>
+        </div>
+
+        {{-- Top 5 cards --}}
+        <div class="p-6">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+                @foreach(array_slice($hasil, 0, 5, true) as $h)
+                <div class="rounded-xl border-2 p-4 text-center
+                    {{ $h['ranking'] == 1 ? 'border-yellow-400 bg-yellow-50' :
+                       ($h['ranking'] == 2 ? 'border-gray-300 bg-gray-50' :
+                       ($h['ranking'] == 3 ? 'border-orange-300 bg-orange-50' :
+                       'border-gray-200')) }}">
+                    <div class="text-2xl mb-1">
+                        {{ $h['ranking'] == 1 ? '🥇' : ($h['ranking'] == 2 ? '🥈' : ($h['ranking'] == 3 ? '🥉' : '#'.$h['ranking'])) }}
+                    </div>
+                    <p class="text-xs font-bold text-gray-900 leading-tight">{{ $h['nama'] }}</p>
+                    <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h['sobat_id'] ?? '' }}</p>
+                    <p class="text-base font-bold text-blue-700 mt-2">{{ number_format($h['nilai_akhir'], 4) }}</p>
+                </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="px-6 pb-6 flex gap-3 flex-wrap">
+            <a href="{{ route('admin.ranking.index') }}"
+               class="px-5 py-2.5 bg-[#002b6a] text-white rounded-lg text-sm font-semibold hover:bg-blue-800 transition">
+                Lihat Halaman Ranking Lengkap →
+            </a>
+        </div>
+    </div>
+
+</div>
+@endsection

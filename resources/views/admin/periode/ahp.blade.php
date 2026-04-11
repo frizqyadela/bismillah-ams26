@@ -62,10 +62,16 @@
         </div>
         <div class="mt-4 flex justify-between items-center">
             <p class="text-sm text-green-700">Ingin mengubah bobot? Isi ulang form di bawah.</p>
-            <a href="{{ route('admin.periode.jadwal', $periode->id) }}"
-               class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition">
-                Lanjut ke Jadwal →
-            </a>
+            <div class="flex gap-2">
+                <a href="{{ route('admin.periode.proses-ahp', $periode->id) }}"
+                   class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
+                    📋 Lihat Proses AHP
+                </a>
+                <a href="{{ route('admin.periode.jadwal', $periode->id) }}"
+                   class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition">
+                    Lanjut ke Jadwal →
+                </a>
+            </div>
         </div>
     </div>
     @endif

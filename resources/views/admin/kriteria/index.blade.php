@@ -47,6 +47,7 @@
             <p class="font-semibold {{ $hasilPeriode->status_valid ? 'text-green-800' : 'text-red-800' }}">
                 {{ $hasilPeriode->status_valid ? 'Bobot AHP Valid' : 'Bobot AHP Tidak Valid' }}
             </p>
+            
             <p class="text-sm {{ $hasilPeriode->status_valid ? 'text-green-700' : 'text-red-700' }}">
                 CR = {{ round($hasilPeriode->cr, 4) }}
                 {{ $hasilPeriode->status_valid ? '≤ 0.10 ✓' : '> 0.10 — perlu diisi ulang' }}
@@ -63,6 +64,7 @@
         </span>
     </div>
     @endif
+    
 
     {{-- Tabel Kriteria --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">

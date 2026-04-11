@@ -15,6 +15,10 @@
         </div>
         @if($hasil->count() > 0)
         <div class="flex gap-2">
+            <a href="{{ route('admin.smart.proses') }}"
+               class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
+                📋 Lihat Proses Perhitungan
+            </a>
             <form action="{{ route('admin.smart.hitung') }}" method="POST"
                   onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa dengan hasil perhitungan baru.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
                 @csrf
