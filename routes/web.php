@@ -17,6 +17,7 @@ use App\Http\Controllers\Supervisor\SupervisorController;
 use App\Http\Controllers\PublikController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Admin\SertifikatController;
 
 
 require __DIR__.'/auth.php';
@@ -69,6 +70,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/laporan/export-rekap-tim', [LaporanController::class, 'exportRekapTim'])->name('laporan.export-rekap-tim');
     Route::get('/laporan/export-kegiatan', [LaporanController::class, 'exportKegiatan'])->name('laporan.export-kegiatan');
     Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export-pdf');
+    Route::get('/sertifikat/{periode}/{idMitra}/cetak', [SertifikatController::class, 'cetak'])->name('sertifikat.cetak');
+    Route::get('/sertifikat/{periode}/cetak-semua', [SertifikatController::class, 'cetakSemua'])->name('sertifikat.cetak-semua');
 });
 
 // ── Ketua Tim ────────────────────────────────────────────────

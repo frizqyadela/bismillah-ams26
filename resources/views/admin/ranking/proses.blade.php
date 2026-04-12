@@ -18,16 +18,38 @@
                class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-semibold hover:bg-blue-800 transition">
                 Lihat Ranking Akhir →
             </a>
-            <form action="{{ route('admin.smart.hitung') }}" method="POST"
-                  onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
-                @csrf
-                <button type="submit"
-                    class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
-                    ↺ Hitung Ulang
+
+            @if($sudahKonfirmasi)
+                {{-- Sudah konfirmasi: tombol hitung ulang dinonaktifkan permanen --}}
+                <button disabled
+                    class="px-4 py-2 border border-gray-200 text-gray-400 rounded-lg text-sm cursor-not-allowed bg-gray-50"
+                    title="Tidak dapat menghitung ulang — supervisor telah mengkonfirmasi Top 5 (final)">
+                    🔒 Hitung Ulang (Final)
                 </button>
-            </form>
+            @else
+                {{-- Belum konfirmasi: hitung ulang diperbolehkan --}}
+                <form action="{{ route('admin.smart.hitung') }}" method="POST"
+                      onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa. Pastikan nilai C1–C5 sudah benar sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
+                    @csrf
+                    <button type="submit"
+                        class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
+                        ↺ Hitung Ulang
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
+
+    @if($sudahKonfirmasi)
+    {{-- Banner final --}}
+    <div class="flex items-center gap-3 p-4 bg-purple-50 border border-purple-300 rounded-xl">
+        <svg class="w-6 h-6 text-purple-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <p class="text-purple-800 font-medium text-sm">
+            <strong>Perhitungan bersifat final.</strong>
+            Supervisor telah mengkonfirmasi Top 5 Mitra Teladan. Halaman ini hanya dapat dilihat — hitung ulang tidak diperbolehkan.
+        </p>
+    </div>
+    @endif
 
     @if(session('success'))
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
@@ -261,7 +283,6 @@
                         @foreach($kriteria as $k)
                         @php $u = $h['utility'][$k->kode] ?? 0; @endphp
                         <td class="px-3 py-3 text-center font-mono">
-                            {{-- warna: hijau kalau mendekati 1, merah mendekati 0 --}}
                             @if($u >= 0.8)
                                 <span class="text-green-600 font-semibold">{{ number_format($u, 4) }}</span>
                             @elseif($u >= 0.5)
@@ -322,9 +343,6 @@
                 <tbody class="divide-y divide-gray-100">
                     @php $no = 1; @endphp
                     @foreach($hasil as $idMitra => $h)
-                    @php
-                        $isTop = $h['ranking'] <= 5;
-                    @endphp
                     <tr class="hover:bg-gray-50 transition {{ $h['ranking'] == 1 ? 'bg-yellow-50' : '' }}">
                         <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
                         <td class="px-4 py-3 font-medium text-gray-900">{{ $h['nama'] }}</td>
@@ -337,7 +355,6 @@
                             <span class="font-bold font-mono text-lg text-blue-700">
                                 {{ number_format($h['nilai_akhir'], 4) }}
                             </span>
-                            {{-- tampilkan 6 desimal untuk transparansi --}}
                             <br><span class="text-xs text-gray-400 font-mono">{{ number_format($h['nilai_akhir'], 6) }}</span>
                         </td>
                         <td class="px-4 py-3 text-center">
@@ -356,7 +373,6 @@
             </table>
         </div>
 
-        {{-- Catatan presisi --}}
         <div class="px-6 py-3 bg-blue-50 border-t border-blue-100 text-xs text-blue-700">
             <strong>📌 Catatan Presisi:</strong>
             Skor akhir dihitung dengan presisi floating-point penuh (tidak ada pembulatan di tengah proses).

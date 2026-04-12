@@ -17,22 +17,42 @@
                 @endif
             </p>
         </div>
-        @if($periode && $siapHitung)
-        <form action="{{ route('admin.smart.hitung') }}" method="POST"
-              onsubmit="event.preventDefault();amsConfirm({title:'Hitung SMART Sekarang?',message:'Pastikan semua nilai C1–C5 sudah terisi sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung SMART',onConfirm:()=>this.submit()})">
-            @csrf
-            <button type="submit"
-                class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition shadow">
-                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
-                Hitung SMART Sekarang
-            </button>
-        </form>
-        @elseif($periode)
-        <button disabled
-            class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
-            Nilai Belum Lengkap
-        </button>
+
+        @if($periode)
+            @if($sudahKonfirmasi)
+                {{-- FINAL: supervisor sudah konfirmasi, semua tombol hitung dinonaktifkan --}}
+                <button disabled
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed"
+                    title="Perhitungan sudah final karena supervisor telah mengkonfirmasi Top 5">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+                    Sudah Dikonfirmasi (Final)
+                </button>
+            @elseif($hasilSmart)
+                {{-- Sudah dihitung tapi belum konfirmasi: tombol hitung dinonaktifkan, arahkan ke proses --}}
+                <a href="{{ route('admin.smart.proses') }}"
+                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition shadow">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+                    Lihat Proses SMART →
+                </a>
+            @elseif($siapHitung)
+                {{-- Semua nilai lengkap dan belum dihitung: tombol hitung aktif --}}
+                <form action="{{ route('admin.smart.hitung') }}" method="POST"
+                      onsubmit="event.preventDefault();amsConfirm({title:'Hitung SMART Sekarang?',message:'Pastikan semua nilai C1–C5 sudah terisi sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung SMART',onConfirm:()=>this.submit()})">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition shadow">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+                        Hitung SMART Sekarang
+                    </button>
+                </form>
+            @else
+                {{-- Nilai belum lengkap --}}
+                <button disabled
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+                    Nilai Belum Lengkap
+                </button>
+            @endif
         @endif
     </div>
 
@@ -68,7 +88,9 @@
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
             <p class="text-xs text-gray-500 mb-1">Status SMART</p>
-            @if($hasilSmart)
+            @if($sudahKonfirmasi)
+            <span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full font-semibold">🔒 Final</span>
+            @elseif($hasilSmart)
             <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-semibold">✓ Sudah Dihitung</span>
             @else
             <span class="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full font-semibold">Belum</span>
@@ -76,8 +98,13 @@
         </div>
     </div>
 
-    {{-- Banner siap/belum hitung --}}
-    @if($siapHitung && !$hasilSmart)
+    {{-- Banner status --}}
+    @if($sudahKonfirmasi)
+    <div class="flex items-center gap-3 p-4 bg-purple-50 border border-purple-300 rounded-xl">
+        <svg class="w-6 h-6 text-purple-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <p class="text-purple-800 font-medium text-sm">Supervisor telah mengkonfirmasi Top 5 Mitra Teladan. Perhitungan SMART bersifat <strong>final</strong> dan tidak dapat diubah lagi. Lihat hasil di <a href="{{ route('admin.ranking.index') }}" class="underline font-bold">Ranking & Laporan</a>.</p>
+    </div>
+    @elseif($siapHitung && !$hasilSmart)
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-300 rounded-xl">
         <svg class="w-6 h-6 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         <p class="text-green-800 font-medium text-sm">Semua nilai sudah lengkap! Klik tombol <strong>"Hitung SMART Sekarang"</strong> untuk menghitung ranking.</p>
@@ -85,7 +112,7 @@
     @elseif($hasilSmart)
     <div class="flex items-center gap-3 p-4 bg-blue-50 border border-blue-300 rounded-xl">
         <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-        <p class="text-blue-800 font-medium text-sm">Perhitungan SMART sudah selesai. Lihat hasil di halaman <a href="{{ route('admin.ranking.index') }}" class="underline font-bold">Ranking & Laporan</a>.</p>
+        <p class="text-blue-800 font-medium text-sm">Perhitungan SMART sudah selesai. Untuk menghitung ulang, gunakan tombol <strong>"Hitung Ulang"</strong> di halaman <a href="{{ route('admin.smart.proses') }}" class="underline font-bold">Proses SMART</a>. Lihat juga <a href="{{ route('admin.ranking.index') }}" class="underline font-bold">Ranking & Laporan</a>.</p>
     </div>
     @else
     <div class="flex items-center gap-3 p-4 bg-orange-50 border border-orange-200 rounded-xl">

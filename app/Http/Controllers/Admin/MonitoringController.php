@@ -29,6 +29,7 @@ class MonitoringController extends Controller
                 'totalLengkap'     => 0,
                 'siapHitung'       => false,
                 'hasilSmart'       => false,
+                'sudahKonfirmasi'  => false,
             ]);
         }
 
@@ -44,7 +45,6 @@ class MonitoringController extends Controller
 
         // Build data rows
         $rows = $kandidat->map(function($u) use ($nilaiTeknis, $nilaiAdmin, $periode) {
-            // Ambil nilai teknis dari tim pengusul
             $nt = isset($nilaiTeknis[$u->id_mitra])
                 ? $nilaiTeknis[$u->id_mitra]->first()
                 : null;
@@ -57,17 +57,17 @@ class MonitoringController extends Controller
             $na = $nilaiAdmin[$u->id_mitra] ?? null;
 
             return [
-                'id_mitra' => $u->id_mitra,
-                'nama'     => $u->mitra->nama,
+                'id_mitra'      => $u->id_mitra,
+                'nama'          => $u->mitra->nama,
                 'kode_mitra'    => $u->mitra->kode_mitra,
                 'pernah_menang' => $u->mitra->pernahMenang(),
-                'tim'      => $u->tim->nama_tim,
-                'id_tim'   => $u->id_tim,
-                'c1'       => $nt?->c1,
-                'c2'       => $nt?->c2,
-                'c3'       => $nt?->c3,
-                'c4'       => $c4,
-                'c5'       => $na?->c5,
+                'tim'           => $u->tim->nama_tim,
+                'id_tim'        => $u->id_tim,
+                'c1'            => $nt?->c1,
+                'c2'            => $nt?->c2,
+                'c3'            => $nt?->c3,
+                'c4'            => $c4,
+                'c5'            => $na?->c5,
             ];
         });
 
@@ -86,10 +86,13 @@ class MonitoringController extends Controller
         $siapHitung       = $totalKandidat > 0 && $totalLengkap == $totalKandidat;
         $hasilSmart       = HasilSmart::where('id_periode', $periode->id)->exists();
 
+        // Cek apakah supervisor sudah konfirmasi top 5 — jika ya, perhitungan bersifat final
+        $sudahKonfirmasi  = KonfirmasiTeladan::where('id_periode', $periode->id)->exists();
+
         return view('admin.monitoring.nilai', compact(
             'periode', 'data', 'timList',
             'totalKandidat', 'totalLengkapC123', 'totalLengkapC5',
-            'totalLengkap', 'siapHitung', 'hasilSmart'
+            'totalLengkap', 'siapHitung', 'hasilSmart', 'sudahKonfirmasi'
         ));
     }
 }

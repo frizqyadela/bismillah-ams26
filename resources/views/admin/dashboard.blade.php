@@ -108,23 +108,41 @@
             @php
                 $faseLabels = ['Konfigurasi', 'Setup', 'Kegiatan', 'Pengusulan', 'Penilaian', 'Perhitungan', 'Konfirmasi'];
                 $faseAktif  = $faseAktif ?? 0;
+
+                // Fase Perhitungan (idx=5) dan Konfirmasi (idx=6) diceklis berdasarkan event DB,
+                // bukan hanya dari $faseAktif — supaya otomatis ceklis saat selesai.
+                $sudahHitung_tl     = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+                $sudahKonfirmasi_tl = $periode ? \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)->where('status_teladan', true)->exists() : false;
+
+                // Bangun array fase yang sudah selesai (ceklis hijau)
+                // Semua fase sebelum $faseAktif dianggap selesai seperti sebelumnya,
+                // ditambah fase 5 jika sudah hitung, dan fase 5+6 jika sudah konfirmasi.
+                $faseSelesai = [];
+                for ($fi = 0; $fi < $faseAktif; $fi++) { $faseSelesai[] = $fi; }
+                if ($sudahHitung_tl)     { $faseSelesai[] = 5; }
+                if ($sudahKonfirmasi_tl) { $faseSelesai[] = 5; $faseSelesai[] = 6; }
+                $faseSelesai = array_unique($faseSelesai);
             @endphp
             @foreach($faseLabels as $idx => $label)
+                @php
+                    $isSelesai = in_array($idx, $faseSelesai);
+                    $isAktif   = ($idx == $faseAktif) && !$isSelesai;
+                @endphp
                 <div class="flex items-center">
                     <div class="flex flex-col items-center">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold
-                            {{ $idx < $faseAktif ? 'bg-green-500 text-white' :
-                               ($idx == $faseAktif ? 'bg-[#002b6a] text-white ring-4 ring-blue-200' :
+                            {{ $isSelesai ? 'bg-green-500 text-white' :
+                               ($isAktif   ? 'bg-[#002b6a] text-white ring-4 ring-blue-200' :
                                'bg-gray-200 text-gray-500') }}">
-                            {{ $idx < $faseAktif ? '✓' : $idx }}
+                            {{ $isSelesai ? '✓' : $idx }}
                         </div>
                         <p class="text-xs mt-2 text-center w-16
-                            {{ $idx == $faseAktif ? 'text-[#002b6a] font-bold' : 'text-gray-500' }}">
+                            {{ $isAktif ? 'text-[#002b6a] font-bold' : 'text-gray-500' }}">
                             {{ $label }}
                         </p>
                     </div>
                     @if(!$loop->last)
-                        <div class="w-8 h-0.5 mx-1 mb-4 {{ $idx < $faseAktif ? 'bg-green-500' : 'bg-gray-200' }}"></div>
+                        <div class="w-8 h-0.5 mx-1 mb-4 {{ $isSelesai ? 'bg-green-500' : 'bg-gray-200' }}"></div>
                     @endif
                 </div>
             @endforeach
@@ -511,4 +529,3 @@ new Chart(document.getElementById('chartTren'), {
  
 </div>
 @endsection
-

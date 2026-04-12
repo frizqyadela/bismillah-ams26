@@ -91,14 +91,23 @@
         </div>
     </div>
 
-    {{-- Top 5 --}}
+    {{-- Top 5 Teladan + Tombol Cetak Sertifikat --}}
     @if($teladan->count() > 0)
     <div>
-        <h2 class="text-base font-bold text-gray-900 mb-3">🏆 Mitra Teladan Terpilih</h2>
+        <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <h2 class="text-base font-bold text-gray-900">🏆 Mitra Teladan Terpilih</h2>
+            {{-- Tombol cetak semua sertifikat --}}
+            <a href="{{ route('admin.sertifikat.cetak-semua', $periode->id) }}"
+               target="_blank"
+               class="inline-flex items-center gap-2 px-4 py-2 bg-[#002b6a] text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition shadow-sm">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                Cetak Semua Sertifikat (5)
+            </a>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
             @foreach($teladan as $t)
             @php $hs = \App\Models\HasilSmart::where('id_periode',$periode->id)->where('id_mitra',$t->id_mitra)->first(); @endphp
-            <div class="bg-white rounded-xl border-2 p-4 text-center
+            <div class="bg-white rounded-xl border-2 p-4 text-center group relative
                 {{ $t->ranking_final == 1 ? 'border-yellow-400 bg-yellow-50' :
                    ($t->ranking_final == 2 ? 'border-gray-300' :
                    ($t->ranking_final == 3 ? 'border-orange-300 bg-orange-50' : 'border-gray-200')) }}">
@@ -110,6 +119,13 @@
                 @if($hs)
                 <p class="text-base font-bold text-blue-700 mt-2">{{ round($hs->nilai_akhir, 4) }}</p>
                 @endif
+                {{-- Tombol cetak sertifikat per mitra --}}
+                <a href="{{ route('admin.sertifikat.cetak', [$periode->id, $t->id_mitra]) }}"
+                   target="_blank"
+                   class="mt-3 flex items-center justify-center gap-1.5 w-full px-2 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-[#002b6a] hover:text-white hover:border-[#002b6a] transition group-hover:shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                    Cetak Sertifikat
+                </a>
             </div>
             @endforeach
         </div>

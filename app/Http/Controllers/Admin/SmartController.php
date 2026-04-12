@@ -10,6 +10,7 @@ use App\Models\PenilaianTeknis;
 use App\Models\PenilaianAdministrasi;
 use App\Models\KegiatanMitra;
 use App\Models\HasilSmart;
+use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
 
 class SmartController extends Controller
@@ -23,6 +24,12 @@ class SmartController extends Controller
 
         if (!$periode) {
             return back()->with('error', 'Tidak ada periode aktif.');
+        }
+
+        // ── GUARD: Blok jika supervisor sudah konfirmasi top 5 (bersifat final) ──
+        $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)->exists();
+        if ($sudahKonfirmasi) {
+            return back()->with('error', 'Perhitungan SMART tidak dapat dilakukan lagi. Supervisor telah mengkonfirmasi Top 5 Mitra Teladan dan hasilnya bersifat final.');
         }
 
         // ── 1. Ambil semua kandidat unik ─────────────────────────
@@ -42,8 +49,8 @@ class SmartController extends Controller
                             ->orderBy('urutan')
                             ->get();
 
-        $bobotMap   = [];
-        $sumberBobot = []; // untuk ditampilkan di halaman proses
+        $bobotMap    = [];
+        $sumberBobot = [];
         foreach ($kriteria as $k) {
             if ($k->masuk_ahp) {
                 $ahp = AhpHasilKriteria::where('id_periode', $periode->id)
@@ -58,13 +65,17 @@ class SmartController extends Controller
         }
 
         // ── 3. Kumpulkan nilai mentah tiap kandidat ──────────────
+        //
+        // PENTING: Nilai selalu diambil langsung dari sumber data (DB / query live),
+        // BUKAN dari session atau hasil SMART sebelumnya. Ini menjamin konsistensi
+        // antara hitung pertama dan hitung ulang — tidak ada nilai yang "tiba-tiba" berubah.
+        //
         $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)
                                       ->get()->groupBy('id_mitra');
 
         $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $periode->id)
                                              ->get()->keyBy('id_mitra');
 
-        // Map usulan: id_mitra → nama_tim (untuk ditampilkan)
         $timMap = [];
         foreach ($usulan as $u) {
             $timMap[$u->id_mitra] = $u->tim->nama_tim ?? '-';
@@ -87,6 +98,7 @@ class SmartController extends Controller
             foreach ($kriteria as $k) {
                 switch ($k->tipe_input) {
                     case 'otomatis':
+                        // C4: hitung jumlah kegiatan dari DB, selalu fresh
                         $row[$k->kode] = KegiatanMitra::where('id_mitra', $u->id_mitra)
                             ->where('id_tim', $u->id_tim)
                             ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
@@ -94,12 +106,17 @@ class SmartController extends Controller
                         break;
 
                     case 'semi_otomatis':
+                        // C1: rata-rata hitungC1() dari semua kegiatan mitra di periode ini.
+                        // Hanya ambil record yang hitungC1()-nya tidak null (kedua tanggal terisi).
+                        // Tidak ada round() di sini — pembulatan hanya terjadi satu kali di bawah
+                        // saat nilai disimpan ke $row, sehingga konsisten antara hitung & hitung ulang.
                         $kms = KegiatanMitra::where('id_mitra', $u->id_mitra)
                             ->where('id_tim', $u->id_tim)
                             ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                             ->get();
                         $c1vals = $kms->map(fn($km) => $km->hitungC1())
                                       ->filter(fn($v) => $v !== null);
+                        // round ke 2 desimal hanya sekali, hasilnya disimpan ke raw
                         $row[$k->kode] = $c1vals->isNotEmpty()
                             ? round($c1vals->avg(), 2)
                             : 0;
@@ -111,6 +128,7 @@ class SmartController extends Controller
                         break;
 
                     default:
+                        // C2, C3: ambil dari penilaian_teknis
                         $col = strtolower($k->kode);
                         $row[$k->kode] = (float) ($nt?->$col ?? 0);
                         break;
@@ -131,13 +149,13 @@ class SmartController extends Controller
         }
 
         // ── 5. Normalisasi utility & hitung nilai akhir ──────────
-        // Akumulasi dilakukan dalam float penuh — TIDAK ada round() di tengah
+        // Akumulasi dalam float penuh — TIDAK ada round() di tengah
         // agar hasil konsisten dengan perhitungan manual.
         $hasil = [];
         foreach ($rawNilai as $idMitra => $row) {
-            $nilaiAkhir  = 0.0;
-            $utilityMap  = [];
-            $kontribusi  = []; // w × u tiap kriteria, untuk detail proses
+            $nilaiAkhir = 0.0;
+            $utilityMap = [];
+            $kontribusi = [];
 
             foreach ($kriteria as $k) {
                 $xi   = (float) ($row[$k->kode] ?? 0);
@@ -154,19 +172,19 @@ class SmartController extends Controller
                     $u = ($xi - $xmin) / ($xmax - $xmin);
                 }
 
-                $utilityMap[$k->kode]  = $u;
-                $kontribusi[$k->kode]  = $w * $u;
-                $nilaiAkhir           += $w * $u;
+                $utilityMap[$k->kode] = $u;
+                $kontribusi[$k->kode] = $w * $u;
+                $nilaiAkhir          += $w * $u;
             }
 
             $hasil[$idMitra] = [
-                'id_mitra'   => $idMitra,
-                'nama'       => $row['nama'],
-                'sobat_id'   => $row['sobat_id'],
-                'nilai_akhir'=> $nilaiAkhir,
-                'utility'    => $utilityMap,
-                'kontribusi' => $kontribusi,
-                'raw'        => $row,
+                'id_mitra'    => $idMitra,
+                'nama'        => $row['nama'],
+                'sobat_id'    => $row['sobat_id'],
+                'nilai_akhir' => $nilaiAkhir,
+                'utility'     => $utilityMap,
+                'kontribusi'  => $kontribusi,
+                'raw'         => $row,
             ];
         }
 
@@ -194,17 +212,17 @@ class SmartController extends Controller
 
         // ── 8. Kemas data proses untuk ditampilkan ───────────────
         $prosesData = [
-            'periode'     => $periode,
-            'kriteria'    => $kriteria,
-            'bobotMap'    => $bobotMap,
-            'sumberBobot' => $sumberBobot,
-            'rawNilai'    => $rawNilai,
-            'minMax'      => $minMax,
-            'hasil'       => $hasil,
-            'timMap'      => $timMap,
+            'periode'        => $periode,
+            'kriteria'       => $kriteria,
+            'bobotMap'       => $bobotMap,
+            'sumberBobot'    => $sumberBobot,
+            'rawNilai'       => $rawNilai,
+            'minMax'         => $minMax,
+            'hasil'          => $hasil,
+            'timMap'         => $timMap,
+            'sudahKonfirmasi'=> false, // baru saja dihitung, belum bisa dikonfirmasi ulang
         ];
 
-        // Simpan ke session agar bisa diakses oleh halaman GET
         session(['smart_proses' => $prosesData]);
 
         return redirect()->route('admin.smart.proses')
@@ -218,9 +236,15 @@ class SmartController extends Controller
     {
         $proses = session('smart_proses');
 
+        $periode = Periode::where('status', 'aktif')->first();
+
+        // Cek status konfirmasi — selalu fresh dari DB
+        $sudahKonfirmasi = $periode
+            ? KonfirmasiTeladan::where('id_periode', $periode->id)->exists()
+            : false;
+
         // Jika tidak ada data proses di session, coba ambil dari DB
         if (!$proses) {
-            $periode = Periode::where('status', 'aktif')->first();
             if (!$periode) {
                 return redirect()->route('admin.ranking.index')
                                  ->with('error', 'Tidak ada data proses. Silakan jalankan perhitungan SMART terlebih dahulu.');
@@ -235,13 +259,12 @@ class SmartController extends Controller
             }
 
             // Rekonstruksi dari DB
-            $rawNilai   = [];
-            $utilityAll = [];
-            $bobotMap   = [];
+            $rawNilai    = [];
+            $bobotMap    = [];
             $sumberBobot = [];
-            $timMap     = [];
-            $hasilArr   = [];
-            $minMax     = [];
+            $timMap      = [];
+            $hasilArr    = [];
+            $minMax      = [];
 
             foreach ($kriteria as $k) {
                 if ($k->masuk_ahp) {
@@ -255,10 +278,15 @@ class SmartController extends Controller
             }
 
             foreach ($hasil as $h) {
+                // Ambil raw dari detail_raw yang sudah tersimpan — ini adalah nilai yang
+                // benar-benar dipakai saat perhitungan, sehingga tampilan konsisten.
                 $raw     = json_decode($h->detail_raw, true) ?? [];
                 $utility = json_decode($h->detail_utility, true) ?? [];
 
-                $rawNilai[$h->id_mitra] = array_merge(['id_mitra' => $h->id_mitra, 'nama' => $h->mitra->nama, 'sobat_id' => $h->mitra->sobat_id], $raw);
+                $rawNilai[$h->id_mitra] = array_merge(
+                    ['id_mitra' => $h->id_mitra, 'nama' => $h->mitra->nama, 'sobat_id' => $h->mitra->sobat_id],
+                    $raw
+                );
 
                 $kontribusi = [];
                 foreach ($kriteria as $k) {
@@ -284,7 +312,7 @@ class SmartController extends Controller
                 $timMap[$h->id_mitra] = $usulanRow?->tim->nama_tim ?? '-';
             }
 
-            // Rekonstruksi minMax dari rawNilai
+            // Rekonstruksi minMax dari rawNilai yang tersimpan di DB
             foreach ($kriteria as $k) {
                 $values = array_column($rawNilai, $k->kode);
                 $minMax[$k->kode] = ['min' => min($values), 'max' => max($values)];
@@ -293,6 +321,9 @@ class SmartController extends Controller
             $proses = compact('periode', 'kriteria', 'bobotMap', 'sumberBobot', 'rawNilai', 'minMax', 'timMap');
             $proses['hasil'] = $hasilArr;
         }
+
+        // Selalu inject status konfirmasi terbaru ke data proses
+        $proses['sudahKonfirmasi'] = $sudahKonfirmasi;
 
         return view('admin.ranking.proses', $proses);
     }

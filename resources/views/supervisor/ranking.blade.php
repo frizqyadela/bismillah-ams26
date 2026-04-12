@@ -11,7 +11,7 @@
         </div>
         @if($hasil->count() > 0 && !$sudahKonfirmasi)
         <form action="{{ route('supervisor.konfirmasi') }}" method="POST"
-              onsubmit="return confirm('Konfirmasi Top 5 ini sebagai mitra teladan?\n\nAksi tidak bisa dibatalkan.')">
+              onsubmit="event.preventDefault();amsConfirm({title:'Konfirmasi Top 5 Mitra Teladan?',message:'Anda akan menetapkan <strong>Top 5</strong> kandidat ini sebagai Mitra Teladan AMS {{ $periode?->tahun }}.<br><br><strong style=\'color:#dc2626\'>Aksi ini tidak dapat dibatalkan.</strong>',type:'success',confirmText:'Ya, Konfirmasi Sekarang',cancelText:'Batal',onConfirm:()=>this.submit()})">
             @csrf
             <button type="submit"
                 class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition shadow">
