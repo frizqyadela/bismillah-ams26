@@ -92,6 +92,40 @@ class LaporanController extends Controller
         return Excel::download(new KegiatanMitraExport($periode->id), 'laporan_kegiatan_mitra_'.$periode->tahun.'.xlsx');
     }
 
+    // ── Cetak laporan resmi dari halaman riwayat ─────────────────
+    public function cetakRiwayat(Periode $periode)
+    {
+        $teladan  = KonfirmasiTeladan::with('mitra')
+                                      ->where('id_periode', $periode->id)
+                                      ->where('status_teladan', true)
+                                      ->orderBy('ranking_final')->get();
+
+        $hasil    = HasilSmart::with('mitra')
+                               ->where('id_periode', $periode->id)
+                               ->orderBy('ranking')->get()->keyBy('id_mitra');
+
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')->get();
+
+        $hasilAhp = AhpHasilPeriode::where('id_periode', $periode->id)->first();
+
+        $bobotMap = [];
+        foreach ($kriteria as $k) {
+            if ($k->masuk_ahp) {
+                $ahk = AhpHasilKriteria::where('id_periode', $periode->id)
+                                        ->where('id_kriteria', $k->id)->first();
+                $bobotMap[$k->kode] = $ahk ? round($ahk->bobot * 100, 2) : 0;
+            } else {
+                $bobotMap[$k->kode] = round(($k->bobot_tetap ?? 0) * 100, 2);
+            }
+        }
+
+        return view('admin.laporan.pdf', compact(
+            'periode', 'teladan', 'hasil', 'kriteria', 'hasilAhp', 'bobotMap'
+        ));
+    }
+
     // ── Export 5: PDF laporan resmi ──────────────────────────────
     public function exportPdf()
     {

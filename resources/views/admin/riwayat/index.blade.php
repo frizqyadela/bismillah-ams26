@@ -51,9 +51,16 @@
                 </div>
             </div>
             @if($teladan->first()?->confirmed_at)
-            <p class="text-blue-200 text-xs">
-                Dikonfirmasi: {{ \Carbon\Carbon::parse($teladan->first()->confirmed_at)->format('d M Y') }}
-            </p>
+            <div class="flex items-center gap-3">
+                <p class="text-blue-200 text-xs hidden sm:block">
+                    Dikonfirmasi: {{ \Carbon\Carbon::parse($teladan->first()->confirmed_at)->format('d M Y') }}
+                </p>
+                <a href="{{ route('admin.riwayat.cetak', $periode->id) }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-semibold rounded-lg transition border border-white/30">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                    Cetak Laporan
+                </a>
+            </div>
             @endif
         </div>
 

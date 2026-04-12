@@ -76,6 +76,7 @@ class SupervisorController extends Controller
                 'kriteria'        => collect(),
                 'konfirmasi'      => collect(),
                 'sudahKonfirmasi' => false,
+                'pernahMenang'    => collect(),
             ]);
         }
  
@@ -107,9 +108,17 @@ class SupervisorController extends Controller
         // Top 5 sistem (ranking SMART 1–5) — untuk pilihan posisi yang bisa diganti
         $top5Sistem = $hasil->take(5);
 
+        // Tandai mitra yang pernah menang di periode sebelumnya
+        $idMitraKandidat = $hasil->pluck('id_mitra');
+        $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
+                            ->where('status_teladan', true)
+                            ->where('id_periode', '!=', $periode->id)
+                            ->pluck('id_mitra')
+                            ->unique();
+
         return view('supervisor.ranking', compact(
             'periode', 'hasil', 'kriteria', 'konfirmasi', 'sudahKonfirmasi',
-            'semuaUsulan', 'top5Sistem'
+            'semuaUsulan', 'top5Sistem', 'pernahMenang'
         ));
     }
  
@@ -118,6 +127,14 @@ class SupervisorController extends Controller
     {
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
+
+        // Blok jika sudah pernah dikonfirmasi
+        $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)
+                                             ->where('status_teladan', true)
+                                             ->exists();
+        if ($sudahKonfirmasi) {
+            return back()->with('error', 'Konfirmasi sudah dilakukan dan tidak dapat diulang.');
+        }
  
         $hasil = HasilSmart::with('mitra')
                            ->where('id_periode', $periode->id)
@@ -148,63 +165,26 @@ class SupervisorController extends Controller
                          ->with('success', 'Top 5 mitra teladan berhasil dikonfirmasi!');
     }
  
-    // ── Override ranking (ganti salah satu dari Top 5) ───────────
+    // ── Override ranking — dinonaktifkan setelah konfirmasi ──────
     public function override(Request $request)
     {
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
 
-        $request->validate([
-            'posisi'        => 'required|integer|min:1|max:5',
-            'id_mitra_baru' => 'required|exists:mitra,id',
-            'catatan'       => 'required|string|min:10|max:500',
-        ], [
-            'catatan.required' => 'Alasan override wajib diisi.',
-            'catatan.min'      => 'Alasan override minimal 10 karakter.',
-        ]);
-
-        // Cek mitra baru memang diusulkan pada periode ini
-        $diusulkan = Usulan::where('id_periode', $periode->id)
-                            ->where('id_mitra', $request->id_mitra_baru)
-                            ->exists();
-        if (!$diusulkan) {
-            return back()->with('error', 'Mitra pengganti harus berasal dari daftar usulan periode ini.');
+        // Blok override jika periode sudah ditutup
+        if ($periode->status === 'selesai') {
+            return back()->with('error', 'Periode sudah ditutup. Override tidak dapat dilakukan.');
         }
 
-        // Ambil siapa yang saat ini menduduki posisi tersebut (dari konfirmasi aktif)
-        $posisiLama = KonfirmasiTeladan::where('id_periode', $periode->id)
-                                         ->where('ranking_final', $request->posisi)
-                                         ->first();
-
-        if (!$posisiLama) {
-            return back()->with('error', 'Posisi ranking yang dipilih tidak ditemukan.');
+        // Blok override setelah konfirmasi — proses sudah final
+        $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)
+                                             ->where('status_teladan', true)
+                                             ->exists();
+        if ($sudahKonfirmasi) {
+            return back()->with('error', 'Konfirmasi sudah dilakukan dan bersifat final. Override tidak diizinkan.');
         }
 
-        // Jangan override dengan mitra yang sama
-        if ($posisiLama->id_mitra == $request->id_mitra_baru) {
-            return back()->with('error', 'Mitra pengganti sama dengan yang sudah ada di posisi ini.');
-        }
-
-        // Hapus posisi lama
-        $posisiLama->delete();
-
-        // Jika mitra baru sudah ada di posisi lain dalam Top 5, hapus dulu
-        KonfirmasiTeladan::where('id_periode', $periode->id)
-                          ->where('id_mitra', $request->id_mitra_baru)
-                          ->delete();
-
-        // Simpan override
-        KonfirmasiTeladan::create([
-            'id_periode'    => $periode->id,
-            'id_mitra'      => $request->id_mitra_baru,
-            'ranking_final' => $request->posisi,
-            'status_teladan'=> true,
-            'id_konfirmator'=> Auth::id(),
-            'confirmed_at'  => now(),
-            'catatan'       => '[Override] ' . $request->catatan,
-        ]);
-
-        return back()->with('success', 'Posisi ' . $request->posisi . ' berhasil di-override.');
+        return back()->with('error', 'Aksi override tidak tersedia.');
     }
 
     public function riwayat()
@@ -230,5 +210,39 @@ class SupervisorController extends Controller
         }
 
         return view('supervisor.riwayat', compact('periodeList', 'riwayat', 'tahunDipilih'));
+    }
+
+    // ── Cetak laporan resmi dari halaman riwayat ─────────────────
+    public function cetakRiwayat(Periode $periode)
+    {
+        $teladan  = KonfirmasiTeladan::with('mitra')
+                                      ->where('id_periode', $periode->id)
+                                      ->where('status_teladan', true)
+                                      ->orderBy('ranking_final')->get();
+
+        $hasil    = HasilSmart::with('mitra')
+                               ->where('id_periode', $periode->id)
+                               ->orderBy('ranking')->get()->keyBy('id_mitra');
+
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')->get();
+
+        $hasilAhp = AhpHasilPeriode::where('id_periode', $periode->id)->first();
+
+        $bobotMap = [];
+        foreach ($kriteria as $k) {
+            if ($k->masuk_ahp) {
+                $ahk = AhpHasilKriteria::where('id_periode', $periode->id)
+                                        ->where('id_kriteria', $k->id)->first();
+                $bobotMap[$k->kode] = $ahk ? round($ahk->bobot * 100, 2) : 0;
+            } else {
+                $bobotMap[$k->kode] = round(($k->bobot_tetap ?? 0) * 100, 2);
+            }
+        }
+
+        return view('admin.laporan.pdf', compact(
+            'periode', 'teladan', 'hasil', 'kriteria', 'hasilAhp', 'bobotMap'
+        ));
     }
 }

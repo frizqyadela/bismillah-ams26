@@ -56,6 +56,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/periode/{periode}', [PeriodeController::class, 'destroy'])->name('periode.destroy');
     Route::get('/kriteria', [KriteriaController::class, 'index'])->name('kriteria.index');
     Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+    Route::get('/riwayat/{periode}/cetak', [LaporanController::class, 'cetakRiwayat'])->name('riwayat.cetak');
     Route::post('/periode/{periode}/reset-data', [PeriodeController::class, 'resetData'])->name('periode.reset-data');
     Route::get('/monitoring/nilai', [MonitoringController::class, 'nilai'])->name('monitoring.nilai');
     Route::post('/smart/hitung', [SmartController::class, 'hitung'])->name('smart.hitung');
@@ -103,6 +104,7 @@ Route::middleware(['auth', 'role:supervisor'])->prefix('supervisor')->name('supe
     Route::post('/konfirmasi', [SupervisorController::class, 'konfirmasi'])->name('konfirmasi');
     Route::post('/override', [SupervisorController::class, 'override'])->name('override');
     Route::get('/riwayat', [SupervisorController::class, 'riwayat'])->name('riwayat');
+    Route::get('/riwayat/{periode}/cetak', [SupervisorController::class, 'cetakRiwayat'])->name('riwayat.cetak');
 });
 
 Route::middleware(['auth'])->group(function () {

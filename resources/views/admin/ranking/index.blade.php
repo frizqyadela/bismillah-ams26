@@ -78,6 +78,11 @@
                 </div>
                 <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama }}</p>
                 <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->sobat_id }}</p>
+                @if($pernahMenang->contains($h->id_mitra))
+                <span class="inline-block mt-1 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
+                    ⭐ Pernah Menang
+                </span>
+                @endif
                 <p class="text-lg font-bold text-blue-700 mt-2">{{ round($h->nilai_akhir, 4) }}</p>
             </div>
             @endforeach
@@ -128,6 +133,11 @@
                         <td class="px-4 py-3">
                             <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama }}</p>
                             <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->sobat_id }}</p>
+                            @if($pernahMenang->contains($h->id_mitra))
+                            <span class="inline-block mt-0.5 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
+                                ⭐ Pernah Menang
+                            </span>
+                            @endif
                         </td>
                         <td class="px-4 py-3">
                             <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
