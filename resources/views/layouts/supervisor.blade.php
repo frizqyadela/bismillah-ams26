@@ -13,6 +13,7 @@
         .menu-item svg { width:18px; height:18px; flex-shrink:0; }
         .menu-section { font-size:10px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.08em; padding:0 12px; margin:16px 0 6px; }
     </style>
+@stack('styles')
 </head>
 <body class="bg-gray-100 font-sans">
 <div class="flex h-screen overflow-hidden">

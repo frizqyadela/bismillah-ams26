@@ -33,6 +33,8 @@
                 </div>
                 <p class="text-xs text-gray-400 mt-1">Dibuat otomatis oleh sistem, tidak dapat diubah</p>
             </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
                     <input type="text" name="nama" value="{{ old('nama') }}"
@@ -58,11 +60,21 @@
                     <input type="text" name="tempat_lahir" value="{{ old('tempat_lahir') }}"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
+                
+                {{-- Tanggal Lahir (Sudah di-update dengan icon kalender) --}}
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir</label>
-                    <input type="date" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <div class="relative">
+                        <input type="date" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}"
+                            class="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
                 </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Pendidikan Terakhir</label>
                     <select name="pendidikan"
@@ -134,3 +146,30 @@
     </form>
 </div>
 @endsection
+ 
+@push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .flatpickr-input { background: white !important; cursor: pointer; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #002b6a; border-color: #002b6a; }
+    .flatpickr-day:hover { background: #e8f0fe; }
+</style>
+@endpush
+ 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+<script>
+document.querySelectorAll('input[type="date"]').forEach(function(el) {
+    var savedVal = el.value;
+    flatpickr(el, {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd/m/Y',
+        defaultDate: savedVal || null,
+        locale: 'id',
+        allowInput: true,
+    });
+});
+</script>
+@endpush

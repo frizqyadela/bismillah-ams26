@@ -170,14 +170,21 @@
                     class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
 
-            {{-- Deadline --}}
+            {{-- Deadline (Dilengkapi dengan Ikon Kalender) --}}
             <div class="mt-3 flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                 <label for="modal-deadline" class="text-sm font-semibold text-amber-800 flex-shrink-0">
                     📅 Deadline Pengumpulan:
                 </label>
-                <input type="date" id="modal-deadline"
-                    class="flex-1 min-w-[140px] px-2 py-1 border border-amber-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white text-gray-800">
-                <span class="text-xs text-amber-700 flex-shrink-0">Berlaku untuk semua mitra di kegiatan ini</span>
+                <div class="relative flex-1 min-w-[140px]">
+                    <input type="date" id="modal-deadline"
+                        class="w-full pl-3 pr-8 py-1.5 border border-amber-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white text-gray-800">
+                    <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none text-gray-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <span class="text-xs text-amber-700 flex-shrink-0 w-full">Berlaku untuk semua mitra di kegiatan ini</span>
             </div>
 
             {{-- Counter --}}
@@ -228,7 +235,20 @@
     <div id="form-inputs"></div>
 </form>
 
+@endsection
+
+@push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .flatpickr-input { background: white !important; cursor: pointer; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #002b6a; border-color: #002b6a; }
+    .flatpickr-day:hover { background: #e8f0fe; }
+</style>
+@endpush
+
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
 <script>
 // Data mitra yang sudah ditandai per kegiatan
 const mitraTertandai = {
@@ -242,7 +262,7 @@ const mitraTertandai = {
 };
 
 let currentKegiatanId = null;
-let currentUrl = null;  // ← tambah ini
+let currentUrl = null; 
 let selectedMitra = new Set();
 
 function openModal(kegiatanId, namaKegiatan, bulanTahun, url, deadline) {
@@ -252,8 +272,10 @@ function openModal(kegiatanId, namaKegiatan, bulanTahun, url, deadline) {
 
     document.getElementById('modal-subtitle').textContent = namaKegiatan + ' — ' + bulanTahun;
     document.getElementById('modal-search').value = '';
+    
     // Pre-fill deadline jika sudah pernah di-set
-    document.getElementById('modal-deadline').value = deadline || '';
+    const deadlineInput = document.getElementById('modal-deadline');
+    deadlineInput._flatpickr.setDate(deadline || null); // Update flatpickr instance
 
     // Reset semua item dulu
     document.querySelectorAll('#modal-list label').forEach(function(label) {
@@ -262,7 +284,7 @@ function openModal(kegiatanId, namaKegiatan, bulanTahun, url, deadline) {
         updateItemStyle(mitraId, selectedMitra.has(mitraId));
     });
 
-    // ← TAMBAHAN: pindahkan yang tercentang ke atas
+    // Pindahkan yang tercentang ke atas
     const list = document.getElementById('modal-list');
     const allItems = Array.from(list.querySelectorAll('label'));
 
@@ -379,7 +401,19 @@ function simpanAssign() {
 
     form.submit();
 }
+
+// Flatpickr untuk input deadline di modal
+document.addEventListener('DOMContentLoaded', function() {
+    var deadlineInput = document.getElementById('modal-deadline');
+    if (deadlineInput) {
+        flatpickr(deadlineInput, {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd/m/Y',
+            locale: 'id',
+            allowInput: true,
+        });
+    }
+});
 </script>
 @endpush
-
-@endsection

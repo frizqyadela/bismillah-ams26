@@ -49,9 +49,14 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Dibuka <span class="text-red-500">*</span></label>
-                        <input type="date" name="fase2_buka"
-                            value="{{ old('fase2_buka', isset($fase['2']) ? \Carbon\Carbon::parse($fase['2']->tanggal_buka)->format('Y-m-d') : date('Y-01-01')) }}"
-                            class="w-full px-3 py-2 border border-blue-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="relative">
+                            <input type="date" name="fase2_buka"
+                                value="{{ old('fase2_buka', isset($fase['2']) ? \Carbon\Carbon::parse($fase['2']->tanggal_buka)->format('Y-m-d') : date('Y-01-01')) }}"
+                                class="w-full pl-3 pr-10 py-2 border border-blue-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                        </div>
                         @error('fase2_buka') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
@@ -73,16 +78,26 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Dibuka <span class="text-red-500">*</span></label>
-                        <input type="date" name="fase3_buka"
-                            value="{{ old('fase3_buka', isset($fase['3']) ? \Carbon\Carbon::parse($fase['3']->tanggal_buka)->format('Y-m-d') : date('Y-09-01')) }}"
-                            class="w-full px-3 py-2 border border-orange-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">
+                        <div class="relative">
+                            <input type="date" name="fase3_buka"
+                                value="{{ old('fase3_buka', isset($fase['3']) ? \Carbon\Carbon::parse($fase['3']->tanggal_buka)->format('Y-m-d') : date('Y-09-01')) }}"
+                                class="w-full pl-3 pr-10 py-2 border border-orange-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white">
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                        </div>
                         @error('fase3_buka') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Ditutup <span class="text-red-500">*</span></label>
-                        <input type="date" name="fase3_tutup"
-                            value="{{ old('fase3_tutup', isset($fase['3']) ? \Carbon\Carbon::parse($fase['3']->tanggal_tutup)->format('Y-m-d') : date('Y-09-07')) }}"
-                            class="w-full px-3 py-2 border border-orange-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">
+                        <div class="relative">
+                            <input type="date" name="fase3_tutup"
+                                value="{{ old('fase3_tutup', isset($fase['3']) ? \Carbon\Carbon::parse($fase['3']->tanggal_tutup)->format('Y-m-d') : date('Y-09-07')) }}"
+                                class="w-full pl-3 pr-10 py-2 border border-orange-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white">
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                        </div>
                         @error('fase3_tutup') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -104,9 +119,14 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Ditutup <span class="text-red-500">*</span></label>
-                        <input type="date" name="fase4_tutup"
-                            value="{{ old('fase4_tutup', isset($fase['4']) ? \Carbon\Carbon::parse($fase['4']->tanggal_tutup)->format('Y-m-d') : date('Y-09-12')) }}"
-                            class="w-full px-3 py-2 border border-green-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <div class="relative">
+                            <input type="date" name="fase4_tutup"
+                                value="{{ old('fase4_tutup', isset($fase['4']) ? \Carbon\Carbon::parse($fase['4']->tanggal_tutup)->format('Y-m-d') : date('Y-09-12')) }}"
+                                class="w-full pl-3 pr-10 py-2 border border-green-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white">
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                        </div>
                         @error('fase4_tutup') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -127,3 +147,30 @@
  
 </div>
 @endsection
+ 
+@push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .flatpickr-input { background: white !important; cursor: pointer; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #002b6a; border-color: #002b6a; }
+    .flatpickr-day:hover { background: #e8f0fe; }
+</style>
+@endpush
+ 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+<script>
+document.querySelectorAll('input[type="date"]').forEach(function(el) {
+    var savedVal = el.value;
+    flatpickr(el, {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd/m/Y',
+        defaultDate: savedVal || null,
+        locale: 'id',
+        allowInput: true,
+    });
+});
+</script>
+@endpush

@@ -1,6 +1,15 @@
 @extends('layouts.ketua')
 @section('title', 'Input Ketepatan Waktu (C1)')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .flatpickr-input { background: white !important; cursor: pointer; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #002b6a; border-color: #002b6a; }
+    .flatpickr-day:hover { background: #e8f0fe; }
+</style>
+@endpush
+
 @section('content')
 <div class="space-y-6">
 
@@ -158,14 +167,22 @@
                                     <p class="text-xs text-amber-500 mt-0.5">⚠️ Set di halaman kegiatan</p>
                                     @endif
                                 </td>
-                                {{-- Tanggal pengumpulan: bisa diisi --}}
+                                {{-- Tanggal pengumpulan: bisa diisi (DENGAN IKON KALENDER) --}}
                                 <td class="py-3 px-4 text-center">
-                                    <input type="date"
-                                        name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
-                                        value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
-                                        class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-center {{ $smartDihitung ? 'bg-gray-100 cursor-not-allowed' : '' }}"
-                                        {{ $smartDihitung ? 'disabled' : '' }}
-                                        onchange="updateC1Preview({{ $km->id }}, this)">
+                                    <div class="relative text-left">
+                                        <input type="date"
+                                            name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
+                                            value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
+                                            class="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $smartDihitung ? 'bg-gray-100 cursor-not-allowed text-center' : 'bg-white text-left' }}"
+                                            {{ $smartDihitung ? 'disabled' : '' }}
+                                            onchange="updateC1Preview({{ $km->id }}, this)">
+                                        
+                                        <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none text-gray-400">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                            </svg>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <span id="c1-preview-{{ $km->id }}"
@@ -229,6 +246,8 @@
 </div>
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
 <script>
 // Data deadline per kegiatan_mitra (dari server, tidak bisa diubah user)
 const deadlineMap = {
@@ -283,7 +302,7 @@ function updateC1Preview(kmId, inputEl) {
         } else {
             const hariTelat = Math.abs(diffDays);
             label.textContent = hariTelat + ' hari terlambat';
-            
+
             // Warna teks mengikuti nilai
             if (nilai >= 80) label.className = 'text-xs mt-0.5 text-green-600';
             else if (nilai >= 50) label.className = 'text-xs mt-0.5 text-yellow-600';
@@ -291,6 +310,32 @@ function updateC1Preview(kmId, inputEl) {
         }
     }
 }
+
+// Inisialisasi Flatpickr untuk semua input date di halaman ini
+// Gunakan onReady agar onchange tetap terpanggil
+document.querySelectorAll('input[type="date"]').forEach(function(el) {
+    var savedVal = el.value;
+    // Ambil kmId dari atribut onchange jika ada
+    var onchangeAttr = el.getAttribute('onchange') || '';
+    var kmIdMatch = onchangeAttr.match(/updateC1Preview\((\d+)/);
+    var kmId = kmIdMatch ? parseInt(kmIdMatch[1]) : null;
+
+    flatpickr(el, {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd/m/Y',
+        defaultDate: savedVal || null,
+        locale: 'id',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr) {
+            // Tetap panggil updateC1Preview jika input ini punya kmId
+            if (kmId !== null) {
+                // el.value sudah diset oleh flatpickr (dateFormat Y-m-d)
+                updateC1Preview(kmId, el);
+            }
+        }
+    });
+});
 </script>
 @endpush
 
