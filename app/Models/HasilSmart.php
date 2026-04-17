@@ -9,16 +9,11 @@ class HasilSmart extends Model
     protected $fillable = [
         'id_periode', 'id_mitra', 'nilai_akhir',
         'ranking', 'detail_utility', 'detail_raw',
-        'catatan_override' // <--- TAMBAHKAN BARIS INI
+        'catatan_override',
     ];
  
     protected $casts = [
-        'c1_rata'    => 'decimal:2',
-        'c2_rata'    => 'decimal:2',
-        'c3_rata'    => 'decimal:2',
-        'c5_nilai'   => 'decimal:2',
-        'skor_smart' => 'decimal:8',
-        'nilai_akhir'=> 'decimal:6',
+        'nilai_akhir' => 'decimal:6',
     ];
  
     public function periode()

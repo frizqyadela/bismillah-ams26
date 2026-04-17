@@ -135,7 +135,7 @@ class SupervisorController extends Controller
             return back()->with('error', 'Konfirmasi sudah dilakukan dan tidak dapat diulang.');
         }
  
-        // Ambil 5 Teratas dari Draf hasil_smart (karena bisa jadi sudah di-override)
+        // Ambil 5 Teratas dari hasil_smart (sudah mencerminkan override jika ada)
         $hasil = HasilSmart::with('mitra')
                            ->where('id_periode', $periode->id)
                            ->orderBy('ranking')
@@ -147,30 +147,25 @@ class SupervisorController extends Controller
         }
  
         KonfirmasiTeladan::where('id_periode', $periode->id)->delete();
-        
-        // Ambil catatan alasan override dari memori sementara (session)
-        $catatanDraft = session('catatan_override', []);
  
         foreach ($hasil as $h) {
+            // Ambil catatan_override dari kolom hasil_smart — tidak perlu session lagi
             KonfirmasiTeladan::create([
-                'id_periode'    => $periode->id,
-                'id_mitra'      => $h->id_mitra,
-                'ranking_final' => $h->ranking,
-                'status_teladan'=> true,
-                'id_konfirmator'=> Auth::id(),
-                'confirmed_at'  => now(),
-                'catatan'       => $catatanDraft[$h->id_mitra] ?? null, // Masukkan alasan jika ada
+                'id_periode'     => $periode->id,
+                'id_mitra'       => $h->id_mitra,
+                'ranking_final'  => $h->ranking,
+                'status_teladan' => true,
+                'id_konfirmator' => Auth::id(),
+                'confirmed_at'   => now(),
+                'catatan'        => $h->catatan_override ?? null,
             ]);
         }
-        
-        // Bersihkan memori catatan draf karena sudah dikonfirmasi
-        session()->forget('catatan_override');
  
         return redirect()->route('supervisor.ranking')
                          ->with('success', 'Top 5 mitra teladan berhasil dikonfirmasi secara final!');
     }
  
-    // ── Override ranking (Ubah Draf Sementara) ───
+    // ── Override ranking (Ubah Draf Sementara) ───────────────────
     public function override(Request $request)
     {
         $periode = $this->getPeriodeAktif();
@@ -196,9 +191,14 @@ class SupervisorController extends Controller
         $idMitraDiganti = (int) $request->id_mitra_diganti;
         $idMitraBaru    = (int) $request->id_mitra_baru;
 
-        // Ambil Draf dari tabel HasilSmart
-        $hasilDiganti = HasilSmart::with('mitra')->where('id_periode', $periode->id)->where('id_mitra', $idMitraDiganti)->first();
-        $hasilBaru    = HasilSmart::with('mitra')->where('id_periode', $periode->id)->where('id_mitra', $idMitraBaru)->first();
+        $hasilDiganti = HasilSmart::with('mitra')
+                            ->where('id_periode', $periode->id)
+                            ->where('id_mitra', $idMitraDiganti)
+                            ->first();
+        $hasilBaru    = HasilSmart::with('mitra')
+                            ->where('id_periode', $periode->id)
+                            ->where('id_mitra', $idMitraBaru)
+                            ->first();
 
         if (!$hasilDiganti || !$hasilBaru) {
             return back()->with('error', 'Data kandidat tidak ditemukan.');
@@ -214,39 +214,35 @@ class SupervisorController extends Controller
         $namaDiganti = $hasilDiganti->mitra->nama ?? 'Mitra Lama';
         $namaBaru    = $hasilBaru->mitra->nama ?? 'Mitra Baru';
 
-        // Tentukan format catatan
-        if ($rankingBaru <= 5 || $rankingDiganti <= 5) {
-        $keterangan = "[OVERRIDE] #{$rankingDiganti} ({$namaDiganti}) ↔ #{$rankingBaru} ({$namaBaru}): " . $request->catatan;
-        
-        // --- TAMBAHKAN DUA BARIS INI ---
-        $hasilBaru->update(['ranking' => $rankingDiganti, 'catatan' => $keterangan]);
-        $hasilDiganti->update(['ranking' => $rankingBaru, 'catatan' => $keterangan]);
-        // ------------------------------
-
-        $catatanDraft[$idMitraBaru] = $keterangan;
-        $catatanDraft[$idMitraDiganti] = $keterangan;
-    }
-        
-        $catatanDraft = session('catatan_override', []);
-        
         if ($rankingBaru <= 5) {
-            // Jika Keduanya di Top 5 (Swap Internal)
-            $keterangan = "[SWAP #{$rankingDiganti} ↔ #{$rankingBaru}] {$namaDiganti} ↔ {$namaBaru}: ".$request->catatan;
-            $catatanDraft[$idMitraBaru] = $keterangan;
-            $catatanDraft[$idMitraDiganti] = $keterangan;
+            // Swap internal — keduanya sudah di Top 5
+            $keterangan = "[SWAP #{$rankingDiganti} ↔ #{$rankingBaru}] {$namaDiganti} ↔ {$namaBaru}: " . $request->catatan;
+
+            // Tukar ranking + simpan catatan override langsung ke DB (bukan session)
+            $hasilDiganti->update(['ranking' => $rankingBaru,   'catatan_override' => $keterangan]);
+            $hasilBaru->update(['ranking'    => $rankingDiganti, 'catatan_override' => $keterangan]);
+
+            $pesan = "Draf Swap berhasil! {$namaDiganti} (#{$rankingDiganti}) ↔ {$namaBaru} (#{$rankingBaru}) telah ditukar.";
         } else {
-            // Jika Baru masuk dari luar Top 5
-            $keterangan = "[OVERRIDE #{$rankingDiganti}] {$namaDiganti} diganti {$namaBaru}: ".$request->catatan;
-            $catatanDraft[$idMitraBaru] = $keterangan;
+            $keterangan = "[OVERRIDE #{$rankingDiganti}] {$namaDiganti} diganti {$namaBaru}: " . $request->catatan;
+
+            // Ganti 'null' menjadi '$keterangan'
+            $hasilDiganti->update([
+                'ranking' => $rankingBaru, 
+                'catatan_override' => $keterangan 
+            ]); 
+            
+            $hasilBaru->update([
+                'ranking' => $rankingDiganti, 
+                'catatan_override' => $keterangan
+            ]);
+
+            $pesan = "Draf Override berhasil! {$namaBaru} naik ke posisi #{$rankingDiganti} menggantikan {$namaDiganti}.";
+
         }
-        
-        session(['catatan_override' => $catatanDraft]);
 
-        $pesanSwap = $rankingBaru <= 5
-            ? "Draf Swap berhasil! {$namaDiganti} (#{$rankingDiganti}) ↔ {$namaBaru} (#{$rankingBaru}) telah ditukar."
-            : "Draf Override berhasil! {$namaBaru} naik ke posisi #{$rankingDiganti} menggantikan {$namaDiganti}.";
-
-        return redirect()->route('supervisor.ranking')->with('success', $pesanSwap . ' Anda dapat mengeceknya di tabel sebelum menekan Konfirmasi Final.');
+        return redirect()->route('supervisor.ranking')
+                         ->with('success', $pesan . ' Anda dapat mengeceknya di tabel sebelum menekan Konfirmasi Final.');
     }
 
     // ── Riwayat & Cetak ───────────────────────────────────────────────────

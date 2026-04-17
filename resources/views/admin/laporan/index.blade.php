@@ -126,11 +126,10 @@
                         🔄 OVERRIDE
                         <svg class="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </div>
-                    {{-- Tooltip yang muncul saat hover --}}
                     <div class="absolute right-0 top-full mt-1 w-56 p-3 bg-gray-900/95 backdrop-blur text-white text-xs rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none text-left font-normal normal-case border border-gray-700">
                         <div class="font-bold text-purple-300 mb-1 text-[10px] uppercase tracking-wide">Alasan Supervisor:</div>
-                        {{-- Mengambil field 'catatan' langsung dari data Top 5 ($t) --}}
-                        <p class="leading-relaxed whitespace-normal">{{ $t->catatan ?? 'Tidak ada catatan override yang diinput oleh supervisor.' }}</p>
+                        {{-- Ambil langsung dari hasil_smart --}}
+                        <p class="leading-relaxed whitespace-normal">{{ $hs->catatan_override ?? 'Posisinya disesuaikan secara manual oleh supervisor.' }}</p>
                     </div>
                 </div>
                 @endif
@@ -191,20 +190,9 @@
 
                         $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $h->id_mitra) + 1;
                         $isOverride = $rankAsli != $h->ranking;
-
-                        // Mengambil catatan aslinya jika ada override
-                        $catatanTabel = null;
-                        if ($isOverride) {
-                            if ($isTeladan) {
-                                // Jika dia masuk Top 5, ambil catatan langsung dari $teladan
-                                $catatanTabel = $teladan->firstWhere('id_mitra', $h->id_mitra)?->catatan;
-                            } else {
-                                // Jika terlempar dari Top 5, cari namanya di dalam catatan Top 5 yang lain
-                                $catatanTabel = $teladan->whereNotNull('catatan')
-                                    ->first(fn($item) => str_contains($item->catatan, $h->mitra->nama))?->catatan 
-                                    ?? 'Posisinya digantikan secara manual oleh supervisor.';
-                            }
-                        }
+                        
+                        // LANGSUNG AMBIL DARI KOLOM catatan_override DI DATABASE hasil_smart
+                        $catatanTabel = $h->catatan_override;
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $isTeladan ? 'bg-yellow-50/30' : '' }}">
                         <td class="px-4 py-3 text-center relative">
@@ -234,7 +222,8 @@
                                     {{-- Tooltip Box yang melayang --}}
                                     <div class="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 w-64 p-3 bg-gray-900/95 backdrop-blur text-white text-xs rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none text-left border border-gray-700">
                                         <div class="font-bold text-purple-300 mb-1 text-[10px] uppercase tracking-wide">Alasan Supervisor:</div>
-                                        <p class="leading-relaxed whitespace-normal">{{ $catatanTabel ?? 'Tidak ada catatan override yang diinput.' }}</p>
+                                        {{-- Tampilkan catatan override yang menempel langsung pada user ini --}}
+                                        <p class="leading-relaxed whitespace-normal">{{ $catatanTabel ?? 'Posisinya disesuaikan secara manual oleh supervisor.' }}</p>
                                         {{-- Segitiga panah ke bawah --}}
                                         <div class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-700"></div>
                                     </div>

@@ -57,10 +57,10 @@
                 <p class="text-blue-200 text-sm font-medium tracking-widest uppercase mb-2">Badan Pusat Statistik Kota Padang</p>
                 <h1 class="text-3xl sm:text-4xl font-bold mb-2">🏆 Anugrah Mitra Statistik</h1>
                 <p class="text-2xl font-bold text-yellow-300 mb-3">{{ $periode->tahun }}</p>
-                <p class="text-blue-100 text-sm">{{ $teladan->count() }} Mitra Teladan Terpilih dari {{ $totalFinalis }} Finalis</p>
+                <p class="text-blue-100 text-sm">{{ $teladan->count() }} Mitra Teladan Terpilih dari {{ $totalFinalis ?? 'Seluruh' }} Finalis</p>
                 @if($teladan->first()?->confirmed_at)
                 <p class="text-blue-200 text-xs mt-2">
-                    Dikonfirmasi: {{ \Carbon\Carbon::parse($teladan->first()->confirmed_at)->format('d M Y') }}
+                    Dikonfirmasi: {{ \Carbon\Carbon::parse($teladan->first()->confirmed_at)->translatedFormat('d F Y') }}
                 </p>
                 @endif
             </div>
@@ -200,13 +200,6 @@
                         <p class="text-xl font-bold text-blue-700">{{ round($hs->nilai_akhir, 4) }}</p>
                         <p class="text-xs text-gray-400">Skor SMART</p>
                     </div>
-                    @endif
-
-                    {{-- Override note --}}
-                    @if($t->catatan)
-                    <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full flex-shrink-0">
-                        Override
-                    </span>
                     @endif
                 </div>
                 @endforeach
