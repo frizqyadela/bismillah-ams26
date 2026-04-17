@@ -19,12 +19,19 @@ class DashboardController extends Controller
     public function index()
     {
         $totalMitra   = Mitra::where('status_aktif', true)->count();
+        $totalMitraNonAktif = \App\Models\Mitra::where('status_aktif', 0)->count();
+        $periode = \App\Models\Periode::where('status', 'aktif')->first();
         $mitraBaru30  = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(30))->count();
         $mitraBaru7   = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(7))->count();
         $totalTim   = Tim::count();
         $periode    = Periode::where('status', 'aktif')->first();
         $ahpValid   = false;
         $cr         = null;
+
+        $totalKegiatan = 0;
+        if ($periode) {
+            $totalKegiatan = \App\Models\Kegiatan::where('id_periode', $periode->id)->count();
+        }
  
         if ($periode) {
             $ahpHasil = AhpHasilPeriode::where('id_periode', $periode->id)->first();
@@ -232,7 +239,7 @@ class DashboardController extends Controller
         });
 
         return view('admin.dashboard', compact(
-            'totalMitra', 'mitraBaru30', 'mitraBaru7', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif',
+            'totalMitra', 'totalMitraNonAktif', 'totalKegiatan', 'mitraBaru30', 'mitraBaru7', 'totalTim', 'periode', 'ahpValid', 'cr', 'statusTim', 'faseAktif',
             'logAktivitas',
             'biNilaiPerTim', 'biProgress', 'biDistribusi', 'biTopMitra', 'biPartisipasi',
             'biRadarTop5', 'biTren'

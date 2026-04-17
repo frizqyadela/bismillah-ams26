@@ -56,10 +56,25 @@ class MitraImport implements ToCollection, WithHeadingRow
                 continue;
             }
 
-            // Cek duplikat nama
-            if (Mitra::where('nama', $nama)->exists()) {
+            // Ambil Email dan No Telp SEBELUM melakukan cek duplikat
+            $email = $this->get($row, ['email', 'e_mail', 'e-mail']);
+            $no_telp = $this->get($row, ['no_telp', 'no_hp', 'telepon', 'hp', 'phone', 'no telepon', 'no. telepon']);
+
+            // Cek duplikat berdasarkan Nama ATAU Email ATAU No Telp
+            $query = Mitra::where('nama', $nama);
+
+            // Hanya tambahkan filter pencarian jika email/no_telp di Excel ada isinya
+            if (!empty($email)) {
+                $query->orWhere('email', $email);
+            }
+            if (!empty($no_telp)) {
+                $query->orWhere('no_telp', $no_telp);
+            }
+
+            // Jika ada yang sama, skip baris ini
+            if ($query->exists()) {
                 $this->duplikat++;
-                $this->gagal[] = "Baris {$nomor} ({$nama}): sudah terdaftar, dilewati.";
+                $this->gagal[] = "Baris {$nomor} ({$nama}): sudah terdaftar (Nama, Email, atau No. Telp duplikat), dilewati.";
                 continue;
             }
 
@@ -96,17 +111,17 @@ class MitraImport implements ToCollection, WithHeadingRow
 
             try {
                 Mitra::create([
-                    'kode_mitra'     => Mitra::generateKodeMitra(),
-                    'nama'           => $nama,
-                    'posisi'         => $this->get($row, ['posisi', 'jabatan', 'position']) ?? null,
-                    'tempat_lahir'   => $this->get($row, ['tempat_lahir', 'tempat lahir', 'kota_lahir']) ?? null,
-                    'tanggal_lahir'  => $tanggalLahir,
-                    'jenis_kelamin'  => $jk,
-                    'pendidikan'     => $this->get($row, ['pendidikan', 'pendidikan_terakhir', 'education']) ?? null,
-                    'pekerjaan_lain' => $this->get($row, ['pekerjaan_lain', 'pekerjaan lain', 'pekerjaan']) ?? null,
-                    'no_telp'        => $this->get($row, ['no_telp', 'no_hp', 'telepon', 'hp', 'phone', 'no telepon', 'no. telepon']) ?? null,
-                    'email'          => $this->get($row, ['email', 'e_mail', 'e-mail']) ?? null,
-                    'alamat'         => $this->get($row, ['alamat', 'address', 'alamat_lengkap']) ?? null,
+                    'kode_mitra'      => Mitra::generateKodeMitra(),
+                    'nama'            => $nama,
+                    'posisi'          => $this->get($row, ['posisi', 'jabatan', 'position']) ?? null,
+                    'tempat_lahir'    => $this->get($row, ['tempat_lahir', 'tempat lahir', 'kota_lahir']) ?? null,
+                    'tanggal_lahir'   => $tanggalLahir,
+                    'jenis_kelamin'   => $jk,
+                    'pendidikan'      => $this->get($row, ['pendidikan', 'pendidikan_terakhir', 'education']) ?? null,
+                    'pekerjaan_lain'  => $this->get($row, ['pekerjaan_lain', 'pekerjaan lain', 'pekerjaan']) ?? null,
+                    'no_telp'         => $no_telp, // Gunakan variabel yang sudah di-extract di atas
+                    'email'           => $email,   // Gunakan variabel yang sudah di-extract di atas
+                    'alamat'          => $this->get($row, ['alamat', 'address', 'alamat_lengkap']) ?? null,
                     'status_aktif'    => true,
                     'tahun_bergabung' => $this->get($row, ['tahun_bergabung', 'tahun bergabung', 'tahun_masuk', 'tahun masuk', 'thn_bergabung']) ?? null,
                 ]);

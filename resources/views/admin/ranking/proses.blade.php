@@ -29,13 +29,22 @@
             @else
                 {{-- Belum konfirmasi: hitung ulang diperbolehkan --}}
                 <form action="{{ route('admin.smart.hitung') }}" method="POST"
-                      onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa. Pastikan nilai C1–C5 sudah benar sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
-                    @csrf
-                    <button type="submit"
-                        class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
-                        ↺ Hitung Ulang
-                    </button>
-                </form>
+                onsubmit="event.preventDefault();amsConfirm({
+                    title:'Hitung Ulang SMART?',
+                    message:'Data ranking lama akan ditimpa dengan hasil perhitungan baru.<br><br><strong style=\'color:#dc2626\'>PERINGATAN: Jika Supervisor sedang membuat draf Override, draf tersebut akan HILANG dan tereset ke perhitungan awal!</strong>',
+                    type:'warning',
+                    confirmText:'Ya, Tetap Hitung Ulang',
+                    cancelText:'Batal',
+                    onConfirm:()=>this.submit()
+                })">
+                @csrf
+                
+                {{-- Biarkan desain tombol <button> di bawah ini sesuai aslinya agar tampilan tidak rusak --}}
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-red-50 hover:text-red-600 hover:border-red-300 transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Hitung Ulang
+                </button>
+            </form>
             @endif
         </div>
     </div>
@@ -86,7 +95,7 @@
                     <tr class="bg-gray-50 border-b border-gray-200">
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Sobat ID</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Kode Mitra</th>
                         @foreach($kriteria as $k)
                         <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
                             {{ $k->kode }}<br>
@@ -101,7 +110,7 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
                         <td class="px-4 py-3 font-medium text-gray-900">{{ $row['nama'] }}</td>
-                        <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ $row['sobat_id'] ?? '-' }}</td>
+                        <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ $row['kode_mitra'] ?? '-' }}</td>
                         @foreach($kriteria as $k)
                         <td class="px-3 py-3 text-center text-gray-700 font-mono">
                             {{ is_float($row[$k->kode] ?? 0) ? number_format($row[$k->kode], 2) : ($row[$k->kode] ?? 0) }}
@@ -408,7 +417,7 @@
                         {{ $h['ranking'] == 1 ? '🥇' : ($h['ranking'] == 2 ? '🥈' : ($h['ranking'] == 3 ? '🥉' : '#'.$h['ranking'])) }}
                     </div>
                     <p class="text-xs font-bold text-gray-900 leading-tight">{{ $h['nama'] }}</p>
-                    <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h['sobat_id'] ?? '' }}</p>
+                    <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h['kode_mitra'] ?? '-' }}</p>
                     <p class="text-base font-bold text-blue-700 mt-2">{{ number_format($h['nilai_akhir'], 4) }}</p>
                 </div>
                 @endforeach

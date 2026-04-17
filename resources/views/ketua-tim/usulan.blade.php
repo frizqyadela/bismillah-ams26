@@ -83,11 +83,10 @@
         <div class="text-sm text-blue-800 space-y-1">
             <p class="font-semibold">Informasi Nominasi</p>
             <ul class="list-disc list-inside space-y-0.5 text-xs">
-                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> dari {{ $tim->nama_tim }} ditampilkan, diurutkan berdasarkan <strong>total survei</strong></li>
-                <li>Mitra yang juga dipakai tim lain ditandai dengan label ungu — sebagai bahan pertimbangan</li>
-                <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir</li>
-                <li>Nilai administrasi (C5) akan ditambahkan oleh Tim Keuangan setelah nominasi</li>
-                <li>Batas pengusulan: <strong>{{ \Carbon\Carbon::parse($fase3->tanggal_tutup)->format('d M Y') }}</strong></li>
+                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Jumlah Survei</strong>, <strong>2. Keterlibatan Tim Lain</strong>, dan <strong>3. Nilai C1 Tertinggi</strong>.</li>
+                <li>Mitra yang direkomendasikan otomatis berada di urutan teratas (Ranking #1 dst).</li>
+                <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir.</li>
+                <li>Nilai administrasi (C5) akan ditambahkan oleh Tim Keuangan setelah nominasi dikunci.</li>
             </ul>
         </div>
     </div>
@@ -100,8 +99,8 @@
     <div class="lg:col-span-2">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200">
-                <h2 class="font-bold text-gray-900">Ranking Sementara {{ $tim->nama_tim }} ({{ $mitraList->count() }} Anggota)</h2>
-                <p class="text-xs text-gray-400 mt-0.5">Berdasarkan C1, C2, C3, dan C4 (tanpa C5) — Klik mitra untuk nominasi/batalkan</p>
+                <h2 class="font-bold text-gray-900">Daftar Anggota {{ $tim->nama_tim }} ({{ $mitraList->count() }} Orang)</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Berdasarkan total kegiatan yang diikuti — Klik panel mitra untuk usulkan/batalkan</p>
             </div>
 
             @if($mitraList->isEmpty())
@@ -166,11 +165,23 @@
                         </div>
                     </div>
 
-                    {{-- Total survei --}}
-                    <div class="flex-shrink-0 text-center">
-                        <div class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-semibold">
-                            {{ $m->jumlah_kegiatan }}× survei
+                    {{-- Data Kanan: Total survei & Nilai C1 --}}
+                    <div class="flex-shrink-0 flex flex-col items-end gap-1.5">
+                        <div class="text-[11px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md font-bold text-center w-24">
+                            {{ $m->jumlah_kegiatan }} Survei
                         </div>
+                        @if($m->rata_c1 !== null)
+                            <div class="text-[11px] px-2 py-0.5 rounded-md font-bold text-center w-24 border
+                                {{ $m->rata_c1 >= 80 ? 'bg-green-50 border-green-200 text-green-700' : 
+                                  ($m->rata_c1 >= 50 ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 
+                                  'bg-red-50 border-red-200 text-red-700') }}">
+                                C1: {{ $m->rata_c1 }}
+                            </div>
+                        @else
+                            <div class="text-[10px] px-2 py-0.5 rounded-md font-medium text-center w-24 bg-gray-50 border border-gray-200 text-gray-500">
+                                C1: Belum diset
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Form hidden untuk aksi --}}
@@ -205,7 +216,7 @@
                 @for($slot = 1; $slot <= 5; $slot++)
                 @php $usulanSlot = isset($usulanList[$slot-1]) ? $usulanList[$slot-1] : null; @endphp
                 <div class="flex items-center gap-2 p-3 rounded-lg border
-                    {{ $usulanSlot ? 'bg-white border-yellow-300' : 'bg-yellow-100/50 border-yellow-200 border-dashed' }}">
+                    {{ $usulanSlot ? 'bg-white border-yellow-300 shadow-sm' : 'bg-yellow-100/50 border-yellow-200 border-dashed' }}">
                     <span class="text-xs font-semibold text-gray-400 w-12 flex-shrink-0">Slot {{ $slot }}:</span>
                     @if($usulanSlot)
                     <span class="text-sm font-medium text-gray-900 flex-1">{{ $usulanSlot->mitra->nama }}</span>
@@ -225,7 +236,7 @@
 
             {{-- Counter --}}
             <div class="text-center py-2 rounded-lg font-bold text-sm mb-3
-                {{ count($usulanAda) == 5 ? 'bg-green-500 text-white' : 'bg-yellow-200 text-yellow-800' }}">
+                {{ count($usulanAda) == 5 ? 'bg-green-500 text-white shadow-md' : 'bg-yellow-200 text-yellow-800' }}">
                 Dipilih: {{ count($usulanAda) }} / 5
             </div>
 
@@ -244,7 +255,7 @@
             <p class="text-xs text-center text-green-600 mt-2">Nominasi sudah disubmit dan dikunci</p>
             @elseif(count($usulanAda) == 5)
             <button type="button" onclick="openKonfirmasi()"
-                class="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition flex items-center justify-center gap-2">
+                class="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition shadow-md flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                 Submit Nominasi
             </button>
@@ -298,13 +309,13 @@
 
             <div class="flex gap-3">
                 <button type="button" onclick="closeKonfirmasi()"
-                    class="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+                    class="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 font-medium">
                     Batal
                 </button>
                 <form action="{{ route('ketua-tim.submit-nominasi') }}" method="POST" class="flex-1">
                     @csrf
                     <button type="submit"
-                        class="w-full py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700">
+                        class="w-full py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 shadow-sm">
                         Ya, Simpan Nominasi
                     </button>
                 </form>

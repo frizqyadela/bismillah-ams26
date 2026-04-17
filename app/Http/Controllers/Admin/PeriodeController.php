@@ -16,9 +16,11 @@ class PeriodeController extends Controller
     // ── Daftar periode ──────────────────────────────────────────
     public function index()
     {
-        $periodeList = Periode::withCount(['kriteria', 'kegiatan'])
+        // Tambahkan 'hasilSmart' di dalam array withCount
+        $periodeList = Periode::withCount(['kriteria', 'kegiatan', 'hasilSmart']) 
                             ->orderBy('tahun', 'desc')
                             ->get();
+                            
         $adaPeriodeAktif = $periodeList->where('status', 'aktif')->isNotEmpty();
         return view('admin.periode.index', compact('periodeList', 'adaPeriodeAktif'));
     }
@@ -475,14 +477,32 @@ class PeriodeController extends Controller
                          ->with('success', 'Periode berhasil dihapus.');
     }
 
+    // ── Edit Jadwal/Fase (Halaman Form) ──────────────────────────
     public function edit(Periode $periode)
     {
+        // GEMBOK KEAMANAN 1: Cek apakah perhitungan SMART sudah dilakukan
+        $smartSudahDihitung = \App\Models\HasilSmart::where('id_periode', $periode->id)->exists();
+        
+        if ($smartSudahDihitung) {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', '🔒 Akses Ditolak: Fase dan Tanggal tidak dapat diedit karena perhitungan SMART sudah dilakukan. Integritas data terkunci.');
+        }
+
         $fase = FasePeriode::where('id_periode', $periode->id)->get()->keyBy('fase');
         return view('admin.periode.edit', compact('periode', 'fase'));
     }
 
+    // ── Update Jadwal/Fase (Proses Simpan) ───────────────────────
     public function update(Request $request, Periode $periode)
     {
+        // GEMBOK KEAMANAN 2: Pencegahan injeksi jika ada yang mencoba bypass form
+        $smartSudahDihitung = \App\Models\HasilSmart::where('id_periode', $periode->id)->exists();
+        
+        if ($smartSudahDihitung) {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', '🔒 Gagal menyimpan: Jadwal telah dikunci permanen oleh sistem karena telah memasuki tahap perhitungan (SMART).');
+        }
+
         $request->validate([
             'fase2_buka'  => 'required|date',
             'fase3_buka'  => 'required|date|after:fase2_buka',
@@ -491,10 +511,6 @@ class PeriodeController extends Controller
         ]);
 
         FasePeriode::where('id_periode', $periode->id)->delete();
-
-        // Reset dikunci saat jadwal diubah
-        \App\Models\Usulan::where('id_periode', $periode->id)
-                        ->update(['dikunci' => false]);
 
         // Reset dikunci usulan karena jadwal diubah
         \App\Models\Usulan::where('id_periode', $periode->id)

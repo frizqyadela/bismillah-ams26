@@ -9,7 +9,7 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
  
-    protected $fillable = ['nama', 'username', 'password', 'role'];
+    protected $fillable = ['nama', 'username', 'password', 'role', 'status_aktif'];
  
     protected $hidden = ['password', 'remember_token'];
  
@@ -26,4 +26,7 @@ class User extends Authenticatable
     public function isKetuaTim(): bool { return $this->role === 'ketua_tim'; }
     public function isTimKeuangan(): bool { return $this->role === 'tim_keuangan'; }
     public function isSupervisor(): bool { return $this->role === 'supervisor'; }
+    
+    // Opsional: Boleh ditambahkan untuk memudahkan cek status aktif
+    public function isAktif(): bool { return $this->status_aktif == 1; }
 }

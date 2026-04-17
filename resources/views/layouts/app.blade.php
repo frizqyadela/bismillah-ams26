@@ -196,7 +196,14 @@
 @if(session('warning'))
 <script>document.addEventListener('DOMContentLoaded',()=>amsToast({message:'{{ session('warning') }}',type:'warning'}));</script>
 @endif
-
+@if($errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Akan mengambil pesan error validasi pertama (contoh: "Nomor telepon sudah digunakan.")
+        amsToast({ message: '{{ $errors->first() }}', type: 'error' });
+    });
+</script>
+@endif
 @stack('scripts')
 </body>
 </html>

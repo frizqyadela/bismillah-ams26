@@ -73,6 +73,7 @@
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Username</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tim</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
                     </tr>
                 </thead>
@@ -104,7 +105,7 @@
                                     <span class="text-xs font-bold">{{ strtoupper(substr($a->nama, 0, 1)) }}</span>
                                 </div>
                                 <div>
-                                    <p class="text-sm font-medium text-gray-900">
+                                    <p class="text-sm font-medium text-gray-900 {{ !$a->status_aktif ? 'line-through text-gray-400' : '' }}">
                                         {{ $a->nama }}
                                         @if($a->id === auth()->id())
                                             <span class="text-xs text-blue-500">(Anda)</span>
@@ -114,7 +115,7 @@
                             </div>
                         </td>
                         <td class="px-4 py-3">
-                            <span class="font-mono text-sm text-gray-600">{{ $a->username }}</span>
+                            <span class="font-mono text-sm {{ !$a->status_aktif ? 'text-gray-400' : 'text-gray-600' }}">{{ $a->username }}</span>
                         </td>
                         <td class="px-4 py-3">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full {{ $roleColors[$a->role] ?? 'bg-gray-100 text-gray-600' }}">
@@ -124,6 +125,16 @@
                         <td class="px-4 py-3 text-sm text-gray-600">
                             {{ $timKetua ? $timKetua->nama_tim : '-' }}
                         </td>
+                        
+                        {{-- Kolom Status Baru --}}
+                        <td class="px-4 py-3">
+                            @if($a->status_aktif)
+                                <span class="px-2 py-1 bg-green-100 text-green-700 border border-green-200 rounded-md text-[10px] font-bold uppercase tracking-wider">Aktif</span>
+                            @else
+                                <span class="px-2 py-1 bg-red-100 text-red-700 border border-red-200 rounded-md text-[10px] font-bold uppercase tracking-wider">Nonaktif</span>
+                            @endif
+                        </td>
+
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-1">
                                 {{-- Edit --}}
@@ -136,13 +147,31 @@
                                     class="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg transition" title="Reset Password">
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
                                 </button>
-                                {{-- Hapus --}}
+                                
                                 @if($a->id !== auth()->id())
-                                <form action="{{ route('admin.akun.destroy', $a) }}" method="POST"
+                                {{-- Toggle Aktif/Nonaktif (Route Baru & Ikon Beda) --}}
+                                <form action="{{ route('admin.akun.toggle', $a->id) }}" method="POST" class="inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit"
+                                        class="p-1.5 {{ $a->status_aktif ? 'text-rose-600 hover:bg-rose-50' : 'text-emerald-600 hover:bg-emerald-50' }} rounded-lg transition" 
+                                        title="{{ $a->status_aktif ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}">
+                                        @if($a->status_aktif)
+                                            {{-- Ikon Banned / Lingkaran Coret (Untuk Menonaktifkan) --}}
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
+                                        @else
+                                            {{-- Ikon Centang (Untuk Mengaktifkan) --}}
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        @endif
+                                    </button>
+                                </form>
+
+                                {{-- Hapus --}}
+                                <form action="{{ route('admin.akun.destroy', $a) }}" method="POST" class="inline"
                                       onsubmit="event.preventDefault();amsConfirm({title:'Hapus Akun?',message:'Akun <strong>{{ $a->nama }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
                                     <button type="submit"
-                                        class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
+                                        class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus Permanen">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                                     </button>
                                 </form>
@@ -152,7 +181,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-12 text-center text-gray-400">
+                        <td colspan="7" class="px-4 py-12 text-center text-gray-400">
                             <p class="font-medium">Belum ada akun selain admin</p>
                             <p class="text-sm mt-1">Tambah akun untuk ketua tim, tim keuangan, dan supervisor</p>
                         </td>

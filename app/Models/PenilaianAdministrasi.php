@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 class PenilaianAdministrasi extends Model
 {
     protected $table = 'penilaian_administrasi';
-    protected $fillable = ['id_periode', 'id_mitra', 'id_penilai', 'c5'];
+    protected $fillable = ['id_periode', 'id_mitra', 'id_tim', 'id_penilai', 'c5'];
  
     protected $casts = ['c5' => 'decimal:2'];
  

@@ -26,24 +26,23 @@
     </div>
     @else
 
-    {{-- Stat cards (Soft Gradient & Shadow) --}}
+    {{-- Stat cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        
-        {{-- Card 1: Total Kandidat (Biru/Indigo) --}}
+        {{-- Card 1: Total Kandidat --}}
         <div class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl border border-indigo-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex justify-between items-start">
                 <div>
-                    <p class="text-sm font-medium text-gray-500 mb-1">Total Kandidat</p>
+                    <p class="text-sm font-medium text-gray-500 mb-1">Total Penugasan Kandidat</p>
                     <p class="text-3xl font-bold text-indigo-950">{{ $totalKandidat }}</p>
                 </div>
                 <div class="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border border-indigo-100">
                     <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                 </div>
             </div>
-            <p class="text-xs text-gray-400 mt-3 font-medium">Mitra yang diusulkan</p>
+            <p class="text-xs text-gray-400 mt-3 font-medium">Semua penugasan yang diusulkan</p>
         </div>
 
-        {{-- Card 2: Sudah Dinilai C5 (Hijau/Emerald atau Oranye) --}}
+        {{-- Card 2: Sudah Dinilai --}}
         <div class="bg-gradient-to-br {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'from-emerald-50 border-emerald-100' : 'from-amber-50 border-amber-100' }} to-white rounded-2xl border shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex justify-between items-start">
                 <div>
@@ -62,7 +61,7 @@
             </span>
         </div>
 
-        {{-- Card 3: Sisa Belum Dinilai (Abu-abu/Slate) --}}
+        {{-- Card 3: Sisa Belum Dinilai --}}
         <div class="bg-gradient-to-br from-slate-50 to-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex justify-between items-start">
                 <div>
@@ -105,7 +104,7 @@
             </div>
             <div class="flex-1">
                 <p class="text-sm font-bold {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'text-green-800' : 'text-gray-800' }}">Input Nilai Administrasi (C5)</p>
-                <p class="text-xs text-gray-500 mt-0.5">Berikan nilai C5 untuk semua {{ $totalKandidat }} kandidat dari semua tim</p>
+                <p class="text-xs text-gray-500 mt-0.5">Berikan nilai C5 untuk semua {{ $totalKandidat }} penugasan dari semua tim</p>
             </div>
             <a href="{{ route('tim-keuangan.penilaian') }}"
                class="px-4 py-2 text-xs rounded-lg font-bold transition shadow-sm
@@ -123,96 +122,31 @@
             <div class="w-1.5 h-8 bg-emerald-600 rounded-full"></div>
             <div>
                 <h2 class="text-xl font-bold text-gray-900">Grafik &amp; Analisis Penilaian</h2>
-                <p class="text-sm text-gray-500">Pemantauan evaluasi kandidat seluruh tim periode {{ $periode->tahun }}</p>
+                <p class="text-sm text-gray-500">Pemantauan kinerja administrasi kandidat periode {{ $periode->tahun }}</p>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 gap-6">
 
-            {{-- Baris 1: Progress Penilaian Keuangan --}}
+            {{-- Rata-rata Nilai Evaluasi per Tim --}}
+            @if(isset($rataNilaiTim) && count($rataNilaiTim) > 0)
             <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col">
                 <div class="flex items-center justify-between mb-6 flex-shrink-0">
                     <div>
-                        <h3 class="font-bold text-gray-900">Progres Evaluasi</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Total {{ $progressKeuangan['total_kandidat'] ?? 0 }} kandidat diusulkan</p>
-                    </div>
-                    <span class="px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">Status</span>
-                </div>
-                
-                @php
-                    $total = $progressKeuangan['total_kandidat'] ?? 1; // Hindari division by zero
-                    $dinilai = $progressKeuangan['sudah_dinilai'] ?? 0;
-                    $persen = round(($dinilai / $total) * 100);
-                @endphp
-                
-                <div class="flex flex-col justify-center flex-1 pb-4">
-                    <div class="flex justify-between items-end mb-3">
-                        <span class="text-sm font-bold text-gray-700">Kandidat Telah Dinilai</span>
-                        <div class="text-right">
-                            <span class="text-3xl font-black text-emerald-600">{{ $dinilai }}</span>
-                            <span class="text-sm font-medium text-gray-500">/ {{ $total }}</span>
-                        </div>
-                    </div>
-                    <div class="w-full bg-gray-100 rounded-full h-4 shadow-inner overflow-hidden border border-gray-200/50">
-                        <div class="bg-gradient-to-r from-emerald-400 to-emerald-600 h-4 rounded-full transition-all duration-1000 relative shadow-sm"
-                             style="width: {{ $persen }}%">
-                             @if($persen > 10)
-                                <span class="absolute right-2 top-0 text-[10px] text-white font-bold leading-4 drop-shadow-sm">{{ $persen }}%</span>
-                             @endif
-                        </div>
-                    </div>
-                    <p class="text-xs font-medium text-gray-400 mt-4 text-center">
-                        {{ $total - $dinilai == 0 ? '🎉 Semua kandidat telah selesai dievaluasi!' : 'Masih ada '.($total - $dinilai).' kandidat yang menunggu penilaian.' }}
-                    </p>
-                </div>
-            </div>
-
-            {{-- Baris 2: Top 5 Kandidat Versi Keuangan --}}
-            @if(isset($topKandidatKeuangan) && count($topKandidatKeuangan) > 0)
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
-                <div class="flex items-center justify-between mb-5 flex-shrink-0">
-                    <div>
-                        <h3 class="font-bold text-gray-900">Top 5 Skor Tertinggi</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Berdasarkan evaluasi tim keuangan</p>
-                    </div>
-                    <span class="px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">Top List</span>
-                </div>
-                
-                <div class="grid grid-cols-1 gap-y-3 mt-2">
-                    @foreach($topKandidatKeuangan as $i => $mitra)
-                    <div class="flex items-center gap-3 py-2 border-b border-gray-50 hover:bg-gray-50 rounded-lg px-2 transition -mx-2">
-                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm
-                            {{ $i == 0 ? 'bg-gradient-to-br from-yellow-300 to-amber-500 text-white' :
-                               ($i == 1 ? 'bg-gradient-to-br from-gray-200 to-gray-400 text-gray-800' :
-                               ($i == 2 ? 'bg-gradient-to-br from-orange-300 to-orange-600 text-white' : 'bg-gray-100 text-gray-500 border border-gray-200')) }}">
-                            {{ $i + 1 }}
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-gray-900 truncate">{{ $mitra['nama'] }}</p>
-                            <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider bg-emerald-50 border border-emerald-100 inline-block px-2 py-0.5 rounded-md mt-0.5">{{ $mitra['tim'] }}</p>
-                        </div>
-                        <div class="text-right flex-shrink-0 flex items-center gap-3">
-                            <span class="text-sm font-black text-gray-700 w-10 text-right">{{ $mitra['nilai'] }}</span>
-                        </div>
-                    </div>
-                    @endforeach
-                </div>
-            </div>
-            @endif
-
-            {{-- Baris 3: Rata-rata Nilai Evaluasi per Tim (Full Width) --}}
-            @if(isset($rataNilaiTim) && count($rataNilaiTim) > 0)
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 lg:col-span-2">
-                <div class="flex items-center justify-between mb-6">
-                    <div>
                         <h3 class="font-bold text-gray-900">Rata-rata Skor per Tim</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Perbandingan kualitas administratif/keuangan antar tim</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Perbandingan performa administratif antar tim</p>
                     </div>
                     <span class="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">Bar Chart</span>
                 </div>
-                <div class="min-h-[250px]">
-                    <canvas id="chartKeuanganTim" class="w-full h-full"></canvas>
+                <div class="relative flex-1 min-h-[350px] w-full">
+                    <canvas id="chartKeuanganTim"></canvas>
                 </div>
+            </div>
+            @else
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col items-center justify-center text-center text-gray-400 min-h-[300px]">
+                 <svg class="w-12 h-12 mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                 <p class="font-bold text-gray-500">Grafik Kosong</p>
+                 <p class="text-xs mt-1">Grafik perbandingan tim akan muncul<br>setelah nilai C5 diisi.</p>
             </div>
             @endif
 
@@ -224,7 +158,6 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="{{ asset('js/dashboard-alive.js') }}"></script>
 <script>
 @if($periode && isset($rataNilaiTim) && count($rataNilaiTim) > 0)
     // ── Chart Rata-rata Nilai Keuangan per Tim ──────────────
@@ -234,7 +167,7 @@
     new Chart(document.getElementById('chartKeuanganTim'), {
         type: 'bar',
         data: {
-            labels: timKeuanganLabels.map(n => n.length > 25 ? n.substring(0, 25) + '…' : n),
+            labels: timKeuanganLabels.map(n => n.length > 20 ? n.substring(0, 20) + '…' : n),
             datasets: [{
                 label: 'Rata-rata Skor C5',
                 data: timKeuanganData,
@@ -242,7 +175,7 @@
                 borderColor: '#059669',
                 borderWidth: 1,
                 borderRadius: 6,
-                barPercentage: 0.6
+                barPercentage: 0.5
             }]
         },
         options: {
@@ -267,16 +200,14 @@
                 },
                 x: { 
                     grid: { display: false },
-                    ticks: { font: { size: 11, weight: 'bold' } }
+                    ticks: { font: { size: 10, weight: 'bold' } }
                 }
             }
         }
     });
 @endif
 </script>
-@endpush
 
-@push('scripts')
 <script>
     function updateClock() {
         const now = new Date();
@@ -288,7 +219,6 @@
         const bulan = bulanArr[now.getMonth()];
         const tahun = now.getFullYear();
         
-        // Pad dengan 0 di depan jika angka < 10 (contoh: 8 jadi 08)
         const jam = String(now.getHours()).padStart(2, '0');
         const menit = String(now.getMinutes()).padStart(2, '0');
         const detik = String(now.getSeconds()).padStart(2, '0');
@@ -301,10 +231,8 @@
         }
     }
 
-    // Jalankan pertama kali saat halaman dimuat
     document.addEventListener('DOMContentLoaded', function() {
         updateClock();
-        // Update setiap 1000 milidetik (1 detik)
         setInterval(updateClock, 1000);
     });
 </script>

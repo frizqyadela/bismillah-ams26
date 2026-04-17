@@ -96,7 +96,6 @@
     <div>
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h2 class="text-base font-bold text-gray-900">🏆 Mitra Teladan Terpilih</h2>
-            {{-- Tombol cetak semua sertifikat --}}
             <a href="{{ route('admin.sertifikat.cetak-semua', $periode->id) }}"
                target="_blank"
                class="inline-flex items-center gap-2 px-4 py-2 bg-[#002b6a] text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition shadow-sm">
@@ -106,11 +105,36 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
             @foreach($teladan as $t)
-            @php $hs = \App\Models\HasilSmart::where('id_periode',$periode->id)->where('id_mitra',$t->id_mitra)->first(); @endphp
-            <div class="bg-white rounded-xl border-2 p-4 text-center group relative
+            @php 
+                $hs = \App\Models\HasilSmart::where('id_periode',$periode->id)->where('id_mitra',$t->id_mitra)->first(); 
+                $isOverrideCard = false;
+                $rankAsliCard = 0;
+                if($hs) {
+                    $rankAsliCard = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $t->id_mitra) + 1;
+                    $isOverrideCard = $rankAsliCard != $t->ranking_final;
+                }
+            @endphp
+            <div class="bg-white rounded-xl border-2 p-4 text-center group/card relative
                 {{ $t->ranking_final == 1 ? 'border-yellow-400 bg-yellow-50' :
                    ($t->ranking_final == 2 ? 'border-gray-300' :
                    ($t->ranking_final == 3 ? 'border-orange-300 bg-orange-50' : 'border-gray-200')) }}">
+                
+                {{-- BADGE OVERRIDE (DENGAN IKON MATA) DI TOP 5 CARD --}}
+                @if($isOverrideCard)
+                <div class="absolute -top-3 -right-2 flex items-center gap-1 group z-20 cursor-pointer">
+                    <div class="bg-purple-100 border border-purple-300 text-purple-700 text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
+                        🔄 OVERRIDE
+                        <svg class="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </div>
+                    {{-- Tooltip yang muncul saat hover --}}
+                    <div class="absolute right-0 top-full mt-1 w-56 p-3 bg-gray-900/95 backdrop-blur text-white text-xs rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none text-left font-normal normal-case border border-gray-700">
+                        <div class="font-bold text-purple-300 mb-1 text-[10px] uppercase tracking-wide">Alasan Supervisor:</div>
+                        {{-- Mengambil field 'catatan' langsung dari data Top 5 ($t) --}}
+                        <p class="leading-relaxed whitespace-normal">{{ $t->catatan ?? 'Tidak ada catatan override yang diinput oleh supervisor.' }}</p>
+                    </div>
+                </div>
+                @endif
+
                 <div class="text-2xl mb-1">
                     {{ $t->ranking_final == 1 ? '🥇' : ($t->ranking_final == 2 ? '🥈' : ($t->ranking_final == 3 ? '🥉' : '#'.$t->ranking_final)) }}
                 </div>
@@ -119,10 +143,9 @@
                 @if($hs)
                 <p class="text-base font-bold text-blue-700 mt-2">{{ round($hs->nilai_akhir, 4) }}</p>
                 @endif
-                {{-- Tombol cetak sertifikat per mitra --}}
                 <a href="{{ route('admin.sertifikat.cetak', [$periode->id, $t->id_mitra]) }}"
                    target="_blank"
-                   class="mt-3 flex items-center justify-center gap-1.5 w-full px-2 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-[#002b6a] hover:text-white hover:border-[#002b6a] transition group-hover:shadow-sm">
+                   class="mt-3 flex items-center justify-center gap-1.5 w-full px-2 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-[#002b6a] hover:text-white hover:border-[#002b6a] transition group-hover/card:shadow-sm">
                     <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
                     Cetak Sertifikat
                 </a>
@@ -133,7 +156,7 @@
     @endif
 
     {{-- Tabel ranking lengkap --}}
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
         <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
             <h2 class="font-bold text-gray-900">Ranking Lengkap</h2>
             <span class="text-sm text-gray-400">{{ $hasil->count() }} kandidat</span>
@@ -155,11 +178,36 @@
                     @foreach($hasil as $h)
                     @php
                         $detail = json_decode($h->detail_raw, true) ?? [];
-                        $usulan = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$h->id_mitra)->first();
+                        
+                        $daftarTim = \App\Models\Usulan::with('tim')
+                            ->where('id_periode', $periode->id)
+                            ->where('id_mitra', $h->id_mitra)
+                            ->get()
+                            ->pluck('tim.nama_tim')
+                            ->filter()
+                            ->unique();
+                            
                         $isTeladan = $teladan->where('id_mitra', $h->id_mitra)->isNotEmpty();
+
+                        $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $h->id_mitra) + 1;
+                        $isOverride = $rankAsli != $h->ranking;
+
+                        // Mengambil catatan aslinya jika ada override
+                        $catatanTabel = null;
+                        if ($isOverride) {
+                            if ($isTeladan) {
+                                // Jika dia masuk Top 5, ambil catatan langsung dari $teladan
+                                $catatanTabel = $teladan->firstWhere('id_mitra', $h->id_mitra)?->catatan;
+                            } else {
+                                // Jika terlempar dari Top 5, cari namanya di dalam catatan Top 5 yang lain
+                                $catatanTabel = $teladan->whereNotNull('catatan')
+                                    ->first(fn($item) => str_contains($item->catatan, $h->mitra->nama))?->catatan 
+                                    ?? 'Posisinya digantikan secara manual oleh supervisor.';
+                            }
+                        }
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $isTeladan ? 'bg-yellow-50/30' : '' }}">
-                        <td class="px-4 py-3 text-center">
+                        <td class="px-4 py-3 text-center relative">
                             <div class="w-8 h-8 rounded-full mx-auto flex items-center justify-center font-bold text-sm
                                 {{ $h->ranking == 1 ? 'bg-yellow-400 text-yellow-900' :
                                    ($h->ranking == 2 ? 'bg-gray-300 text-gray-700' :
@@ -174,19 +222,48 @@
                                 @if($isTeladan)
                                 <span class="text-xs bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded font-semibold">Teladan</span>
                                 @endif
+                                
+                                {{-- BADGE OVERRIDE (DENGAN IKON MATA & TOOLTIP) --}}
+                                @if($isOverride)
+                                <div class="relative group cursor-pointer flex items-center ml-1">
+                                    <span class="text-[10px] bg-purple-100 border border-purple-200 text-purple-700 px-1.5 py-0.5 rounded font-bold tracking-wide flex items-center gap-1 hover:bg-purple-200 transition">
+                                        🔄 Override
+                                        <svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    </span>
+                                    
+                                    {{-- Tooltip Box yang melayang --}}
+                                    <div class="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 w-64 p-3 bg-gray-900/95 backdrop-blur text-white text-xs rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none text-left border border-gray-700">
+                                        <div class="font-bold text-purple-300 mb-1 text-[10px] uppercase tracking-wide">Alasan Supervisor:</div>
+                                        <p class="leading-relaxed whitespace-normal">{{ $catatanTabel ?? 'Tidak ada catatan override yang diinput.' }}</p>
+                                        {{-- Segitiga panah ke bawah --}}
+                                        <div class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-700"></div>
+                                    </div>
+                                </div>
+                                @endif
                             </div>
                             <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->kode_mitra }}</p>
                         </td>
+                        
                         <td class="px-4 py-3">
-                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                                {{ $usulan?->tim->nama_tim ?? '-' }}
-                            </span>
+                            <div class="flex flex-wrap gap-1">
+                                @forelse($daftarTim as $namaTim)
+                                    <span class="inline-block px-2.5 py-1 bg-blue-50 border border-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                                        {{ $namaTim }}
+                                    </span>
+                                @empty
+                                    <span class="text-gray-400 italic text-xs">-</span>
+                                @endforelse
+                            </div>
                         </td>
+
                         @foreach($kriteria as $k)
                         <td class="px-3 py-3 text-center text-sm text-gray-700">{{ $detail[$k->kode] ?? '—' }}</td>
                         @endforeach
                         <td class="px-4 py-3 text-center">
                             <span class="text-base font-bold text-blue-700">{{ round($h->nilai_akhir, 4) }}</span>
+                            @if($isOverride)
+                                <br><span class="text-[9px] text-gray-400">Rank Asli: #{{ $rankAsli }}</span>
+                            @endif
                         </td>
                     </tr>
                     @endforeach

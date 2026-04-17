@@ -17,28 +17,15 @@
         </div>
     </div>
 
-    {{-- Stat Cards (Menggunakan Soft Gradient & Hover Shadow) --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    {{-- Stat Cards --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
 
-        {{-- Stat 1: Biru --}}
-        <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl border border-blue-100 shadow-sm hover:shadow-md transition duration-300 p-6">
+        {{-- Stat 1: Mitra Aktif (Gabungan Info Non-Aktif & Rekrutmen) --}}
+        <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl border border-blue-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-500 mb-1">Total Mitra Aktif</p>
                     <p class="text-3xl font-bold text-blue-950">{{ $totalMitra }}</p>
-                    <div class="flex items-center gap-2 mt-2">
-                        @if($mitraBaru30 > 0)
-                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-100/80 px-2 py-0.5 rounded-full">
-                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
-                            +{{ $mitraBaru30 }} bln ini
-                        </span>
-                        @else
-                        <span class="text-xs text-gray-400">Tidak ada rekrutmen baru</span>
-                        @endif
-                    </div>
-                    @if($mitraBaru7 > 0)
-                    <p class="text-xs text-blue-600 mt-1 font-medium">+{{ $mitraBaru7 }} dalam 7 hari terakhir</p>
-                    @endif
                 </div>
                 <div class="w-12 h-12 bg-white shadow-sm rounded-full flex items-center justify-center border border-blue-100">
                     <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
@@ -46,10 +33,51 @@
                     </svg>
                 </div>
             </div>
+            <div class="mt-3 flex flex-col gap-1.5">
+                {{-- Baris Info Rekrutmen Baru (Bulan ini & 7 Hari) --}}
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    @if($mitraBaru30 > 0)
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded shadow-sm">
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg>
+                        +{{ $mitraBaru30 }} bulan ini
+                    </span>
+                        @if($mitraBaru7 > 0)
+                        <span class="inline-flex items-center text-[10px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded shadow-sm">
+                            +{{ $mitraBaru7 }} minggu ini
+                        </span>
+                        @endif
+                    @else
+                    <span class="text-[11px] font-medium text-gray-400">Tak ada rekrutmen</span>
+                    @endif
+                </div>
+                {{-- Baris Info Mitra Non-Aktif --}}
+                <span class="text-[11px] font-medium text-rose-500 flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/></svg>
+                    {{ $totalMitraNonAktif ?? 0 }} dinonaktifkan
+                </span>
+            </div>
         </div> 
 
-        {{-- Stat 2: Hijau --}}
-        <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition duration-300 p-6">
+        {{-- Stat 2: Total Kegiatan (Pengganti Kartu Non-Aktif) --}}
+        <div class="bg-gradient-to-br from-rose-50 to-white rounded-2xl border border-rose-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-500 mb-1">Total Kegiatan</p>
+                    <p class="text-3xl font-bold text-rose-950">{{ $totalKegiatan ?? 0 }}</p>
+                </div>
+                <div class="w-12 h-12 bg-white shadow-sm rounded-full flex items-center justify-center border border-rose-100">
+                    <svg class="w-6 h-6 text-rose-600" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-3">
+                <span class="text-xs font-medium text-gray-400">Survei berjalan periode ini</span>
+            </div>
+        </div>
+
+        {{-- Stat 3: Tim Penilai --}}
+        <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-500 mb-1">Total Tim Penilai</p>
@@ -61,17 +89,20 @@
                     </svg>
                 </div>
             </div>
+            <div class="mt-3">
+                <span class="text-xs font-medium text-gray-400">Tim evaluator kinerja</span>
+            </div>
         </div>
 
-        {{-- Stat 3: Oranye --}}
-        <div class="bg-gradient-to-br from-orange-50 to-white rounded-2xl border border-orange-100 shadow-sm hover:shadow-md transition duration-300 p-6">
+        {{-- Stat 4: Status Bobot AHP --}}
+        <div class="bg-gradient-to-br from-orange-50 to-white rounded-2xl border border-orange-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500 mb-1">Status Bobot AHP</p>
+                    <p class="text-sm font-medium text-gray-500 mb-1">Bobot AHP</p>
                     @if($ahpValid)
-                        <p class="text-lg font-bold text-green-700 mt-1">Valid ✓ CR={{ $cr }}</p>
+                        <p class="text-lg font-bold text-green-700">Valid ✓ CR={{ $cr }}</p>
                     @else
-                        <p class="text-lg font-bold text-orange-600 mt-1">Belum Dikonfigurasi</p>
+                        <p class="text-lg font-bold text-orange-600">Belum Diset</p>
                     @endif
                 </div>
                 <div class="w-12 h-12 bg-white shadow-sm rounded-full flex items-center justify-center border {{ $ahpValid ? 'border-green-100' : 'border-orange-100' }}">
@@ -80,21 +111,18 @@
                     </svg>
                 </div>
             </div>
+            <div class="mt-3">
+                <span class="text-xs font-medium text-gray-400">Konsistensi rasio kriteria</span>
+            </div>
         </div>
 
-        {{-- Stat 4: Indigo/Ungu --}}
-        <div class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl border border-indigo-100 shadow-sm hover:shadow-md transition duration-300 p-6">
+        {{-- Stat 5: Status Periode --}}
+        <div class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl border border-indigo-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500 mb-1">Status Periode</p>
+                    <p class="text-sm font-medium text-gray-500 mb-1">Periode Aktif</p>
                     @if($periode)
-                        <p class="text-2xl font-bold text-indigo-950">{{ $periode->tahun }}</p>
-                        <span class="inline-block mt-1 px-3 py-1 text-[10px] font-bold tracking-wider uppercase rounded-full shadow-sm
-                            {{ $periode->status === 'aktif' ? 'bg-green-100 text-green-700 border border-green-200' :
-                               ($periode->status === 'draft' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
-                               'bg-gray-100 text-gray-600 border border-gray-200') }}">
-                            {{ $periode->status }}
-                        </span>
+                        <p class="text-3xl font-bold text-indigo-950">{{ $periode->tahun }}</p>
                     @else
                         <p class="text-lg font-bold text-gray-400">Belum Ada</p>
                     @endif
@@ -105,11 +133,21 @@
                     </svg>
                 </div>
             </div>
+            <div class="mt-3">
+                @if($periode)
+                <span class="inline-block px-3 py-1 text-[10px] font-bold tracking-wider uppercase rounded-full shadow-sm
+                    {{ $periode->status === 'aktif' ? 'bg-green-100 text-green-700 border border-green-200' :
+                       ($periode->status === 'draft' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
+                       'bg-gray-100 text-gray-600 border border-gray-200') }}">
+                    {{ $periode->status }}
+                </span>
+                @endif
+            </div>
         </div>
 
     </div>
 
-    {{-- Timeline Fase (Menggunakan shadow lebih lembut dan rounded lebih besar) --}}
+    {{-- Timeline Fase --}}
     <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
         <h2 class="text-xl font-bold text-gray-900 mb-6">
             Timeline Fase AMS {{ $periode ? $periode->tahun : '(Belum Ada Periode)' }}
@@ -398,9 +436,12 @@
                     </div>
                     <span class="px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider rounded-full">Bar Chart</span>
                 </div>
-                <div class="min-h-[300px]">
-                    <canvas id="chartNilaiTim" class="w-full"></canvas>
+                
+                {{-- PERUBAHAN DI SINI: MENGUNCI TINGGI GRAFIK JADI 300px --}}
+                <div class="relative h-[300px] w-full">
+                    <canvas id="chartNilaiTim"></canvas>
                 </div>
+                
             </div>
             @endif
 
@@ -422,6 +463,8 @@
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 </style>
+
+@endsection
 
 @push('scripts')
 <script>
@@ -455,11 +498,6 @@
         setInterval(updateClock, 1000);
     });
 </script>
-@endpush
-
-@endsection
-
-@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="{{ asset('js/dashboard-alive.js') }}"></script>
 <script>

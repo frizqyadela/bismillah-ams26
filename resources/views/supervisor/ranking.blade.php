@@ -94,9 +94,22 @@
                     @foreach($hasil as $h)
                     @php
                         $detail  = json_decode($h->detail_raw, true) ?? [];
-                        $usulan  = \App\Models\Usulan::with('tim')->where('id_periode', $periode->id)->where('id_mitra', $h->id_mitra)->first();
+                        
+                        // LOGIK MULTI-PASUKAN DIAMBIL TERUS DARI PANGKALAN DATA (PASTI BERJAYA)
+                        $daftarTim = \App\Models\Usulan::with('tim')
+                            ->where('id_periode', $periode->id)
+                            ->where('id_mitra', $h->id_mitra)
+                            ->get()
+                            ->pluck('tim.nama_tim')
+                            ->filter()
+                            ->unique();
+                            
                         $isTop5  = $h->ranking <= 5;
                         $isKonfirmasi = isset($konfirmasi[$h->id_mitra]);
+
+                        // LOGIKA DETEKSI DRAF OVERRIDE
+                        $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $h->id_mitra) + 1;
+                        $isOverrideDraft = !$sudahKonfirmasi && ($rankAsli != $h->ranking);
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $isTop5 ? 'bg-yellow-50/20' : '' }}">
                         <td class="px-4 py-3 text-center">
@@ -110,7 +123,17 @@
                             </div>
                         </td>
                         <td class="px-4 py-3">
-                            <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama }}</p>
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama }}</p>
+                                
+                                {{-- TANDA DRAF OVERRIDE --}}
+                                @if($isOverrideDraft)
+                                <span class="text-[10px] bg-blue-100 border border-blue-200 text-blue-700 px-1.5 py-0.5 rounded font-bold tracking-wide flex items-center gap-1 cursor-help" 
+                                      title="Ranking ini telah Anda ubah secara manual. (Ranking Asli Sistem: #{{ $rankAsli }})">
+                                    🔄 Draf Override
+                                </span>
+                                @endif
+                            </div>
                             <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->sobat_id }}</p>
                             @if($pernahMenang->contains($h->id_mitra))
                             <span class="inline-block mt-0.5 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
@@ -118,11 +141,20 @@
                             </span>
                             @endif
                         </td>
+                        
+                        {{-- PAPARAN BADGE MULTI-PASUKAN --}}
                         <td class="px-4 py-3">
-                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                                {{ $usulan?->tim->nama_tim ?? '-' }}
-                            </span>
+                            <div class="flex flex-wrap gap-1 mt-1">
+                                @forelse($daftarTim as $namaTim)
+                                    <span class="inline-block px-2.5 py-0.5 bg-gray-100 border border-gray-200 text-gray-600 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                                        {{ $namaTim }}
+                                    </span>
+                                @empty
+                                    <span class="text-gray-400 italic text-[10px]">-</span>
+                                @endforelse
+                            </div>
                         </td>
+                        
                         @foreach($kriteria as $k)
                         <td class="px-3 py-3 text-center text-sm text-gray-700">
                             {{ $detail[$k->kode] ?? '—' }}
@@ -130,6 +162,10 @@
                         @endforeach
                         <td class="px-4 py-3 text-center">
                             <span class="text-base font-bold text-blue-700">{{ round($h->nilai_akhir, 4) }}</span>
+                            {{-- Tampilkan info rank asli jika sedang dalam mode draf override --}}
+                            @if($isOverrideDraft)
+                                <div class="text-[9px] text-gray-400 mt-0.5">Asli: #{{ $rankAsli }}</div>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-center">
                             @if($isKonfirmasi)
@@ -161,6 +197,197 @@
             </p>
         </div>
     </div>
+    @else
+{{-- Form Override/Swap — hanya tampil sebelum konfirmasi --}}
+    <div class="bg-white rounded-xl border border-amber-300 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-amber-200 bg-amber-50 flex items-center gap-3">
+            <svg class="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm0 3.5L20.5 19h-17L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg>
+            <div>
+                <h3 class="font-bold text-amber-900">Override / Tukar Posisi Ranking</h3>
+                <p class="text-xs text-amber-700 mt-0.5">
+                    Pilih mitra dari Top 5 yang ingin diganti, lalu pilih penggantinya.
+                    Jika pengganti juga berasal dari Top 5, posisi keduanya akan ditukar (swap).
+                </p>
+            </div>
+        </div>
+        <div class="p-6">
+            @if(session('error'))
+            <div class="flex items-center gap-3 p-3 mb-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                {{ session('error') }}
+            </div>
+            @endif
+
+            {{-- Data Top 5 untuk JS (Sudah disesuaikan agar membaca $hasil yang terurut) --}}
+            <script>
+                const top5Data = @json($top5Sistem->map(fn($t) => ['id' => $t->id_mitra, 'nama' => $t->mitra->nama, 'ranking' => $t->ranking]));
+                const semuaUsulan = @json($hasil->map(fn($h) => ['id' => $h->id_mitra, 'nama' => $h->mitra->nama, 'ranking' => $h->ranking]));
+            </script>
+
+            <form id="formOverride" action="{{ route('supervisor.override') }}" method="POST">
+                @csrf
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                    {{-- Kolom 1: Mitra dari Top 5 yang akan diganti --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">
+                            Kolom 1 — Mitra Top 5 yang Diganti
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <select id="selectDiganti" name="id_mitra_diganti" required
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
+                            <option value="">-- Pilih dari Top 5 --</option>
+                            @foreach($top5Sistem as $t)
+                            <option value="{{ $t->id_mitra }}" data-ranking="{{ $t->ranking }}">
+                                #{{ $t->ranking }} — {{ $t->mitra->nama }}
+                            </option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-gray-400 mt-1">Hanya menampilkan 5 mitra rekomendasi sistem.</p>
+                    </div>
+
+                    {{-- Kolom 2: Mitra pengganti (Menggunakan $hasil agar urut ranking) --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">
+                            Kolom 2 — Mitra Pengganti
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <select id="selectBaru" name="id_mitra_baru" required
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
+                            <option value="">-- Pilih Pengganti --</option>
+                            @foreach($hasil as $h)
+                            <option value="{{ $h->id_mitra }}"
+                                data-id="{{ $h->id_mitra }}"
+                                class="opt-pengganti">
+                                #{{ $h->ranking }} — {{ $h->mitra->nama }}
+                            </option>
+                            @endforeach
+                        </select>
+                        <p id="infoSwap" class="text-xs mt-1 text-gray-400 hidden"></p>
+                        <p class="text-xs text-gray-400 mt-0.5">Menampilkan seluruh mitra yang disusun rapi berdasarkan Ranking SMART.</p>
+                    </div>
+                </div>
+
+                {{-- Preview hasil swap --}}
+                <div id="previewSwap" class="hidden mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+                    <p class="font-semibold mb-1">📋 Preview Hasil Override:</p>
+                    <p id="previewTeks"></p>
+                </div>
+
+                {{-- Alasan override --}}
+                <div class="mt-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Alasan Override <span class="text-red-500">*</span>
+                    </label>
+                    <textarea name="catatan" required minlength="10" maxlength="500" rows="2"
+                        placeholder="Contoh: Mitra memiliki rekam jejak lebih baik secara kualitatif berdasarkan pertimbangan lapangan..."
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"></textarea>
+                    <p class="text-xs text-gray-400 mt-0.5">Minimal 10 karakter. Alasan ini akan tersimpan sebagai catatan audit.</p>
+                </div>
+
+                <div class="mt-4 flex justify-end">
+                    <button type="submit" id="btnOverride"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-semibold text-sm transition shadow">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M7.5 21H2V9l5.5 3V21zm7-9.5l-3.5 2V21H16V11.5zm4.5-3L13.5 12V21H22V8.5l-3-1z"/></svg>
+                        Terapkan Override
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const selDiganti = document.getElementById('selectDiganti');
+        const selBaru    = document.getElementById('selectBaru');
+        const infoSwap   = document.getElementById('infoSwap');
+        const preview    = document.getElementById('previewSwap');
+        const previewTeks= document.getElementById('previewTeks');
+        const form       = document.getElementById('formOverride');
+
+        // Setiap kali kolom 1 berubah, update disable di kolom 2
+        selDiganti.addEventListener('change', function () {
+            const idDiganti = parseInt(this.value);
+            const opts = selBaru.querySelectorAll('option.opt-pengganti');
+
+            opts.forEach(opt => {
+                const id = parseInt(opt.dataset.id);
+                opt.disabled = (id === idDiganti);
+                if (id === idDiganti) opt.selected = false;
+            });
+
+            if (parseInt(selBaru.value) === idDiganti) {
+                selBaru.value = '';
+            }
+
+            updatePreview();
+        });
+
+        selBaru.addEventListener('change', updatePreview);
+
+        function updatePreview() {
+            const idDiganti  = parseInt(selDiganti.value);
+            const idBaru     = parseInt(selBaru.value);
+
+            if (!idDiganti || !idBaru) {
+                preview.classList.add('hidden');
+                infoSwap.classList.add('hidden');
+                return;
+            }
+
+            const mDiganti = top5Data.find(m => m.id === idDiganti);
+            const mBaru    = semuaUsulan.find(m => m.id === idBaru);
+            const mBaruTop5= top5Data.find(m => m.id === idBaru);
+
+            if (!mDiganti || !mBaru) return;
+
+            let teks = '';
+            if (mBaruTop5) {
+                teks = `✅ <strong>${mBaru.nama}</strong> (saat ini #${mBaruTop5.ranking}) akan naik ke posisi <strong>#${mDiganti.ranking}</strong>, 
+                        dan <strong>${mDiganti.nama}</strong> akan turun ke posisi <strong>#${mBaruTop5.ranking}</strong>.`;
+                infoSwap.textContent = `↔ Tukar posisi #${mDiganti.ranking} ↔ #${mBaruTop5.ranking}`;
+                infoSwap.className = 'text-xs mt-1 text-blue-600 font-semibold';
+            } else {
+                teks = `✅ <strong>${mBaru.nama}</strong> (saat ini #${mBaru.ranking}) akan naik pesat ke posisi <strong>#${mDiganti.ranking}</strong>. 
+                        <strong>${mDiganti.nama}</strong> keluar dari Top 5.`;
+                infoSwap.textContent = `↑ Mitra #${mBaru.ranking} masuk ke posisi #${mDiganti.ranking}`;
+                infoSwap.className = 'text-xs mt-1 text-amber-600 font-semibold';
+            }
+
+            previewTeks.innerHTML = teks;
+            preview.classList.remove('hidden');
+            infoSwap.classList.remove('hidden');
+        }
+
+form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const idDiganti  = parseInt(selDiganti.value);
+            const idBaru     = parseInt(selBaru.value);
+            const mDiganti   = top5Data.find(m => m.id === idDiganti);
+            const mBaru      = semuaUsulan.find(m => m.id === idBaru);
+            const mBaruTop5  = top5Data.find(m => m.id === idBaru);
+
+            // --- GANTI BAGIAN INI ---
+            let msg = mBaruTop5
+                ? `Anda akan menukar posisi <strong>${mDiganti?.nama}</strong> (#${mDiganti?.ranking}) dengan <strong>${mBaru?.nama}</strong> (#${mBaruTop5.ranking}).<br><br><strong style="color:#0284c7">Tindakan ini hanya mengubah draf urutan sementara (belum final).</strong>`
+                : `Anda akan menempatkan <strong>${mBaru?.nama}</strong> (#${mBaru?.ranking}) ke posisi <strong>#${mDiganti?.ranking}</strong> menggantikan <strong>${mDiganti?.nama}</strong>.<br><br><strong style="color:#0284c7">Tenang, aksi ini hanya mengubah draf urutan. Anda masih bisa mengubahnya lagi sebelum menekan tombol hijau Konfirmasi Final.</strong>`;
+            // ------------------------
+
+            if (typeof amsConfirm === 'function') {
+                amsConfirm({
+                    title: 'Lakukan Override Ranking?',
+                    message: msg,
+                    type: 'warning',
+                    confirmText: 'Ya, Terapkan',
+                    cancelText: 'Batal',
+                    onConfirm: () => form.submit()
+                });
+            } else {
+                form.submit();
+            }
+        });
+    })();
+    </script>
     @endif
 
     @endif

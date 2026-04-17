@@ -8,7 +8,8 @@ class HasilSmart extends Model
     protected $table = 'hasil_smart';
     protected $fillable = [
         'id_periode', 'id_mitra', 'nilai_akhir',
-        'ranking', 'detail_utility', 'detail_raw'
+        'ranking', 'detail_utility', 'detail_raw',
+        'catatan_override' // <--- TAMBAHKAN BARIS INI
     ];
  
     protected $casts = [

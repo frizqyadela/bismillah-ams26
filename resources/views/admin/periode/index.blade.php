@@ -63,12 +63,38 @@
                 </div>
             </div>
             <div class="flex gap-2">
-                {{-- Tombol Edit Jadwal — tampil HANYA JIKA fase sudah pernah dibuat ($faseDone = true) --}}
+                {{-- Tombol Edit Jadwal — Tampilan Seragam dengan Tutup Periode --}}
                 @if($faseDone)
-                <a href="{{ route('admin.periode.edit', $p->id) }}"
-                   class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
-                    Edit Jadwal
-                </a>
+                    @php
+                        // Cek apakah perhitungan SMART sudah ada untuk periode ini
+                        $smartDihitung = \App\Models\HasilSmart::where('id_periode', $p->id)->exists();
+                    @endphp
+                    
+                    @if($smartDihitung)
+                        {{-- Tombol Versi Terkunci (Sama dengan bentukan Tutup Periode Disable) --}}
+                        {{-- Tombol Edit Jadwal Terkunci - VERSI FIX (Tanpa Kotak Kosong) --}}
+                        <button type="button" 
+                            onclick="amsToast({
+                                message: 'Jadwal Terkunci! Selesaikan atau Reset perhitungan SMART terlebih dahulu jika ingin mengubah jadwal.',
+                                type: 'warning'
+                            })"
+                            class="px-3 py-1.5 text-sm border border-gray-200 text-gray-300 bg-white rounded-lg cursor-not-allowed flex items-center gap-1.5"
+                            title="Jadwal sudah dikunci oleh sistem">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                            Edit Jadwal
+                        </button>
+                    @else
+                        {{-- Tombol Versi Aktif (Warna Biru) --}}
+                        <a href="{{ route('admin.periode.edit', $p->id) }}" 
+                            class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            Edit Jadwal
+                        </a>
+                    @endif
                 @endif
 
                 @if($p->status === 'aktif')

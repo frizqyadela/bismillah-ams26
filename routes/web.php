@@ -39,6 +39,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('/mitra', MitraController::class);
     Route::resource('/tim', TimController::class);
     Route::patch('/akun/{akun}/reset-password', [AkunController::class, 'resetPassword'])->name('akun.reset-password');
+    Route::patch('/akun/{akun}/toggle', [AkunController::class, 'toggleStatus'])->name('akun.toggle');
     Route::resource('/akun', AkunController::class);
     Route::resource('/kegiatan', KegiatanController::class);
     Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');

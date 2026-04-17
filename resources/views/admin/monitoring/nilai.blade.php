@@ -186,11 +186,19 @@
                             </div>
                             <p class="text-xs text-gray-400 font-mono">{{ $row['kode_mitra'] }}</p>
                         </td>
-                        <td class="px-4 py-3">
-                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
-                                {{ $row['tim'] }}
-                            </span>
-                        </td>
+                        <td class="py-4 px-4 border-b border-gray-100">
+    <div class="flex flex-wrap gap-1">
+        @php 
+            // UBAH $r menjadi $row di sini
+            $daftarTim = is_array($row['tim']) ? $row['tim'] : [$row['tim']]; 
+        @endphp
+        @foreach($daftarTim as $namaTim)
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md border border-blue-200">
+                {{ $namaTim }}
+            </span>
+        @endforeach
+    </div>
+</td>
                         {{-- C1 --}}
                         <td class="px-3 py-3 text-center">
                             @if($row['c1'])

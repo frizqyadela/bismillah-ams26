@@ -198,13 +198,15 @@
                                 </div>
                                 <div>
                                     <p class="text-sm font-medium text-gray-900">{{ $u->mitra->nama }}</p>
-                                    <p class="text-xs text-gray-400 font-mono">{{ $u->mitra->sobat_id }}</p>
+                                    <p class="text-xs text-gray-400 font-mono">{{ $u->mitra->kode_mitra ?? $u->mitra->sobat_id }}</p>
                                 </div>
                                 @if($sudahDiisi)
                                 <span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">✓ Dinilai</span>
                                 @endif
                             </div>
                         </td>
+
+                        {{-- Kolom Nilai C1 --}}
                         <td class="py-4 px-4 text-center border-r border-gray-100">
                             @php
                                 $kmsC1 = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
@@ -214,12 +216,15 @@
                                 $c1Values = $kmsC1->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
                                 $c1Auto = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : null;
                             @endphp
+                            
                             @if($c1Auto !== null)
-                                <span class="inline-block px-3 py-1.5 rounded-full text-sm font-bold
-                                    {{ $c1Auto >= 80 ? 'bg-green-100 text-green-700' : ($c1Auto >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700') }}">
+                                <button type="button" onclick="openC1Detail({{ $u->id_mitra }}, '{{ addslashes($u->mitra->nama) }}')"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-bold transition
+                                {{ $c1Auto >= 80 ? 'bg-green-100 text-green-700 hover:bg-green-200' : ($c1Auto >= 50 ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200' : 'bg-red-100 text-red-700 hover:bg-red-200') }}">
                                     {{ $c1Auto }}
-                                </span>
-                                <div class="text-xs text-gray-400 mt-1">dari {{ $c1Values->count() }} kegiatan</div>
+                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                                </button>
+                                <div class="text-xs text-gray-400 mt-1">Rata-rata {{ $c1Values->count() }} kegiatan</div>
                             @else
                                 <a href="{{ route('ketua-tim.pengumpulan') }}"
                                     class="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-orange-800 font-medium">
@@ -228,15 +233,16 @@
                                 </a>
                             @endif
                         </td>
+
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c2]" {{ $smartDihitung ? 'disabled' : '' }}"
+                            <input type="number" name="nilai[{{ $idx }}][c2]" {{ $smartDihitung ? 'disabled' : '' }}
                                 value="{{ old("nilai.$idx.c2", $nm?->c2) }}"
                                 min="1" max="100" step="0.01"
                                 placeholder="0"
                                 class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         </td>
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c3]" {{ $smartDihitung ? 'disabled' : '' }}"
+                            <input type="number" name="nilai[{{ $idx }}][c3]" {{ $smartDihitung ? 'disabled' : '' }}
                                 value="{{ old("nilai.$idx.c3", $nm?->c3) }}"
                                 min="1" max="100" step="0.01"
                                 placeholder="0"
@@ -282,16 +288,6 @@
     </button>
     <div id="panduan-content" class="hidden border-t border-gray-200 p-5 space-y-4">
         <div class="bg-gray-50 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-2">C1 — Ketepatan Waktu:</h3>
-            <ul class="space-y-1 text-sm text-gray-700">
-                <li>• 90–100: Selalu tepat waktu, tidak pernah terlambat</li>
-                <li>• 75–89: Jarang terlambat, terlambat maks 1x per kegiatan</li>
-                <li>• 60–74: Kadang terlambat, masih dalam toleransi</li>
-                <li>• 45–59: Sering terlambat, perlu peringatan</li>
-                <li>• &lt;45: Sangat sering terlambat, tidak kooperatif</li>
-            </ul>
-        </div>
-        <div class="bg-gray-50 rounded-lg p-4">
             <h3 class="font-bold text-gray-900 mb-2">C2 — Kualitas Data:</h3>
             <ul class="space-y-1 text-sm text-gray-700">
                 <li>• 90–100: Data sangat akurat, lengkap, tidak ada kesalahan</li>
@@ -317,12 +313,55 @@
 @endif
 </div>
 
-{{-- Modal Detail C4 --}}
+{{-- Data kegiatan per mitra untuk disuplai ke JS Modal --}}
+@php
+$kegiatanPerMitra = [];
+foreach($kandidat as $u) {
+    $kms = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+        ->where('id_tim', $tim->id)
+        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+        ->with('kegiatan')
+        ->get();
+    $kegiatanPerMitra[$u->id_mitra] = $kms;
+}
+@endphp
+
+{{-- ========================================================= --}}
+{{-- MODAL DETAIL C1 (Ketepatan Waktu)                           --}}
+{{-- ========================================================= --}}
+<div id="modal-c1" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl mx-4">
+        <div class="flex items-center justify-between p-5 border-b border-gray-200">
+            <div>
+                <h3 class="text-lg font-bold text-gray-900">Rincian Perhitungan C1</h3>
+                <p class="text-sm text-gray-500" id="c1-mitra-nama"></p>
+            </div>
+            <button onclick="document.getElementById('modal-c1').classList.add('hidden')"
+                class="p-1 rounded-lg hover:bg-gray-100 text-gray-500">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+        </div>
+        <div class="p-4 bg-blue-50 border-b border-blue-100 text-xs text-blue-800">
+            Rumus: <strong>100 - (Hari Terlambat × 10)</strong>. Batas minimal adalah 0. Nilai akhir C1 adalah rata-rata dari seluruh kegiatan di bawah ini.
+        </div>
+        <div id="c1-list" class="p-4 space-y-3 max-h-72 overflow-y-auto"></div>
+        <div class="p-4 border-t border-gray-200">
+            <button onclick="document.getElementById('modal-c1').classList.add('hidden')"
+                class="w-full py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium text-sm">
+                Tutup Rincian
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- ========================================================= --}}
+{{-- MODAL DETAIL C4 (Jumlah Kegiatan)                           --}}
+{{-- ========================================================= --}}
 <div id="modal-c4" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
         <div class="flex items-center justify-between p-5 border-b border-gray-200">
             <div>
-                <h3 class="text-lg font-bold text-gray-900">Detail Kegiatan</h3>
+                <h3 class="text-lg font-bold text-gray-900">Detail Kegiatan (C4)</h3>
                 <p class="text-sm text-gray-500" id="c4-mitra-nama"></p>
             </div>
             <button onclick="document.getElementById('modal-c4').classList.add('hidden')"
@@ -340,21 +379,11 @@
     </div>
 </div>
 
-{{-- Data kegiatan per mitra untuk modal --}}
-@php
-$kegiatanPerMitra = [];
-foreach($kandidat as $u) {
-    $kms = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
-        ->where('id_tim', $tim->id)
-        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-        ->with('kegiatan')
-        ->get();
-    $kegiatanPerMitra[$u->id_mitra] = $kms;
-}
-@endphp
-
 @push('scripts')
 <script>
+const namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+// --- Data untuk Modal C4 ---
 const kegiatanData = {
     @foreach($kandidat as $u)
     {{ $u->id_mitra }}: [
@@ -365,8 +394,6 @@ const kegiatanData = {
     @endforeach
 };
 
-const namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-
 function openC4Detail(mitraId, namaM) {
     document.getElementById('c4-mitra-nama').textContent = namaM;
     const list = document.getElementById('c4-list');
@@ -376,7 +403,7 @@ function openC4Detail(mitraId, namaM) {
         list.innerHTML = '<p class="text-center text-gray-400 py-4 text-sm">Belum ada kegiatan</p>';
     } else {
         list.innerHTML = data.map(k => `
-            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
                 <div class="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0"></div>
                 <div class="flex-1">
                     <p class="font-medium text-gray-900 text-sm">${k.nama}</p>
@@ -388,6 +415,115 @@ function openC4Detail(mitraId, namaM) {
     document.getElementById('modal-c4').classList.remove('hidden');
 }
 
+// --- Data untuk Modal C1 ---
+const c1Data = {
+    @foreach($kandidat as $u)
+    {{ $u->id_mitra }}: [
+        @foreach($kegiatanPerMitra[$u->id_mitra] as $km)
+        @php
+            $c1_item = $km->hitungC1();
+            $tgl_d = $km->tanggal_deadline ? $km->tanggal_deadline->format('d M Y') : '-';
+            $tgl_p = $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('d M Y') : '-';
+            $diff = ($km->tanggal_pengumpulan && $km->tanggal_deadline) ? $km->tanggal_pengumpulan->diffInDays($km->tanggal_deadline, false) * -1 : 0;
+            
+            $status_telat = '';
+            if($c1_item === null) $status_telat = 'Belum diisi';
+            elseif($diff <= 0) $status_telat = 'Tepat waktu';
+            else $status_telat = 'Telat ' . abs($diff) . ' hari';
+
+            $warnaBadge = $c1_item === null ? 'bg-gray-100 text-gray-500' : ($c1_item >= 80 ? 'bg-green-100 text-green-700' : ($c1_item >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'));
+        @endphp
+        { 
+            nama: "{{ addslashes($km->kegiatan->nama_kegiatan) }}", 
+            deadline: "{{ $tgl_d }}",
+            pengumpulan: "{{ $tgl_p }}",
+            status: "{{ $status_telat }}",
+            nilai: "{{ $c1_item !== null ? $c1_item : 'N/A' }}",
+            warna: "{{ $warnaBadge }}"
+        },
+        @endforeach
+    ],
+    @endforeach
+};
+
+function openC1Detail(mitraId, namaM) {
+    document.getElementById('c1-mitra-nama').textContent = namaM;
+    const list = document.getElementById('c1-list');
+    const data = c1Data[mitraId] || [];
+
+    if (data.length === 0) {
+        list.innerHTML = '<p class="text-center text-gray-400 py-4 text-sm">Belum ada data pengumpulan.</p>';
+    } else {
+        let html = '';
+        let totalSkor = 0;
+        let countValid = 0;
+        let detailSkor = [];
+
+        data.forEach(k => {
+            html += `
+                <div class="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+                    <div class="flex justify-between items-start mb-2 border-b border-gray-100 pb-2">
+                        <p class="font-bold text-gray-900 text-sm flex-1 pr-2">${k.nama}</p>
+                        <span class="px-2 py-0.5 rounded text-xs font-bold ${k.warna}">Skor: ${k.nilai}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-xs">
+                        <div>
+                            <p class="text-gray-400 mb-0.5">Deadline:</p>
+                            <p class="font-medium text-gray-800">${k.deadline}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 mb-0.5">Dikumpulkan:</p>
+                            <p class="font-medium text-gray-800">${k.pengumpulan}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 mb-0.5">Status:</p>
+                            <p class="font-medium text-gray-800">${k.status}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Kumpulkan nilai yang bukan N/A untuk dihitung rata-ratanya
+            if (k.nilai !== 'N/A') {
+                totalSkor += parseFloat(k.nilai);
+                countValid++;
+                detailSkor.push(k.nilai);
+            }
+        });
+
+        // Tambahkan Kotak Rumus Perhitungan di bagian bawah modal
+        if (countValid > 0) {
+            let rataRata = (totalSkor / countValid).toFixed(1);
+            if (rataRata.endsWith('.0')) rataRata = parseInt(rataRata); // Hilangkan .0 jika bulat
+
+            let rumusTeks = detailSkor.join(' + ');
+            
+            html += `
+                <div class="mt-4 p-4 bg-[#e8f0fe] border border-[#002b6a]/20 rounded-lg">
+                    <p class="text-xs text-[#002b6a] font-semibold mb-2">Simulasi Perhitungan Rata-rata C1:</p>
+                    <div class="flex items-center flex-wrap gap-2 text-sm text-[#002b6a] font-mono bg-white px-3 py-2 rounded border border-[#002b6a]/10 shadow-sm">
+                        <span>( ${rumusTeks} )</span>
+                        <span class="text-gray-400">÷</span>
+                        <span>${countValid} kegiatan</span>
+                        <span class="text-gray-400">=</span>
+                        <span class="font-bold text-lg text-green-700">${rataRata}</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            html += `
+                <div class="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg text-center text-xs text-gray-500">
+                    Belum ada nilai kegiatan yang bisa dihitung rata-ratanya.
+                </div>
+            `;
+        }
+
+        list.innerHTML = html;
+    }
+    document.getElementById('modal-c1').classList.remove('hidden');
+}
+
+// --- Fungsionalitas Tooltip & Panduan ---
 function toggleTooltip(id) {
     const el = document.getElementById(id);
     el.classList.toggle('hidden');

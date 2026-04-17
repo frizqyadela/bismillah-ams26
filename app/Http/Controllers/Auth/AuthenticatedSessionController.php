@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
-
 class AuthenticatedSessionController extends Controller
 {
     /**
@@ -26,7 +25,22 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        // 1. Cek username dan password (Bawaan Breeze)
         $request->authenticate();
+
+        // 2. GEMBOK BARU: Cek Status Aktif
+        // Jika status_aktif bernilai 0 (false), maka tendang keluar!
+        if (!Auth::user()->status_aktif) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'username' => 'Login Gagal! Akun Anda telah dinonaktifkan. Silakan hubungi Admin.',
+            ]);
+        }
+
+        // 3. Jika aman dan aktif, lanjutkan masuk sistem
         $request->session()->regenerate();
 
         $role = Auth::user()->role;

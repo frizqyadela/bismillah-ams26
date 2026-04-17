@@ -67,7 +67,10 @@
 
             {{-- Rank 2 (Perak) --}}
             @if($top5->count() >= 2)
-            @php $r2 = $top5->get(1); $u2 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r2->id_mitra)->first(); @endphp
+            @php 
+                $r2 = $top5->get(1); 
+                $t2 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r2->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+            @endphp
             <div class="flex flex-col items-center w-1/3 max-w-[160px]">
                 <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
                      style="background: linear-gradient(135deg, #f3f4f6, #9ca3af)">
@@ -75,7 +78,7 @@
                 </div>
                 <div class="text-center mb-4 px-2">
                     <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r2->mitra->nama }}</p>
-                    <p class="text-[10px] sm:text-xs text-gray-500 mt-1">{{ $u2?->tim->nama_tim ?? '-' }}</p>
+                    <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t2) ? implode(' & ', $t2) : '-' }}</p>
                     <div class="mt-2 px-2 py-1 sm:px-3 sm:py-1.5 bg-gray-50 border border-gray-200 rounded-lg shadow-sm inline-block">
                         <p class="text-sm sm:text-lg font-black text-gray-700">{{ round($r2->nilai_akhir, 4) }}</p>
                     </div>
@@ -89,7 +92,10 @@
 
             {{-- Rank 1 (Emas) --}}
             @if($top5->count() >= 1)
-            @php $r1 = $top5->get(0); $u1 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r1->id_mitra)->first(); @endphp
+            @php 
+                $r1 = $top5->get(0); 
+                $t1 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r1->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+            @endphp
             <div class="flex flex-col items-center w-1/3 max-w-[180px] -mt-10">
                 <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full flex items-center justify-center mb-4 shadow-xl border-4 border-white ring-4 ring-yellow-100 z-10"
                      style="background: linear-gradient(135deg, #fde047, #f59e0b, #d97706)">
@@ -97,7 +103,7 @@
                 </div>
                 <div class="text-center mb-4 px-2">
                     <p class="font-black text-base sm:text-lg text-gray-900 leading-tight">{{ $r1->mitra->nama }}</p>
-                    <p class="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium">{{ $u1?->tim->nama_tim ?? '-' }}</p>
+                    <p class="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium leading-tight">{{ !empty($t1) ? implode(' & ', $t1) : '-' }}</p>
                     <div class="mt-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg border border-yellow-300 shadow-sm inline-block"
                          style="background: linear-gradient(135deg, #fefce8, #fef9c3)">
                         <p class="text-lg sm:text-2xl font-black text-yellow-700">{{ round($r1->nilai_akhir, 4) }}</p>
@@ -112,7 +118,10 @@
 
             {{-- Rank 3 (Perunggu) --}}
             @if($top5->count() >= 3)
-            @php $r3 = $top5->get(2); $u3 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r3->id_mitra)->first(); @endphp
+            @php 
+                $r3 = $top5->get(2); 
+                $t3 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r3->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+            @endphp
             <div class="flex flex-col items-center w-1/3 max-w-[160px]">
                 <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
                      style="background: linear-gradient(135deg, #fdba74, #ea580c)">
@@ -120,7 +129,7 @@
                 </div>
                 <div class="text-center mb-4 px-2">
                     <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r3->mitra->nama }}</p>
-                    <p class="text-[10px] sm:text-xs text-gray-500 mt-1">{{ $u3?->tim->nama_tim ?? '-' }}</p>
+                    <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t3) ? implode(' & ', $t3) : '-' }}</p>
                     <div class="mt-2 px-2 py-1 sm:px-3 sm:py-1.5 bg-orange-50 border border-orange-200 rounded-lg shadow-sm inline-block">
                         <p class="text-sm sm:text-lg font-black text-orange-700">{{ round($r3->nilai_akhir, 4) }}</p>
                     </div>
@@ -205,7 +214,14 @@
                     @foreach($top5 as $h)
                     @php
                         $detail = json_decode($h->detail_raw, true) ?? [];
-                        $usulan = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$h->id_mitra)->first();
+                        // Ambil semua tim untuk kandidat ini di tabel
+                        $daftarTim = \App\Models\Usulan::with('tim')
+                            ->where('id_periode',$periode->id)
+                            ->where('id_mitra',$h->id_mitra)
+                            ->get()
+                            ->pluck('tim.nama_tim')
+                            ->filter()
+                            ->unique();
                     @endphp
                     <tr class="mitra-row hover:bg-blue-50/30 transition" data-nama="{{ strtolower($h->mitra->nama) }}">
                         <td class="py-4 px-6">
@@ -219,9 +235,17 @@
                         </td>
                         <td class="py-4 px-6">
                             <p class="font-bold text-gray-900 text-sm">{{ $h->mitra->nama }}</p>
-                            <span class="inline-block mt-1 px-2.5 py-0.5 bg-gray-100 border border-gray-200 text-gray-600 rounded-md text-[10px] font-bold uppercase tracking-wider">
-                                {{ $usulan?->tim->nama_tim ?? '-' }}
-                            </span>
+                            
+                            {{-- Modifikasi Badge Tim menjadi Multi-Tim --}}
+                            <div class="flex flex-wrap gap-1 mt-1">
+                                @forelse($daftarTim as $namaTim)
+                                    <span class="inline-block px-2.5 py-0.5 bg-gray-100 border border-gray-200 text-gray-600 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                                        {{ $namaTim }}
+                                    </span>
+                                @empty
+                                    <span class="text-gray-400 italic text-[10px]">-</span>
+                                @endforelse
+                            </div>
                         </td>
                         @foreach($kriteria as $k)
                         <td class="py-4 px-3 text-center text-sm font-medium text-gray-600">{{ $detail[$k->kode] ?? '—' }}</td>
@@ -241,19 +265,16 @@
             </table>
         </div>
 
-        {{-- Tombol Konfirmasi --}}
+{{-- Tombol Konfirmasi --}}
         <div class="p-6 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between mt-auto">
             @if(!$sudahKonfirmasi)
             <div class="flex-1 max-w-xl mx-auto">
-                <form action="{{ route('supervisor.konfirmasi') }}" method="POST"
-                      onsubmit="return confirm('Konfirmasi Top 5 ini sebagai mitra teladan AMS {{ $periode->tahun }}?\n\nAksi ini tidak bisa dibatalkan.')">
-                    @csrf
-                    <button type="submit"
-                        class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-xl font-bold hover:from-emerald-600 hover:to-green-700 transition shadow-md shadow-emerald-500/30 flex items-center justify-center gap-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        Konfirmasi Top 5 Sebagai Mitra Teladan AMS {{ $periode->tahun }}
-                    </button>
-                </form>
+                {{-- Diubah menjadi tombol Link/Redirect ke halaman Ranking --}}
+                <a href="{{ route('supervisor.ranking') }}"
+                    class="w-full flex items-center justify-center gap-2 py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-bold hover:from-blue-700 hover:to-blue-800 transition shadow-md shadow-blue-500/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    Tinjau & Konfirmasi Top 5 di Halaman Ranking →
+                </a>
             </div>
             @else
             <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-4 py-2">
@@ -262,7 +283,7 @@
                     Top 5 Telah Dikonfirmasi
                 </span>
                 <a href="{{ route('supervisor.ranking') }}" class="text-sm text-blue-600 hover:text-blue-800 font-bold underline decoration-2 underline-offset-4 transition">
-                    Lihat detail & opsi override →
+                    Lihat detail laporan →
                 </a>
             </div>
             @endif
@@ -313,7 +334,6 @@ function filterMitra() {
     // Jalankan pertama kali saat halaman dimuat
     document.addEventListener('DOMContentLoaded', function() {
         updateClock();
-        // Update setiap 1000 milidetik (1 detik)
         setInterval(updateClock, 1000);
     });
 </script>

@@ -6,7 +6,7 @@ use App\Models\Periode;
 use App\Models\Usulan;
 use App\Models\PenilaianAdministrasi;
 use App\Models\FasePeriode;
-use App\Models\KegiatanMitra;
+use App\Models\HasilSmart; // Tambahkan ini
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,21 +28,49 @@ class TimKeuanganController extends Controller
         $totalKandidat  = 0;
         $totalSudahC5   = 0;
         $faseAktif      = null;
+        $topKandidatKeuangan = [];
+        $rataNilaiTim   = [];
  
         if ($periode) {
-            $totalKandidat = Usulan::where('id_periode', $periode->id)
-                                   ->distinct('id_mitra')->count('id_mitra');
+            $totalKandidat = \App\Models\Usulan::where('id_periode', $periode->id)->count();
+            $totalSudahC5 = \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)->count();
  
-            $totalSudahC5 = PenilaianAdministrasi::where('id_periode', $periode->id)->count();
- 
-            $faseAktif = FasePeriode::where('id_periode', $periode->id)
+            $faseAktif = \App\Models\FasePeriode::where('id_periode', $periode->id)
                                     ->where('tanggal_buka', '<=', now())
                                     ->where('tanggal_tutup', '>=', now())
                                     ->first();
+
+            $semuaTim = \App\Models\Tim::all();
+
+            $topKandidatKeuangan = \App\Models\PenilaianAdministrasi::with(['mitra'])
+                ->where('id_periode', $periode->id)
+                ->orderByDesc('c5')
+                ->take(5)
+                ->get()
+                ->map(function($p) use ($semuaTim) {
+                    $tim = $semuaTim->firstWhere('id', $p->id_tim);
+                    return [
+                        'nama'  => $p->mitra->nama ?? '-',
+                        'tim'   => $tim ? $tim->nama_tim : '-',
+                        'nilai' => $p->c5
+                    ];
+                })->toArray();
+
+            $semuaNilaiC5 = \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)
+                                ->get()
+                                ->groupBy('id_tim');
+
+            $rataNilaiTim = $semuaTim->map(function($t) use ($semuaNilaiC5) {
+                $nilaiTimIni = $semuaNilaiC5->get($t->id);
+                return [
+                    'nama_tim'  => $t->nama_tim,
+                    'rata_rata' => $nilaiTimIni && $nilaiTimIni->isNotEmpty() ? round($nilaiTimIni->avg('c5'), 2) : 0,
+                ];
+            })->filter(fn($t) => $t['rata_rata'] > 0)->values()->toArray();
         }
  
         return view('tim-keuangan.dashboard', compact(
-            'periode', 'totalKandidat', 'totalSudahC5', 'faseAktif'
+            'periode', 'totalKandidat', 'totalSudahC5', 'faseAktif', 'rataNilaiTim' // Tambahkan ini
         ));
     }
  
@@ -58,6 +86,7 @@ class TimKeuanganController extends Controller
                 'nilaiAda'     => collect(),
                 'faseStatus'   => 'belum',
                 'fase4'        => null,
+                'isLocked'     => false,
             ]);
         }
  
@@ -70,19 +99,19 @@ class TimKeuanganController extends Controller
             elseif ($now->gt($fase4->tanggal_tutup)) $faseStatus = 'selesai';
             else $faseStatus = 'aktif';
         }
+
+        // --- Gembok SMART: Cek apakah hasil akhir sudah dihitung ---
+        $isLocked = HasilSmart::where('id_periode', $periode->id)->exists();
  
         $kandidat = Usulan::with(['mitra', 'tim'])
                           ->where('id_periode', $periode->id)
-                          ->get()
-                          ->unique('id_mitra')
-                          ->values();
+                          ->get();
  
         $nilaiAda = PenilaianAdministrasi::where('id_periode', $periode->id)
-                                         ->get()
-                                         ->keyBy('id_mitra');
+                                         ->get();
  
         return view('tim-keuangan.penilaian', compact(
-            'periode', 'kandidat', 'nilaiAda', 'faseStatus', 'fase4'
+            'periode', 'kandidat', 'nilaiAda', 'faseStatus', 'fase4', 'isLocked'
         ));
     }
  
@@ -91,10 +120,16 @@ class TimKeuanganController extends Controller
     {
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Periode tidak aktif.');
+
+        // --- Gembok Belakang: Cegah simpan jika sudah dihitung SMART ---
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', '🔒 Gagal Simpan: Penilaian sudah dikunci oleh Admin karena perhitungan SMART sudah dilakukan.');
+        }
  
         $request->validate([
             'nilai'            => 'required|array',
             'nilai.*.id_mitra' => 'required|exists:mitra,id',
+            'nilai.*.id_tim'   => 'required|exists:tim,id',
             'nilai.*.c5'       => 'required|numeric|min:1|max:100',
         ], [
             'nilai.*.c5.required' => 'Nilai C5 wajib diisi untuk semua kandidat.',
@@ -107,6 +142,7 @@ class TimKeuanganController extends Controller
                 [
                     'id_periode' => $periode->id,
                     'id_mitra'   => $item['id_mitra'],
+                    'id_tim'     => $item['id_tim'],
                 ],
                 [
                     'id_penilai' => Auth::id(),
@@ -115,10 +151,9 @@ class TimKeuanganController extends Controller
             );
         }
 
-        // ── Log ─────────────────────────────────────────────────
         $jumlah = count($request->nilai);
         ActivityLog::catat('ubah', 'Penilaian Administrasi',
-            Auth::user()->nama . ' mengisi nilai C5 (administrasi) untuk ' . $jumlah . ' kandidat periode ' . $periode->tahun
+            Auth::user()->nama . ' mengisi nilai C5 (administrasi) untuk ' . $jumlah . ' penugasan periode ' . $periode->tahun
         );
  
         return back()->with('success', 'Nilai C5 berhasil disimpan.');
@@ -127,25 +162,53 @@ class TimKeuanganController extends Controller
     public function rekap(Request $request)
     {
         $periode = $this->getPeriodeAktif();
-        $nilaiAda = PenilaianAdministrasi::where('id_periode', $periode?->id)->get()->keyBy('id_mitra');
+        $nilaiAda = PenilaianAdministrasi::where('id_periode', $periode?->id)->get()->groupBy('id_mitra');
         $timList  = \App\Models\Tim::orderBy('nama_tim')->get();
 
-        $kandidat = Usulan::with(['mitra', 'tim'])
+        $semuaUsulan = Usulan::with(['mitra', 'tim'])
                         ->where('id_periode', $periode?->id)
-                        ->get()->unique('id_mitra')->values();
+                        ->get();
 
-        $kandidatFiltered = $kandidat
-            ->when($request->tim, fn($c) => $c->filter(fn($u) => $u->id_tim == $request->tim))
-            ->map(fn($u) => [
-                'nama'     => $u->mitra->nama,
-                'kode_mitra' => $u->mitra->kode_mitra,
-                'tim'      => $u->tim->nama_tim,
-                'c5'       => $nilaiAda[$u->id_mitra]->c5 ?? 0,
-            ])->sortByDesc('c5')->values();
+        $kandidatGrouped = $semuaUsulan->groupBy('id_mitra')->map(function($group) use ($nilaiAda) {
+            $first = $group->first();
+            $naGroup = $nilaiAda->get($first->id_mitra);
+            
+            $rincianC5 = $group->map(function($u) use ($naGroup) {
+                $nilai = $naGroup ? $naGroup->where('id_tim', $u->id_tim)->first()?->c5 : 0;
+                return [
+                    'nama_tim' => $u->tim->nama_tim,
+                    'nilai'    => $nilai ?? 0
+                ];
+            })->values()->toArray();
 
-        $ringkasanTim = $timList->map(function($t) use ($kandidat, $nilaiAda) {
-            $timKandidat = $kandidat->filter(fn($u) => $u->id_tim == $t->id);
-            $nilaiList   = $timKandidat->map(fn($u) => $nilaiAda[$u->id_mitra]->c5 ?? 0)->filter(fn($v) => $v > 0);
+            $c5Final = $naGroup && $naGroup->isNotEmpty() ? round($naGroup->avg('c5'), 2) : 0;
+            
+            return [
+                'id_mitra'   => $first->id_mitra,
+                'nama'       => $first->mitra->nama,
+                'kode_mitra' => $first->mitra->kode_mitra ?? $first->mitra->sobat_id ?? '-',
+                'tim'        => $group->pluck('tim.nama_tim')->unique()->toArray(), 
+                'c5'         => $c5Final,
+                'rincian_c5' => $rincianC5,
+                'all_id_tim' => $group->pluck('id_tim')->unique()->toArray(),
+            ];
+        });
+
+        if ($request->tim) {
+            $kandidatFiltered = $kandidatGrouped->filter(fn($item) => in_array($request->tim, $item['all_id_tim']));
+        } else {
+            $kandidatFiltered = $kandidatGrouped;
+        }
+
+        $kandidatFiltered = $kandidatFiltered->sortByDesc('c5')->values();
+
+        $ringkasanTim = $timList->map(function($t) use ($semuaUsulan, $nilaiAda) {
+            $timKandidat = $semuaUsulan->filter(fn($u) => $u->id_tim == $t->id);
+            $nilaiList   = $timKandidat->map(function($u) use ($nilaiAda) {
+                $na = $nilaiAda->get($u->id_mitra)?->where('id_tim', $u->id_tim)->first();
+                return $na->c5 ?? 0;
+            })->filter(fn($v) => $v > 0);
+            
             return [
                 'nama_tim'  => $t->nama_tim,
                 'jumlah'    => $timKandidat->count(),
@@ -154,6 +217,8 @@ class TimKeuanganController extends Controller
                 'terendah'  => $nilaiList->count() ? $nilaiList->min() : '-',
             ];
         })->filter(fn($r) => $r['jumlah'] > 0)->values();
+
+        $kandidat = $kandidatGrouped;
 
         return view('tim-keuangan.rekap', compact(
             'periode', 'kandidat', 'kandidatFiltered',

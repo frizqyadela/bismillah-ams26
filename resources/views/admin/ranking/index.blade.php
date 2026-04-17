@@ -20,11 +20,18 @@
                 📋 Lihat Proses Perhitungan
             </a>
             <form action="{{ route('admin.smart.hitung') }}" method="POST"
-                  onsubmit="event.preventDefault();amsConfirm({title:'Hitung Ulang SMART?',message:'Data ranking lama akan ditimpa dengan hasil perhitungan baru.',type:'calc',confirmText:'Ya, Hitung Ulang',onConfirm:()=>this.submit()})">
+                onsubmit="event.preventDefault();amsConfirm({
+                    title:'Hitung Ulang SMART?',
+                    message:'Data ranking lama akan ditimpa dengan hasil perhitungan baru.<br><br><strong style=\'color:#dc2626\'>PERINGATAN: Jika Supervisor sedang membuat draf Override, draf tersebut akan HILANG dan tereset ke perhitungan awal!</strong>',
+                    type:'warning',
+                    confirmText:'Ya, Tetap Hitung Ulang',
+                    cancelText:'Batal',
+                    onConfirm:()=>this.submit()
+                })">
                 @csrf
                 <button type="submit"
-                    class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm hover:bg-blue-50 transition">
-                    Hitung Ulang
+                    class="px-4 py-2 border border-blue-300 text-blue-600 rounded-lg text-sm font-bold hover:bg-red-50 hover:text-red-600 hover:border-red-300 transition">
+                    🔄 Hitung Ulang
                 </button>
             </form>
         </div>
@@ -47,14 +54,7 @@
     </div>
     @else
 
-    @if(session('success'))
-    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
-        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-        {{ session('success') }}
-    </div>
-    @endif
-
-    {{-- Info dihitung --}}
+    {{-- Info Perhitungan --}}
     <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
         <svg class="w-5 h-5 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
         <p class="text-blue-800 text-sm">
@@ -63,7 +63,7 @@
         </p>
     </div>
 
-    {{-- Top 5 cards --}}
+    {{-- Top 5 Cards --}}
     <div>
         <h2 class="text-base font-bold text-gray-900 mb-3">🏆 Top 5 Kandidat</h2>
         <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -77,7 +77,7 @@
                     {{ $h->ranking == 1 ? '🥇' : ($h->ranking == 2 ? '🥈' : ($h->ranking == 3 ? '🥉' : '#'.$h->ranking)) }}
                 </div>
                 <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama }}</p>
-                <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->sobat_id }}</p>
+                <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->kode_mitra ?? $h->mitra->sobat_id ?? '-' }}</p>
                 @if($pernahMenang->contains($h->id_mitra))
                 <span class="inline-block mt-1 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                     ⭐ Pernah Menang
@@ -89,7 +89,7 @@
         </div>
     </div>
 
-    {{-- Tabel lengkap --}}
+    {{-- Tabel Ranking Lengkap --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
             <h2 class="font-bold text-gray-900">Ranking Lengkap</h2>
@@ -114,10 +114,6 @@
                     @foreach($hasil as $h)
                     @php
                         $detail = json_decode($h->detail_raw, true) ?? [];
-                        $usulan = \App\Models\Usulan::with('tim')
-                            ->where('id_periode', $periode->id)
-                            ->where('id_mitra', $h->id_mitra)
-                            ->first();
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $h->ranking <= 5 ? 'bg-yellow-50/30' : '' }}">
                         <td class="px-4 py-3 text-center">
@@ -132,7 +128,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama }}</p>
-                            <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->sobat_id }}</p>
+                            <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->kode_mitra ?? $h->mitra->sobat_id ?? '-' }}</p>
                             @if($pernahMenang->contains($h->id_mitra))
                             <span class="inline-block mt-0.5 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                                 ⭐ Pernah Menang
@@ -140,9 +136,19 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                                {{ $usulan?->tim->nama_tim ?? '-' }}
-                            </span>
+                            <div class="flex flex-wrap gap-1">
+                                @php
+                                    // Memanggil array tim yang dikirim dari controller
+                                    $daftarTim = $timMap[$h->id_mitra] ?? [];
+                                @endphp
+                                @forelse($daftarTim as $namaTim)
+                                    <span class="inline-block px-2.5 py-1 bg-blue-50 border border-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                                        {{ $namaTim }}
+                                    </span>
+                                @empty
+                                    <span class="text-gray-400 italic text-xs">-</span>
+                                @endforelse
+                            </div>
                         </td>
                         @foreach($kriteria as $k)
                         <td class="px-3 py-3 text-center text-sm text-gray-700">

@@ -6,6 +6,7 @@ use App\Models\Periode;
 use App\Models\HasilSmart;
 use App\Models\Kriteria;
 use App\Models\KonfirmasiTeladan;
+use App\Models\Usulan;
  
 class RankingController extends Controller
 {
@@ -15,6 +16,7 @@ class RankingController extends Controller
         $hasil        = collect();
         $kriteria     = collect();
         $pernahMenang = collect();
+        $timMap       = []; 
  
         if ($periode) {
             $hasil = HasilSmart::with('mitra')
@@ -26,16 +28,24 @@ class RankingController extends Controller
                                 ->where('status_aktif', true)
                                 ->orderBy('urutan')
                                 ->get();
-
-            // Kumpulkan id_mitra kandidat yang pernah menang di periode SEBELUMNYA
+ 
             $idMitraKandidat = $hasil->pluck('id_mitra');
             $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
                                 ->where('status_teladan', true)
                                 ->where('id_periode', '!=', $periode->id)
                                 ->pluck('id_mitra')
                                 ->unique();
+ 
+            // LOGIKA MULTI-TIM YANG PASTI BERHASIL
+            $timMap = Usulan::with('tim')
+                ->where('id_periode', $periode->id)
+                ->get()
+                ->groupBy('id_mitra')
+                ->map(function ($group) {
+                    return $group->pluck('tim.nama_tim')->filter()->unique()->values()->toArray();
+                })->toArray();
         }
  
-        return view('admin.ranking.index', compact('periode', 'hasil', 'kriteria', 'pernahMenang'));
+        return view('admin.ranking.index', compact('periode', 'hasil', 'kriteria', 'pernahMenang', 'timMap'));
     }
 }
