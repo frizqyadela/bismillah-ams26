@@ -174,15 +174,33 @@
                 @endif
 
                 @if($p->status !== 'selesai')
-                <form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST"
-                      onsubmit="event.preventDefault();amsConfirm({title:'Reset Data Periode {{ $p->tahun }}?',message:'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong>',type:'reset',confirmText:'Ya, Reset Semua',onConfirm:()=>this.submit()})">
-                    @csrf
-                    <button type="submit"
-                        class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
-                        Reset Data
-                    </button>
-                </form>
-                @endif
+<form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST" id="form-reset-{{ $p->id }}">
+    @csrf
+    {{-- Input hidden untuk menampung password dari modal konfirmasi --}}
+    <input type="hidden" name="password_konfirmasi" id="input-pass-{{ $p->id }}">
+    
+    <button type="button"
+        onclick="amsConfirm({
+            title: 'Reset Data Periode {{ $p->tahun }}?',
+            message: 'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong><br><br>Masukkan password Anda:',
+            type: 'reset',
+            showInput: true, {{-- INI WAJIB: Agar kotak input muncul di modal --}}
+            confirmText: 'Ya, Reset Semua',
+            onConfirm: (password) => {
+                if (password) {
+                    // Salin password dari modal ke input hidden sebelum submit
+                    document.getElementById('input-pass-{{ $p->id }}').value = password;
+                    document.getElementById('form-reset-{{ $p->id }}').submit();
+                } else {
+                    amsToast({message: 'Password konfirmasi wajib diisi!', type: 'error'});
+                }
+            }
+        })"
+        class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
+        Reset Data
+    </button>
+</form>
+@endif
             </div>
         </div>
  

@@ -363,6 +363,10 @@ class KetuaTimController extends Controller
         $tim     = $this->getTim();
         $periode = $this->getPeriodeAktif();
 
+        if (!$tim || !$periode) {
+        return back()->with('error', 'Gagal! Sesi tim atau periode aktif tidak ditemukan.');
+        }
+
         $jumlah = Usulan::where('id_periode', $periode->id)
                         ->where('id_tim', $tim->id)->count();
 
@@ -555,6 +559,26 @@ class KetuaTimController extends Controller
         $periode = $this->getPeriodeAktif();
  
         if (!$tim || !$periode) return back()->with('error', 'Periode tidak aktif.');
+
+        $sudahDikunci = Usulan::where('id_periode', $periode->id)
+                          ->where('id_tim', $tim->id)
+                          ->where('dikunci', true)->exists();
+
+        if (!$sudahDikunci) {
+            return back()->with('error', 'Gagal! Anda harus mengunci nominasi 5 kandidat terlebih dahulu di halaman Usulan sebelum menginput nilai.');
+        }
+
+        $fase4 = \App\Models\FasePeriode::where('id_periode', $periode->id)
+                                    ->where('fase', '4')
+                                    ->first();
+
+        if (!$fase4 || now()->lt($fase4->tanggal_buka)) {
+            return back()->with('error', 'Gagal! Tahap penilaian (Fase 4) belum dibuka.');
+        }
+
+        if (now()->gt($fase4->tanggal_tutup)) {
+            return back()->with('error', 'Gagal! Tahap penilaian (Fase 4) sudah ditutup.');
+        }
 
         if (HasilSmart::where('id_periode', $periode->id)->exists()) {
             return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');

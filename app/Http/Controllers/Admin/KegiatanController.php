@@ -35,25 +35,31 @@ class KegiatanController extends Controller
 
     public function create()
     {
+        // Mengambil periode terbaru
         $periode = Periode::latest()->first();
 
+        // 1. Cek jika belum ada periode sama sekali
         if (!$periode) {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
+                            ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
         }
 
-        // PROTEKSI STATUS PERIODE
+        // 2. PROTEKSI STATUS PERIODE (Logika aslimu tetap saya pertahankan)
         if ($periode->status === 'draft') {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Periode masih berbentuk Draf. Harap aktifkan periode terlebih dahulu sebelum menambah kegiatan.');
+                            ->with('error', 'Periode masih berbentuk Draf. Harap aktifkan periode terlebih dahulu sebelum menambah kegiatan.');
         }
+        
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Periode sudah ditutup! Tidak dapat menambah kegiatan baru.');
+                            ->with('error', 'Periode sudah ditutup! Tidak dapat menambah kegiatan baru.');
         }
 
+        // 3. Ambil data tim
         $timList = Tim::all();
-        return view('admin.kegiatan.create', compact('timList'));
+
+        // PERBAIKAN: Menambahkan 'periode' agar dibaca oleh file create.blade.php
+        return view('admin.kegiatan.create', compact('timList', 'periode'));
     }
 
     public function store(Request $request)

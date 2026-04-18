@@ -21,22 +21,19 @@
 </head>
 <body class="bg-gray-100 font-sans" style="font-family: 'Inter', system-ui, sans-serif;">
 
-{{-- Tambahkan x-data="{ sidebarOpen: false }" untuk inisiasi Alpine.js --}}
 <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }">
 
-    {{-- Latar belakang gelap transparan (Overlay) saat sidebar terbuka di HP --}}
+    {{-- Overlay --}}
     <div x-show="sidebarOpen" 
          x-transition.opacity 
          @click="sidebarOpen = false" 
          class="fixed inset-0 bg-black/50 z-40 md:hidden" style="display: none;">
     </div>
 
-    {{-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ --}}
-    {{-- Ubah kelas sidebar agar fixed di HP (-translate-x-full) dan relative di PC (md:translate-x-0) --}}
+    {{-- SIDEBAR --}}
     <aside class="sidebar w-64 flex flex-col flex-shrink-0 overflow-y-auto fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 md:relative md:translate-x-0"
            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
 
-        {{-- Logo --}}
         <div class="p-5 flex items-center gap-3 border-b border-slate-700">
             <div class="w-10 h-10 flex-shrink-0">
                 <img src="{{ asset('images/logo_bps.png') }}" alt="Logo BPS" class="w-10 h-10 object-contain">
@@ -47,9 +44,7 @@
             </div>
         </div>
 
-        {{-- Navigation --}}
         <nav class="flex-1 p-3">
-
             <a href="{{ route('admin.dashboard') }}"
                class="menu-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
@@ -87,13 +82,13 @@
 
             <p class="menu-section">Penilaian</p>
             <a href="{{ route('admin.monitoring.nilai') }}"
-            class="menu-item {{ request()->routeIs('admin.monitoring*') ? 'active' : '' }}">
+               class="menu-item {{ request()->routeIs('admin.monitoring*') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
                 <span>Monitoring Nilai</span>
             </a>
 
             <a href="{{ route('admin.smart.proses') }}"
-            class="menu-item {{ request()->routeIs('admin.smart.proses') ? 'active' : '' }}">
+               class="menu-item {{ request()->routeIs('admin.smart.proses') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
                 <span>Proses SMART</span>
             </a>
@@ -110,7 +105,6 @@
             </a>
         </nav>
 
-        {{-- User Info + Logout --}}
         <div class="p-3 border-t border-slate-700">
             <div class="flex items-center gap-3 px-2 py-2 mb-2">
                 <div class="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
@@ -133,20 +127,15 @@
         </div>
     </aside>
 
-    {{-- ═══════════════════════════════ MAIN CONTENT ═══════════════════════════════ --}}
     <main class="flex-1 overflow-y-auto flex flex-col min-w-0 w-full">
-
-        {{-- Top Bar --}}
         <div class="bg-white border-b border-gray-200 px-4 md:px-6 py-3 flex items-center justify-between flex-shrink-0 sticky top-0 z-30">
             <div class="flex items-center gap-3 text-sm text-gray-500">
-                {{-- Tombol Hamburger (Khusus HP) --}}
                 <button @click="sidebarOpen = true" class="md:hidden p-2 -ml-2 text-gray-500 hover:bg-gray-100 rounded-lg transition">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 <span class="hidden sm:block font-medium text-gray-700">{{ ucfirst(str_replace('_', ' ', Auth::user()->role)) }}</span>
             </div>
             <div class="flex items-center gap-4">
-                {{-- Avatar Dropdown --}}
                 <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
                         <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm">
@@ -176,16 +165,93 @@
             </div>
         </div>
 
-        {{-- Page Content --}}
         <div class="flex-1 p-4 sm:p-6 w-full max-w-[100vw]">
             @yield('content')
         </div>
-
     </main>
+</div>
+
+<div id="ams-confirm-modal" class="fixed inset-0 z-[100] hidden overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
+    <div class="relative flex min-h-screen items-center justify-center p-4">
+        <div class="w-full max-w-md transform rounded-2xl bg-white p-6 shadow-2xl transition-all scale-100">
+            <div id="modal-icon-container" class="mx-auto flex h-16 w-16 items-center justify-center rounded-full mb-4"></div>
+            <h3 id="modal-title" class="text-center text-xl font-bold text-gray-900 leading-tight"></h3>
+            <div id="modal-message" class="mt-3 text-center text-sm text-gray-500"></div>
+
+            {{-- Kotak Input Password yang Tadi Hilang --}}
+            <div id="modal-input-wrapper" class="mt-5 hidden">
+                <label for="modal-input-field" class="block text-xs font-medium text-gray-700 mb-1.5">Konfirmasi Password Admin</label>
+                <input type="password" id="modal-input-field" 
+                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2.5 border"
+                    placeholder="Masukkan password Anda...">
+            </div>
+
+            <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                <button type="button" onclick="closeAmsConfirm()" 
+                    class="inline-flex flex-1 justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+                    Batal
+                </button>
+                <button type="button" id="modal-confirm-btn"
+                    class="inline-flex flex-1 justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition shadow-md">
+                    Konfirmasi
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script src="{{ asset('js/confirm.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+{{-- LOGIKA JAVASCRIPT UNTUK MODAL KONFIRMASI (BARU) --}}
+<script>
+    function amsConfirm({ title, message, type, showInput, onConfirm, confirmText }) {
+        const modal = document.getElementById('ams-confirm-modal');
+        const titleEl = document.getElementById('modal-title');
+        const messageEl = document.getElementById('modal-message');
+        const iconContainer = document.getElementById('modal-icon-container');
+        const inputWrapper = document.getElementById('modal-input-wrapper');
+        const inputField = document.getElementById('modal-input-field');
+        const confirmBtn = document.getElementById('modal-confirm-btn');
+
+        titleEl.innerHTML = title;
+        messageEl.innerHTML = message;
+        confirmBtn.innerText = confirmText || 'Konfirmasi';
+
+        let iconHtml = '';
+        let btnColor = 'bg-blue-600 hover:bg-blue-700';
+        
+        if (type === 'danger' || type === 'reset') {
+            iconHtml = '<svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+            iconContainer.className = 'mx-auto flex h-16 w-16 items-center justify-center rounded-full mb-4 bg-red-100';
+            btnColor = 'bg-red-600 hover:bg-red-700';
+        }
+
+        iconContainer.innerHTML = iconHtml;
+        confirmBtn.className = `inline-flex flex-1 justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition shadow-md ${btnColor}`;
+
+        if (showInput) {
+            inputWrapper.classList.remove('hidden');
+            inputField.value = ''; 
+            setTimeout(() => inputField.focus(), 100); 
+        } else {
+            inputWrapper.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+
+        confirmBtn.onclick = () => {
+            const passwordValue = showInput ? inputField.value : true;
+            onConfirm(passwordValue); 
+            closeAmsConfirm();
+        };
+    }
+
+    function closeAmsConfirm() {
+        document.getElementById('ams-confirm-modal').classList.add('hidden');
+    }
+</script>
 
 @if(session('success'))
 <script>document.addEventListener('DOMContentLoaded',()=>amsToast({message:'{{ session('success') }}',type:'success'}));</script>
@@ -199,7 +265,6 @@
 @if($errors->any())
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // Akan mengambil pesan error validasi pertama (contoh: "Nomor telepon sudah digunakan.")
         amsToast({ message: '{{ $errors->first() }}', type: 'error' });
     });
 </script>

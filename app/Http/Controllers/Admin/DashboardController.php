@@ -24,7 +24,6 @@ class DashboardController extends Controller
         $mitraBaru30  = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(30))->count();
         $mitraBaru7   = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(7))->count();
         $totalTim   = Tim::count();
-        $periode    = Periode::where('status', 'aktif')->first();
         $ahpValid   = false;
         $cr         = null;
 

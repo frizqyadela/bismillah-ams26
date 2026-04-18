@@ -10,6 +10,8 @@ use App\Models\AhpHasilPeriode;
 use App\Models\FasePeriode;
 use App\Models\HasilSmart;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
  
 class PeriodeController extends Controller
 {
@@ -149,6 +151,21 @@ class PeriodeController extends Controller
     // ── Hapus kriteria ───────────────────────────────────────────
     public function hapusKriteria(Periode $periode, Kriteria $kriteria)
     {
+        // 1. CEK: Apakah perhitungan SMART sudah dilakukan untuk periode ini?
+        if (\App\Models\HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Gagal Hapus! Kriteria tidak bisa dihapus karena perhitungan SMART sudah dilakukan. Silakan reset data periode terlebih dahulu.');
+        }
+
+        // 2. CEK: Apakah kriteria ini sudah pernah dimasukkan ke perbandingan AHP?
+        $sudahAdaAhp = \App\Models\AhpMatriks::where('id_kriteria_1', $kriteria->id)
+                                            ->orWhere('id_kriteria_2', $kriteria->id)
+                                            ->exists();
+        
+        if ($sudahAdaAhp) {
+            return back()->with('error', 'Gagal Hapus! Kriteria ini sudah memiliki nilai perbandingan AHP. Silakan reset bobot AHP terlebih dahulu.');
+        }
+
+        // 3. Eksekusi hapus jika lolos pengecekan
         $kriteria->delete();
         return back()->with('success', 'Kriteria berhasil dihapus.');
     }
@@ -566,8 +583,28 @@ class PeriodeController extends Controller
                         ->with('success', 'Jadwal periode berhasil diperbarui.');
     }
 
-    public function resetData(Periode $periode)
+    public function resetData(Request $request, \App\Models\Periode $periode)
     {
+        // 1. VALIDASI INPUT: Pastikan password konfirmasi dikirim
+        $request->validate([
+            'password_konfirmasi' => 'required',
+        ], [
+            'password_konfirmasi.required' => 'Password konfirmasi wajib diisi untuk melakukan reset data.',
+        ]);
+
+        // 2. PROTEKSI STATUS: Jangan biarkan periode yang sudah 'selesai' di-reset
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.periode.index')
+                            ->with('error', 'Gagal! Periode AMS ' . $periode->tahun . ' telah ditutup. Data permanen tidak dapat di-reset.');
+        }
+
+        // 3. VERIFIKASI PASSWORD: Cek apakah password yang dimasukkan cocok dengan password Admin
+        if (!Hash::check($request->password_konfirmasi, Auth::user()->password)) {
+        return redirect()->route('admin.periode.index')
+                        ->with('error', 'Gagal Reset! Password konfirmasi yang Anda masukkan salah.');
+        }
+
+        // 4. EKSEKUSI PENGHAPUSAN (Jika lolos semua satpam di atas)
         \App\Models\PenilaianTeknis::where('id_periode', $periode->id)->delete();
         \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)->delete();
         \App\Models\Usulan::where('id_periode', $periode->id)->delete();
@@ -576,7 +613,7 @@ class PeriodeController extends Controller
         \App\Models\KegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))->delete();
 
         return redirect()->route('admin.periode.index')
-                        ->with('success', 'Semua data penilaian periode '.$periode->tahun.' berhasil direset.');
+                        ->with('success', 'Keamanan Terverifikasi. Semua data penilaian periode '.$periode->tahun.' telah berhasil direset sepenuhnya.');
     }
 
     public function tutup(Periode $periode)
