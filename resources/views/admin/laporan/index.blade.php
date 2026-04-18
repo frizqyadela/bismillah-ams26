@@ -6,7 +6,14 @@
 
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Ranking & Laporan</h1>
-        <p class="text-gray-500 text-sm mt-1">Hasil perhitungan SMART dan ekspor laporan — AMS {{ $periode?->tahun }}</p>
+        <p class="text-gray-500 text-sm mt-1">
+            {{-- Sembunyikan tulisan AMS 2027 jika masih Draf --}}
+            @if($periode && $periode->status !== 'draft')
+                Hasil perhitungan SMART dan ekspor laporan — AMS {{ $periode->tahun }}
+            @else
+                Hasil perhitungan SMART dan ekspor laporan
+            @endif
+        </p>
     </div>
 
     @if(session('success'))
@@ -16,16 +23,26 @@
     </div>
     @endif
 
-    @if(!$periode || $hasil->isEmpty())
-    <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
-        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
-        <p class="font-medium text-gray-600 text-lg">Belum ada hasil perhitungan</p>
-        <p class="text-sm mt-2">Pergi ke halaman Monitoring Nilai dan klik "Hitung SMART"</p>
-        <a href="{{ route('admin.monitoring.nilai') }}"
-           class="inline-block mt-4 px-5 py-2 bg-[#002b6a] text-white rounded-lg text-sm">
-            Ke Monitoring Nilai →
-        </a>
-    </div>
+    {{-- KONDISI 1: JIKA BELUM ADA PERIODE ATAU MASIH DRAFT --}}
+    @if(!$periode || $periode->status === 'draft')
+        <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg text-sm flex items-center gap-3">
+            <svg class="w-5 h-5 text-yellow-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-2h2v2h-2zm0-4V7h2v6h-2z"/></svg>
+            <span>Belum ada hasil perhitungan. Periode saat ini masih berstatus <strong>Draf</strong> atau belum dibuat.</span>
+        </div>
+
+    {{-- KONDISI 2: PERIODE SUDAH AKTIF TAPI BELUM HITUNG SMART --}}
+    @elseif($hasil->isEmpty())
+        <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
+            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+            <p class="font-medium text-gray-600 text-lg">Belum ada hasil perhitungan</p>
+            <p class="text-sm mt-2">Pergi ke halaman Monitoring Nilai dan klik "Hitung SMART"</p>
+            <a href="{{ route('admin.monitoring.nilai') }}"
+               class="inline-block mt-4 px-5 py-2 bg-[#002b6a] text-white rounded-lg text-sm">
+                Ke Monitoring Nilai →
+            </a>
+        </div>
+
+    {{-- KONDISI 3: HASIL SUDAH ADA (TAMPILKAN TOMBOL EKSPOR & TABEL) --}}
     @else
 
     {{-- Tombol ekspor --}}

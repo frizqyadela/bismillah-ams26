@@ -262,7 +262,6 @@ class KetuaTimController extends Controller
     }
  
     // ── Usulkan Kandidat ─────────────────────────────────────────
-    // ── Usulkan Kandidat ─────────────────────────────────────────
     public function usulan()
     {
         $tim     = $this->getTim();
@@ -343,7 +342,10 @@ class KetuaTimController extends Controller
         // Data lainnya
         $usulanAda    = Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->pluck('id_mitra')->toArray();
         $usulanList   = Usulan::with('mitra')->where('id_periode', $periode->id)->where('id_tim', $tim->id)->get();
-        $pernahMenang = KonfirmasiTeladan::where('status_teladan', true)->pluck('id_mitra')->toArray();
+        $pernahMenang = KonfirmasiTeladan::where('status_teladan', true)
+                ->where('id_periode', '!=', $periode->id) // Hindari mengambil data periode sekarang
+                ->pluck('id_mitra')
+                ->toArray();
 
         $dikunci = Usulan::where('id_periode', $periode->id)
                         ->where('id_tim', $tim->id)

@@ -66,6 +66,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/ranking', [LaporanController::class, 'index'])->name('ranking.index');
     Route::post('/periode/{periode}/tutup', [PeriodeController::class, 'tutup'])->name('periode.tutup');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::get('/laporan/arsip/{periode}', [LaporanController::class, 'arsip'])->name('laporan.arsip');
     Route::get('/laporan/export-nilai', [LaporanController::class, 'exportNilai'])->name('laporan.export-nilai');
     Route::get('/laporan/export-ranking', [LaporanController::class, 'exportRanking'])->name('laporan.export-ranking');
     Route::get('/laporan/export-rekap-tim', [LaporanController::class, 'exportRekapTim'])->name('laporan.export-rekap-tim');

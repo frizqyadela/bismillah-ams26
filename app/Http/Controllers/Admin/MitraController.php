@@ -7,6 +7,7 @@ use App\Models\Mitra;
 use App\Models\ActivityLog;
 use App\Models\KegiatanMitra;
 use App\Models\Usulan;
+use App\Models\Periode; // Import model Periode untuk pengecekan status
 use App\Imports\MitraImport;
 use App\Exports\MitraTemplateExport;
 use Maatwebsite\Excel\Facades\Excel;
@@ -48,7 +49,7 @@ class MitraController extends Controller
     }
 
     /**
-     * Menyimpan data mitra baru (Manual).
+     * Menyimpan data mitra baru.
      */
     public function store(Request $request)
     {
@@ -65,8 +66,7 @@ class MitraController extends Controller
             'alamat'          => 'nullable|string',
             'status_aktif'    => 'required|boolean',
             'tahun_bergabung' => 'nullable|integer|min:2000|max:' . (date('Y') + 1),
-            ], [
-            // INI ADALAH PESAN CUSTOM-NYA
+        ], [
             'no_telp.unique' => 'Gagal! Nomor telepon ini sudah terdaftar pada mitra lain.',
             'email.unique'   => 'Gagal! Alamat email ini sudah digunakan oleh mitra lain.',
             'nama.required'  => 'Nama mitra wajib diisi.',
@@ -100,7 +100,7 @@ class MitraController extends Controller
     }
 
     /**
-     * Update data mitra.
+     * Update data mitra dengan proteksi status periode terbaru.
      */
     public function update(Request $request, Mitra $mitra)
     {
@@ -117,22 +117,34 @@ class MitraController extends Controller
             'alamat'          => 'nullable|string',
             'status_aktif'    => 'required|boolean',
             'tahun_bergabung' => 'nullable|integer|min:2000|max:' . (date('Y') + 1),
-            ], [
-            // INI ADALAH PESAN CUSTOM-NYA
+        ], [
             'no_telp.unique' => 'Gagal disimpan! Nomor telepon ini sudah dipakai mitra lain.',
             'email.unique'   => 'Gagal disimpan! Email ini sudah dipakai oleh mitra lain.',
             'nama.required'  => 'Nama mitra tidak boleh dikosongkan.',
         ]);
 
-        // PROTEKSI: Jika status diubah dari Aktif ke Tidak Aktif
+        // LOGIKA PROTEKSI PERIODE: Hanya cek jika Admin mencoba menonaktifkan mitra (Aktif -> Nonaktif)
         if ((int) $request->status_aktif === 0 && $mitra->status_aktif == 1) {
-            $sedangDitugaskan = KegiatanMitra::where('id_mitra', $mitra->id)->exists();
-            $sudahDiusulkan   = Usulan::where('id_mitra', $mitra->id)->exists();
+            
+            // Ambil periode terbaru yang berstatus 'aktif' atau 'draft'
+            $periodeTerbaru = Periode::whereIn('status', ['aktif', 'draft'])->latest()->first();
 
-            if ($sedangDitugaskan || $sudahDiusulkan) {
-                return redirect()->back()
-                    ->withInput()
-                    ->with('error', 'Gagal dinonaktifkan! Mitra "' . $mitra->nama . '" sedang terlibat dalam kegiatan atau usulan aktif.');
+            if ($periodeTerbaru) {
+                // Cek apakah mitra diusulkan di periode terbaru tersebut
+                $sudahDiusulkan = Usulan::where('id_mitra', $mitra->id)
+                                        ->where('id_periode', $periodeTerbaru->id)
+                                        ->exists();
+
+                // Cek apakah mitra terdaftar dalam kegiatan di periode terbaru tersebut
+                $sedangDitugaskan = KegiatanMitra::where('id_mitra', $mitra->id)
+                                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
+                                        ->exists();
+
+                if ($sedangDitugaskan || $sudahDiusulkan) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('error', 'Gagal dinonaktifkan! Mitra "' . $mitra->nama . '" sedang terlibat dalam kegiatan atau usulan pada periode ' . $periodeTerbaru->tahun . '. Selesaikan penilaian atau hapus penugasan mitra terlebih dahulu.');
+                }
             }
         }
 
@@ -145,17 +157,24 @@ class MitraController extends Controller
     }
 
     /**
-     * Hapus satu data mitra.
+     * Hapus satu data mitra dengan proteksi periode terbaru.
      */
     public function destroy(Mitra $mitra)
     {
-        // PROTEKSI: Cek apakah mitra sedang digunakan
-        $sedangDitugaskan = KegiatanMitra::where('id_mitra', $mitra->id)->exists();
-        $sudahDiusulkan   = Usulan::where('id_mitra', $mitra->id)->exists();
+        $periodeTerbaru = Periode::whereIn('status', ['aktif', 'draft'])->latest()->first();
 
-        if ($sedangDitugaskan || $sudahDiusulkan) {
-            return redirect()->route('admin.mitra.index')
-                ->with('error', 'Gagal dihapus! Mitra "' . $mitra->nama . '" tidak dapat dihapus karena data sedang digunakan dalam kegiatan survei.');
+        if ($periodeTerbaru) {
+            $sedangDitugaskan = KegiatanMitra::where('id_mitra', $mitra->id)
+                                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
+                                    ->exists();
+            $sudahDiusulkan   = Usulan::where('id_mitra', $mitra->id)
+                                    ->where('id_periode', $periodeTerbaru->id)
+                                    ->exists();
+
+            if ($sedangDitugaskan || $sudahDiusulkan) {
+                return redirect()->route('admin.mitra.index')
+                    ->with('error', 'Gagal dihapus! Mitra "' . $mitra->nama . '" sedang aktif digunakan pada periode ' . $periodeTerbaru->tahun . '.');
+            }
         }
 
         $namaMitra = $mitra->nama;
@@ -166,6 +185,81 @@ class MitraController extends Controller
 
         return redirect()->route('admin.mitra.index')
                          ->with('success', 'Mitra berhasil dihapus.');
+    }
+
+    /**
+     * Hapus beberapa mitra (Bulk Delete) dengan proteksi.
+     */
+    public function destroyBulk(Request $request)
+    {
+        $request->validate(['ids' => 'required|array']);
+        $periodeTerbaru = Periode::whereIn('status', ['aktif', 'draft'])->latest()->first();
+
+        $idsToDelete = [];
+        $mitraProtectedCount = 0;
+
+        foreach ($request->ids as $id) {
+            $isUsed = false;
+            if ($periodeTerbaru) {
+                $sedangDitugaskan = KegiatanMitra::where('id_mitra', $id)
+                                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
+                                        ->exists();
+                $sudahDiusulkan   = Usulan::where('id_mitra', $id)
+                                        ->where('id_periode', $periodeTerbaru->id)
+                                        ->exists();
+                $isUsed = $sedangDitugaskan || $sudahDiusulkan;
+            }
+
+            if ($isUsed) {
+                $mitraProtectedCount++;
+            } else {
+                $idsToDelete[] = $id;
+            }
+        }
+
+        if (count($idsToDelete) > 0) {
+            Mitra::whereIn('id', $idsToDelete)->delete();
+            ActivityLog::catat('hapus', 'Mitra', 'Menghapus ' . count($idsToDelete) . ' mitra via bulk delete');
+        }
+
+        $pesan = count($idsToDelete) . ' mitra berhasil dihapus.';
+        if ($mitraProtectedCount > 0) {
+            $pesan .= " $mitraProtectedCount mitra lainnya gagal dihapus karena sedang aktif di periode berjalan.";
+        }
+
+        return redirect()->route('admin.mitra.index')->with('success', $pesan);
+    }
+
+    /**
+     * Bersihkan semua mitra yang tidak aktif di periode terbaru.
+     */
+    public function destroyAll()
+    {
+        $periodeTerbaru = Periode::whereIn('status', ['aktif', 'draft'])->latest()->first();
+        
+        $allUsedIds = [];
+        if ($periodeTerbaru) {
+            $usedMitraIds = KegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
+                                        ->pluck('id_mitra')->toArray();
+            $usedUsulanIds = Usulan::where('id_periode', $periodeTerbaru->id)
+                                        ->pluck('id_mitra')->toArray();
+            $allUsedIds = array_unique(array_merge($usedMitraIds, $usedUsulanIds));
+        }
+
+        // Hapus yang TIDAK dipakai di periode terbaru
+        $mitraToDelete = Mitra::whereNotIn('id', $allUsedIds);
+        $jumlahDihapus = $mitraToDelete->count();
+
+        if ($jumlahDihapus > 0) {
+            $mitraToDelete->delete();
+            ActivityLog::catat('hapus', 'Mitra', 'Membersihkan data mitra tidak aktif (' . $jumlahDihapus . ' data)');
+            
+            return redirect()->route('admin.mitra.index')
+                             ->with('success', "$jumlahDihapus data mitra berhasil dibersihkan. Mitra yang sedang aktif di periode " . ($periodeTerbaru->tahun ?? '') . " tetap dipertahankan.");
+        }
+
+        return redirect()->route('admin.mitra.index')
+                         ->with('error', 'Tidak ada data mitra yang bisa dihapus karena semuanya sedang aktif di periode berjalan.');
     }
 
     /**
@@ -181,83 +275,16 @@ class MitraController extends Controller
         Excel::import($importer, $request->file('file'));
 
         $pesan = "Import selesai: {$importer->berhasil} mitra berhasil ditambahkan";
-
         if ($importer->duplikat > 0) {
             $pesan .= ", {$importer->duplikat} dilewati (data sudah ada)";
         }
         
         ActivityLog::catat('import', 'Mitra', 'Import data mitra: ' . $importer->berhasil . ' ditambahkan');
 
-        // LOGIKA PENENTUAN WARNA NOTIFIKASI
-        if ($importer->berhasil == 0 && $importer->duplikat > 0) {
-            $type = 'error'; // Akan memunculkan toast Merah
-        } elseif ($importer->berhasil > 0 && $importer->duplikat > 0) {
-            $type = 'warning'; // Akan memunculkan toast Kuning
-        } else {
-            $type = 'success'; // Akan memunculkan toast Hijau
-        }
+        $type = ($importer->berhasil == 0 && $importer->duplikat > 0) ? 'error' : 
+               (($importer->berhasil > 0 && $importer->duplikat > 0) ? 'warning' : 'success');
 
         return redirect()->route('admin.mitra.index')->with($type, $pesan);
-    }
-
-    /**
-     * Hapus beberapa mitra yang dipilih (Bulk Delete).
-     */
-    public function destroyBulk(Request $request)
-    {
-        $request->validate(['ids' => 'required|array']);
-
-        $idsToDelete = [];
-        $mitraProtectedCount = 0;
-
-        foreach ($request->ids as $id) {
-            $sedangDitugaskan = KegiatanMitra::where('id_mitra', $id)->exists();
-            $sudahDiusulkan   = Usulan::where('id_mitra', $id)->exists();
-
-            if ($sedangDitugaskan || $sudahDiusulkan) {
-                $mitraProtectedCount++;
-            } else {
-                $idsToDelete[] = $id;
-            }
-        }
-
-        if (count($idsToDelete) > 0) {
-            Mitra::whereIn('id', $idsToDelete)->delete();
-            ActivityLog::catat('hapus', 'Mitra', 'Menghapus ' . count($idsToDelete) . ' mitra via bulk delete');
-        }
-
-        $pesan = count($idsToDelete) . ' mitra berhasil dihapus.';
-        if ($mitraProtectedCount > 0) {
-            $pesan .= " $mitraProtectedCount mitra lainnya gagal dihapus karena sedang terlibat kegiatan.";
-        }
-
-        return redirect()->route('admin.mitra.index')->with('success', $pesan);
-    }
-
-    /**
-     * Hapus semua mitra (yang tidak sedang ditugaskan).
-     */
-    public function destroyAll()
-    {
-        // Cari ID mitra yang sedang dipakai
-        $usedMitraIds = KegiatanMitra::pluck('id_mitra')->toArray();
-        $usedUsulanIds = Usulan::pluck('id_mitra')->toArray();
-        $allUsedIds = array_unique(array_merge($usedMitraIds, $usedUsulanIds));
-
-        // Hapus yang TIDAK dipakai
-        $mitraToDelete = Mitra::whereNotIn('id', $allUsedIds);
-        $jumlahDihapus = $mitraToDelete->count();
-
-        if ($jumlahDihapus > 0) {
-            $mitraToDelete->delete();
-            ActivityLog::catat('hapus', 'Mitra', 'Menghapus semua mitra yang tidak terpakai (' . $jumlahDihapus . ' data)');
-            
-            return redirect()->route('admin.mitra.index')
-                             ->with('success', "$jumlahDihapus data mitra berhasil dibersihkan. Data yang sedang aktif tetap dipertahankan.");
-        }
-
-        return redirect()->route('admin.mitra.index')
-                         ->with('error', 'Tidak ada data mitra yang bisa dihapus karena semuanya sedang terlibat kegiatan aktif.');
     }
 
     public function downloadTemplate()

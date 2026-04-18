@@ -70,9 +70,22 @@
                         $smartDihitung = \App\Models\HasilSmart::where('id_periode', $p->id)->exists();
                     @endphp
                     
-                    @if($smartDihitung)
-                        {{-- Tombol Versi Terkunci (Sama dengan bentukan Tutup Periode Disable) --}}
-                        {{-- Tombol Edit Jadwal Terkunci - VERSI FIX (Tanpa Kotak Kosong) --}}
+                    @if($p->status === 'selesai')
+                        {{-- Tombol Versi Periode Selesai/Tutup --}}
+                        <button type="button" 
+                            onclick="amsToast({
+                                message: 'Gagal! Periode AMS {{ $p->tahun }} telah ditutup secara permanen. Perubahan jadwal tidak dapat dilakukan.',
+                                type: 'error'
+                            })"
+                            class="px-3 py-1.5 text-sm border border-gray-200 text-gray-300 bg-white rounded-lg cursor-not-allowed flex items-center gap-1.5"
+                            title="Periode telah ditutup">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                            Edit Jadwal
+                        </button>
+                    @elseif($smartDihitung)
+                        {{-- Tombol Versi Terkunci (SMART sudah dihitung tapi periode masih aktif) --}}
                         <button type="button" 
                             onclick="amsToast({
                                 message: 'Jadwal Terkunci! Selesaikan atau Reset perhitungan SMART terlebih dahulu jika ingin mengubah jadwal.',
@@ -90,7 +103,7 @@
                         <a href="{{ route('admin.periode.edit', $p->id) }}" 
                             class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                             </svg>
                             Edit Jadwal
                         </a>
@@ -98,21 +111,38 @@
                 @endif
 
                 @if($p->status === 'aktif')
-                @php
-                    $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
-                                                                    ->where('status_teladan', true)
-                                                                    ->exists();
-                @endphp
-                <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
-                    onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode AMS {{ $p->tahun }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
-                    @csrf
-                    <button type="submit"
-                        class="{{ $sudahKonfirmasi ? 'border-red-300 text-red-600 hover:bg-red-50' : 'border-gray-200 text-gray-300 cursor-not-allowed' }} px-3 py-1.5 text-sm border rounded-lg transition"
-                        {{ $sudahKonfirmasi ? '' : 'disabled' }}
-                        title="{{ $sudahKonfirmasi ? 'Tutup periode' : 'Tunggu konfirmasi Kepala BPS terlebih dahulu' }}">
-                        Tutup Periode
-                    </button>
-                </form>
+    @php
+        $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
+                                                        ->where('status_teladan', true)
+                                                        ->exists();
+    @endphp
+
+                    @if($sudahKonfirmasi)
+                        {{-- Tombol Tutup Periode Aktif (Siap Ditutup) --}}
+                        <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
+                            onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode AMS {{ $p->tahun }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
+                            @csrf
+                            <button type="submit"
+                                class="px-3 py-1.5 text-sm border border-red-300 text-red-600 hover:bg-red-50 rounded-lg transition"
+                                title="Tutup periode">
+                                Tutup Periode
+                            </button>
+                        </form>
+                    @else
+                        {{-- Tombol Tutup Periode Terkunci (Belum Konfirmasi Top 5) --}}
+                        <button type="button" 
+                            onclick="amsToast({
+                                message: 'Gagal! Periode tidak bisa ditutup sebelum Kepala BPS mengkonfirmasi Top 5 mitra teladan.', 
+                                type: 'warning'
+                            })"
+                            class="px-3 py-1.5 text-sm border border-gray-200 text-gray-300 bg-white rounded-lg cursor-not-allowed flex items-center gap-1.5"
+                            title="Tunggu konfirmasi Kepala BPS">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                            Tutup Periode
+                        </button>
+                    @endif
                 @endif
                 
                 {{-- Tombol lanjutkan setup jika draft --}}
@@ -179,8 +209,8 @@
                     <p class="text-xs text-gray-500">{{ $faseDone ? 'Sudah diatur' : 'Belum' }}</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 p-3 rounded-lg {{ $p->status === 'aktif' ? 'bg-green-50' : 'bg-gray-50' }}">
-                <span class="text-lg">{{ $p->status === 'aktif' ? '✅' : '⬜' }}</span>
+            <div class="flex items-center gap-2 p-3 rounded-lg {{ $p->status !== 'draft' ? 'bg-green-50' : 'bg-gray-50' }}">
+                <span class="text-lg">{{ $p->status !== 'draft' ? '✅' : '⬜' }}</span>
                 <div>
                     <p class="text-xs font-medium text-gray-700">Status</p>
                     <p class="text-xs text-gray-500">{{ ucfirst($p->status) }}</p>

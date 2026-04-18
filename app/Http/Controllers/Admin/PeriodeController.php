@@ -46,10 +46,15 @@ class PeriodeController extends Controller
     // ── Simpan periode baru → redirect ke langkah 2 ─────────────
     public function store(Request $request)
     {
+        // Ambil tahun berjalan secara otomatis dari server
+        $tahunSekarang = date('Y');
+
         $request->validate([
-            'tahun' => 'required|integer|min:2020|max:2099|unique:periode,tahun',
+            // Ubah min:2020 menjadi min:$tahunSekarang
+            'tahun' => 'required|integer|min:' . $tahunSekarang . '|max:2099|unique:periode,tahun',
         ], [
-            'tahun.unique' => 'Periode tahun '.$request->tahun.' sudah ada.',
+            'tahun.unique' => 'Periode tahun '.$request->tahun.' sudah ada di sistem.',
+            'tahun.min'    => 'Tahun periode tidak boleh mundur ke belakang (minimal tahun ' . $tahunSekarang . ').',
         ]);
  
         $periode = Periode::create([
@@ -131,7 +136,7 @@ class PeriodeController extends Controller
             'nama'          => $request->nama,
             'deskripsi'     => $request->deskripsi,
             'tipe_input'    => $request->tipe_input,
-            'tipe_kriteria' => $request->tipe_kriteria,  // ← tambah
+            'tipe_kriteria' => $request->tipe_kriteria,
             'masuk_ahp'     => $request->masuk_ahp,
             'bobot_tetap'   => $request->masuk_ahp ? null : $request->bobot_tetap,
             'urutan'        => $urutan,
@@ -237,7 +242,7 @@ class PeriodeController extends Controller
         }
  
         // Hitung lambda max
-        $lambdaMax = 0;  // ← tambah baris ini
+        $lambdaMax = 0;
         for ($i = 0; $i < $n; $i++) {
             $sumBaris = 0;
             for ($j = 0; $j < $n; $j++) {
@@ -271,7 +276,7 @@ class PeriodeController extends Controller
             AhpHasilKriteria::create([
                 'id_periode'  => $periode->id,
                 'id_kriteria' => $id,
-                'bobot'       => $bobot[$idx] * $sisaBobot,  // ← kalikan sisa bobot
+                'bobot'       => $bobot[$idx] * $sisaBobot,
             ]);
         }
  
@@ -312,6 +317,13 @@ class PeriodeController extends Controller
     // ── Simpan jadwal & aktifkan ────────────────────────────────
     public function simpanJadwal(Request $request, Periode $periode)
     {
+        // PRIORITAS 1: Cek status selesai
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Gagal! Periode AMS ' . $periode->tahun . ' telah ditutup. Jadwal tidak dapat diubah lagi.');
+        }
+
+        // PRIORITAS 2: Cek perhitungan SMART
         if (HasilSmart::where('id_periode', $periode->id)->exists()) {
             return redirect()->route('admin.periode.jadwal', $periode->id)
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
@@ -330,7 +342,7 @@ class PeriodeController extends Controller
  
         FasePeriode::where('id_periode', $periode->id)->delete();
  
-        // Fase 2 — tandai keikutsertaan (buka dari sekarang, tutup saat fase 3 dibuka)
+        // Fase 2 — tandai keikutsertaan
         FasePeriode::create([
             'id_periode'    => $periode->id,
             'fase'          => '2',
@@ -480,12 +492,18 @@ class PeriodeController extends Controller
     // ── Edit Jadwal/Fase (Halaman Form) ──────────────────────────
     public function edit(Periode $periode)
     {
-        // GEMBOK KEAMANAN 1: Cek apakah perhitungan SMART sudah dilakukan
+        // PRIORITAS 1: Cek status selesai
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Gagal! Periode AMS ' . $periode->tahun . ' telah ditutup. Jadwal tidak dapat diubah lagi.');
+        }
+
+        // PRIORITAS 2: Cek perhitungan SMART
         $smartSudahDihitung = \App\Models\HasilSmart::where('id_periode', $periode->id)->exists();
         
         if ($smartSudahDihitung) {
             return redirect()->route('admin.periode.index')
-                             ->with('error', '🔒 Akses Ditolak: Fase dan Tanggal tidak dapat diedit karena perhitungan SMART sudah dilakukan. Integritas data terkunci.');
+                             ->with('error', 'Jadwal Terkunci! Selesaikan atau Reset perhitungan SMART terlebih dahulu jika ingin mengubah jadwal.');
         }
 
         $fase = FasePeriode::where('id_periode', $periode->id)->get()->keyBy('fase');
@@ -495,7 +513,13 @@ class PeriodeController extends Controller
     // ── Update Jadwal/Fase (Proses Simpan) ───────────────────────
     public function update(Request $request, Periode $periode)
     {
-        // GEMBOK KEAMANAN 2: Pencegahan injeksi jika ada yang mencoba bypass form
+        // PRIORITAS 1: Cek status selesai
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Gagal menyimpan! Periode AMS ' . $periode->tahun . ' telah ditutup secara permanen.');
+        }
+
+        // PRIORITAS 2: Cek perhitungan SMART
         $smartSudahDihitung = \App\Models\HasilSmart::where('id_periode', $periode->id)->exists();
         
         if ($smartSudahDihitung) {
@@ -554,6 +578,7 @@ class PeriodeController extends Controller
         return redirect()->route('admin.periode.index')
                         ->with('success', 'Semua data penilaian periode '.$periode->tahun.' berhasil direset.');
     }
+
     public function tutup(Periode $periode)
     {
         // Pastikan sudah ada konfirmasi teladan

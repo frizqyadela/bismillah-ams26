@@ -42,49 +42,102 @@ class KegiatanController extends Controller
                              ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
         }
 
-        $timList = Tim::orderBy('nama_tim')->get();
+        // PROTEKSI STATUS PERIODE
+        if ($periode->status === 'draft') {
+            return redirect()->route('admin.kegiatan.index')
+                             ->with('error', 'Periode masih berbentuk Draf. Harap aktifkan periode terlebih dahulu sebelum menambah kegiatan.');
+        }
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.kegiatan.index')
+                             ->with('error', 'Periode sudah ditutup! Tidak dapat menambah kegiatan baru.');
+        }
 
-        return view('admin.kegiatan.create', compact('periode', 'timList'));
+        $timList = Tim::all();
+        return view('admin.kegiatan.create', compact('timList'));
     }
 
     public function store(Request $request)
     {
         $periode = Periode::latest()->first();
-        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+
+        if (!$periode) {
             return redirect()->route('admin.kegiatan.index')
-                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+                             ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
+        }
+
+        // PROTEKSI STATUS PERIODE
+        if ($periode->status === 'draft') {
+            return redirect()->route('admin.kegiatan.index')
+                             ->with('error', 'Periode masih berbentuk Draf. Harap aktifkan periode terlebih dahulu sebelum menyimpan kegiatan.');
+        }
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.kegiatan.index')
+                             ->with('error', 'Periode sudah ditutup! Tidak dapat menyimpan kegiatan baru.');
         }
 
         $request->validate([
             'nama_kegiatan'  => 'required|string|max:150',
             'bulan'          => 'required|integer|min:1|max:12',
             'tahun_kegiatan' => 'required|integer|min:2020|max:2099',
-            'id_periode'     => 'required|exists:periode,id',
             'tim_ids'        => 'nullable|array',
             'tim_ids.*'      => 'exists:tim,id',
         ]);
 
-        $kegiatan = Kegiatan::create($request->only(['nama_kegiatan', 'bulan', 'tahun_kegiatan', 'id_periode']));
+        $kegiatan = Kegiatan::create([
+            'id_periode'     => $periode->id,
+            'nama_kegiatan'  => $request->nama_kegiatan,
+            'bulan'          => $request->bulan,
+            'tahun_kegiatan' => $request->tahun_kegiatan,
+        ]);
 
-        // Sync tim yang di-assign
-        $kegiatan->tim()->sync($request->input('tim_ids', []));
+        if ($request->has('tim_ids')) {
+            $kegiatan->tim()->attach($request->tim_ids);
+        }
 
         return redirect()->route('admin.kegiatan.index')
-                        ->with('success', 'Kegiatan berhasil ditambahkan.');
+                         ->with('success', 'Kegiatan berhasil ditambahkan.');
     }
 
     public function edit(Kegiatan $kegiatan)
     {
         $periode = Periode::latest()->first();
-        $timList = Tim::orderBy('nama_tim')->get();
-        $assignedTimIds = $kegiatan->tim()->pluck('tim.id')->toArray();
+        
+        // PROTEKSI STATUS PERIODE
+        if ($periode && $periode->status === 'draft') {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Periode masih berbentuk Draf. Kegiatan tidak dapat diubah.');
+        }
+        if ($periode && $periode->status === 'selesai') {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Periode sudah ditutup. Kegiatan tidak dapat diubah.');
+        }
 
-        return view('admin.kegiatan.edit', compact('kegiatan', 'periode', 'timList', 'assignedTimIds'));
+        // Proteksi jika perhitungan SMART sudah dilakukan
+        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
+        $timList = Tim::all();
+        $selectedTim = $kegiatan->tim->pluck('id')->toArray();
+
+        return view('admin.kegiatan.edit', compact('kegiatan', 'timList', 'selectedTim'));
     }
 
     public function update(Request $request, Kegiatan $kegiatan)
     {
         $periode = Periode::latest()->first();
+
+        // PROTEKSI STATUS PERIODE
+        if ($periode && $periode->status === 'draft') {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Periode masih berbentuk Draf. Kegiatan tidak dapat diperbarui.');
+        }
+        if ($periode && $periode->status === 'selesai') {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Periode sudah ditutup. Kegiatan tidak dapat diperbarui.');
+        }
+
         if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
             return redirect()->route('admin.kegiatan.index')
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
@@ -110,6 +163,17 @@ class KegiatanController extends Controller
     public function destroy(Kegiatan $kegiatan)
     {
         $periode = Periode::latest()->first();
+
+        // PROTEKSI STATUS PERIODE
+        if ($periode && $periode->status === 'draft') {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Periode masih berbentuk Draf. Kegiatan tidak dapat dihapus.');
+        }
+        if ($periode && $periode->status === 'selesai') {
+            return redirect()->route('admin.kegiatan.index')
+                ->with('error', 'Periode sudah ditutup. Kegiatan tidak dapat dihapus.');
+        }
+
         if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
             return redirect()->route('admin.kegiatan.index')
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
@@ -117,10 +181,12 @@ class KegiatanController extends Controller
 
         if ($kegiatan->kegiatanMitra()->count() > 0) {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Kegiatan tidak bisa dihapus karena sudah ada mitra yang ditandai.');
+                             ->with('error', 'Kegiatan tidak dapat dihapus karena sudah memiliki realisasi oleh mitra.');
         }
 
+        $kegiatan->tim()->detach();
         $kegiatan->delete();
+
         return redirect()->route('admin.kegiatan.index')
                          ->with('success', 'Kegiatan berhasil dihapus.');
     }
