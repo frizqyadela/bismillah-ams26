@@ -198,7 +198,7 @@
                                 </div>
                                 <div>
                                     <p class="text-sm font-medium text-gray-900">{{ $u->mitra->nama }}</p>
-                                    <p class="text-xs text-gray-400 font-mono">{{ $u->mitra->kode_mitra ?? $u->mitra->sobat_id }}</p>
+                                    <p class="text-xs text-gray-400 font-mono">{{ $u->mitra->kode_mitra ?? '-' }}</p>
                                 </div>
                                 @if($sudahDiisi)
                                 <span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">✓ Dinilai</span>

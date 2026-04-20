@@ -26,15 +26,21 @@ class NilaiKandidatExport implements FromCollection, WithHeadings, WithStyles, W
     {
         $kandidat = Usulan::with(['mitra','tim'])->where('id_periode', $this->idPeriode)->get()->unique('id_mitra')->values();
         $nilaiTeknis = PenilaianTeknis::where('id_periode', $this->idPeriode)->get()->groupBy('id_mitra');
-        $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $this->idPeriode)->get()->keyBy('id_mitra');
- 
+        
+        // PERBAIKAN: Gunakan groupBy, bukan keyBy
+        $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $this->idPeriode)->get()->groupBy('id_mitra');
+
         return $kandidat->map(function($u, $idx) use ($nilaiTeknis, $nilaiAdmin) {
             $nt = isset($nilaiTeknis[$u->id_mitra]) ? $nilaiTeknis[$u->id_mitra]->first() : null;
-            $na = $nilaiAdmin[$u->id_mitra] ?? null;
+            
+            // PERBAIKAN: Hitung rata-rata C5 dari grup penilaian
+            $naGroup = $nilaiAdmin[$u->id_mitra] ?? collect();
+            $c5Avg = $naGroup->isNotEmpty() ? $naGroup->avg('c5') : null;
+
             $c4 = KegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$u->id_tim)
-                               ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
- 
-            $lengkap = $nt && $nt->c1 && $nt->c2 && $nt->c3 && $na;
+                            ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
+
+            $lengkap = $nt && $nt->c1 && $nt->c2 && $nt->c3 && $c5Avg; // Gunakan c5Avg untuk cek kelengkapan
             return [
                 $idx + 1,
                 $u->tim->nama_tim,
@@ -44,7 +50,7 @@ class NilaiKandidatExport implements FromCollection, WithHeadings, WithStyles, W
                 $nt?->c2 ?? '-',
                 $nt?->c3 ?? '-',
                 $c4,
-                $na?->c5 ?? '-',
+                $c5Avg ? round($c5Avg, 2) : '-', // Tampilkan rata-rata yang sudah dibulatkan
                 $lengkap ? 'Lengkap' : 'Belum Lengkap',
             ];
         });

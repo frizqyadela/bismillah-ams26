@@ -62,7 +62,7 @@ class KegiatanController extends Controller
 
     public function store(Request $request)
     {
-        $periode = Periode::latest()->first();
+        $periode = Periode::where('status', 'aktif')->first();
 
         if (!$periode) {
             return redirect()->route('admin.kegiatan.index')
@@ -104,7 +104,7 @@ class KegiatanController extends Controller
 
     public function edit(Kegiatan $kegiatan)
     {
-        $periode = Periode::latest()->first();
+        $periode = Periode::where('status', 'aktif')->first();
         
         // PROTEKSI STATUS PERIODE
         if ($periode && $periode->status === 'draft') {
@@ -130,7 +130,7 @@ class KegiatanController extends Controller
 
     public function update(Request $request, Kegiatan $kegiatan)
     {
-        $periode = Periode::latest()->first();
+        $periode = Periode::where('status', 'aktif')->first();
 
         // PROTEKSI STATUS PERIODE
         if ($periode && $periode->status === 'draft') {
@@ -166,7 +166,7 @@ class KegiatanController extends Controller
 
     public function destroy(Kegiatan $kegiatan)
     {
-        $periode = Periode::latest()->first();
+        $periode = Periode::where('status', 'aktif')->first();
 
         // PROTEKSI STATUS PERIODE
         if ($periode && $periode->status === 'draft') {

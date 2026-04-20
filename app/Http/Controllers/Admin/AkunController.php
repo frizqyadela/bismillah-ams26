@@ -112,11 +112,13 @@ class AkunController extends Controller
             }
         }
 
+        $statusBaru = !$akun->status_aktif;
+
         $akun->update([
-            'status_aktif' => !$akun->status_aktif
+            'status_aktif' => $statusBaru
         ]);
 
-        $status = $akun->status_aktif ? 'diaktifkan' : 'dinonaktifkan';
+        $status = $statusBaru ? 'diaktifkan' : 'dinonaktifkan';
         return back()->with('success', "Akun {$akun->nama} berhasil {$status}.");
     }
 

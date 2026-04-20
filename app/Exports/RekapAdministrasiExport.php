@@ -23,8 +23,9 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
 
     public function collection()
     {
+        // 1. Ambil semua penilaian administrasi
         $nilaiAda = PenilaianAdministrasi::where('id_periode', $this->idPeriode)
-                        ->get()->keyBy('id_mitra');
+                        ->get()->groupBy('id_mitra');
 
         $kandidat = Usulan::with(['mitra', 'tim'])
                         ->where('id_periode', $this->idPeriode)
@@ -32,23 +33,35 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
                         ->get()
                         ->unique('id_mitra')
                         ->values()
-                        ->sortByDesc(fn($u) => $nilaiAda[$u->id_mitra]->c5 ?? 0)
+                        ->sortByDesc(fn($u) => isset($nilaiAda[$u->id_mitra]) ? $nilaiAda[$u->id_mitra]->avg('c5') : 0)
                         ->values();
 
         return $kandidat->map(function($u, $idx) use ($nilaiAda) {
-            $c5 = $nilaiAda[$u->id_mitra]->c5 ?? 0;
+            // Ambil grup nilai untuk mitra ini
+            $grupNilai = $nilaiAda[$u->id_mitra] ?? collect();
+            
+            // 2. PERBAIKAN LOGIKA: Cek apakah filter tim sedang aktif
+            if ($this->idTim) {
+                // Jika sedang filter Tim, ambil nilai C5 khusus dari tim tersebut
+                $penilaian = $grupNilai->where('id_tim', $this->idTim)->first();
+                $c5 = $penilaian ? $penilaian->c5 : 0;
+            } else {
+                // Jika rekap global (idTim null), baru gunakan rata-rata
+                $c5 = $grupNilai->isNotEmpty() ? $grupNilai->avg('c5') : 0;
+            }
+            
             $kategori = $c5 >= 90 ? 'Sangat Baik'
-                      : ($c5 >= 80 ? 'Baik'
-                      : ($c5 >= 70 ? 'Cukup'
-                      : ($c5 > 0   ? 'Kurang'
-                      : 'Belum Dinilai')));
+                    : ($c5 >= 80 ? 'Baik'
+                    : ($c5 >= 70 ? 'Cukup'
+                    : ($c5 > 0   ? 'Kurang'
+                    : 'Belum Dinilai')));
 
             return [
                 $idx + 1,
                 $u->mitra->kode_mitra,
                 $u->mitra->nama,
                 $u->tim->nama_tim,
-                $c5 > 0 ? $c5 : '-',
+                $c5 > 0 ? round($c5, 2) : '-',
                 $kategori,
             ];
         });

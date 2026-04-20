@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 class KonfirmasiTeladan extends Model
 {
     protected $table = 'konfirmasi_teladan';
+    
     protected $fillable = [
         'id_periode', 'id_mitra', 'ranking_final',
-        'status_teladan', 'catatan', 'id_konfirmator'
+        'status_teladan', 'catatan', 'id_konfirmator', 'confirmed_at'
     ];
  
     public $timestamps = false;

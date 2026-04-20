@@ -88,7 +88,7 @@
                 </div>
                 <div class="flex-1">
                     <p class="font-semibold text-gray-900">{{ $t->mitra->nama }}</p>
-                    <p class="text-xs text-gray-400 font-mono">{{ $t->mitra->sobat_id }}</p>
+                    <p class="text-xs text-gray-400 font-mono">{{ $t->mitra->kode_mitra ?? '-' }}</p>
                 </div>
                 @php
                     $hasilSmart = \App\Models\HasilSmart::where('id_periode', $periode->id)

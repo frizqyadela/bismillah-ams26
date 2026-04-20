@@ -186,7 +186,7 @@ class TimKeuanganController extends Controller
             return [
                 'id_mitra'   => $first->id_mitra,
                 'nama'       => $first->mitra->nama,
-                'kode_mitra' => $first->mitra->kode_mitra ?? $first->mitra->sobat_id ?? '-',
+                'kode_mitra' => $first->mitra->kode_mitra ?? '-',
                 'tim'        => $group->pluck('tim.nama_tim')->unique()->toArray(), 
                 'c5'         => $c5Final,
                 'rincian_c5' => $rincianC5,

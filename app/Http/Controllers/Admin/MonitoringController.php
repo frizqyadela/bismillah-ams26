@@ -77,7 +77,7 @@ class MonitoringController extends Controller
             return [
                 'id_mitra'      => $u->id_mitra,
                 'nama'          => $u->mitra->nama,
-                'kode_mitra'    => $u->mitra->kode_mitra ?? $u->mitra->sobat_id ?? '-',
+                'kode_mitra'    => $u->mitra->kode_mitra ?? '-',
                 'pernah_menang' => $u->mitra->pernahMenang(),
                 'tim'           => $u->semua_nama_tim, 
                 'semua_id_tim'  => $u->semua_id_tim,   

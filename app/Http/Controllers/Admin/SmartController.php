@@ -60,7 +60,7 @@ class SmartController extends Controller
             $row = [
                 'id_mitra'   => $u->id_mitra,
                 'nama'       => $u->mitra->nama,
-                'kode_mitra' => $u->mitra->kode_mitra ?? $u->mitra->sobat_id ?? '-',
+                'kode_mitra' => $u->mitra->kode_mitra ?? '-',
             ];
 
             foreach ($kriteria as $k) {
@@ -214,7 +214,7 @@ class SmartController extends Controller
                 $rawNilai[$h->id_mitra] = array_merge([
                     'id_mitra'   => $h->id_mitra, 
                     'nama'       => $h->mitra->nama, 
-                    'kode_mitra' => $h->mitra->kode_mitra ?? $h->mitra->sobat_id ?? '-'
+                    'kode_mitra' => $h->mitra->kode_mitra ?? '-'
                 ], $raw);
 
                 $kontribusi = [];
@@ -226,7 +226,7 @@ class SmartController extends Controller
                 $hasilArr[$h->id_mitra] = [
                     'id_mitra'    => $h->id_mitra,
                     'nama'        => $h->mitra->nama,
-                    'kode_mitra'  => $h->mitra->kode_mitra ?? $h->mitra->sobat_id ?? '-',
+                    'kode_mitra'  => $h->mitra->kode_mitra ?? '-',
                     'nilai_akhir' => (float) $h->nilai_akhir,
                     'utility'     => $utility,
                     'kontribusi'  => $kontribusi,

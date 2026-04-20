@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('mitra', function (Blueprint $table) {
-            // Rename sobat_id → kode_mitra
+           
             $table->renameColumn('sobat_id', 'kode_mitra');
 
             // Tambah kolom baru

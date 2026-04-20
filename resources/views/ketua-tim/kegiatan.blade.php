@@ -128,7 +128,7 @@
                         <div class="flex flex-wrap gap-1.5 mt-3 pl-5">
                             @foreach($mitraKegiatan as $km)
                             <span class="px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded-full font-mono">
-                                {{ $km->mitra->sobat_id }}
+                                {{ $km->mitra->kode_mitra ?? '-' }}
                             </span>
                             @endforeach
                         </div>
@@ -198,7 +198,7 @@
             @foreach($semuaMitra as $m)
             <label id="mitra-item-{{ $m->id }}"
                 data-nama="{{ strtolower($m->nama) }}"
-                data-sobat="{{ strtolower($m->sobat_id) }}"
+                data-sobat="{{ strtolower($m->kode_mitra ?? '') }}"
                 class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition hover:border-blue-300 hover:bg-blue-50"
                 onclick="toggleMitra({{ $m->id }}, this)">
                 <div id="check-{{ $m->id }}"
@@ -207,7 +207,7 @@
                 <div class="flex-1">
                     <p class="font-medium text-gray-900 text-sm">{{ $m->nama }}</p>
                     <div class="flex items-center gap-2 mt-0.5">
-                        <span class="text-xs font-mono text-gray-400">{{ $m->sobat_id }}</span>
+                        <span class="text-xs font-mono text-gray-400">{{ $m->kode_mitra ?? '-' }}</span>
                     </div>
                 </div>
             </label>

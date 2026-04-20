@@ -236,26 +236,34 @@ class KetuaTimController extends Controller
     {
         $tim = $this->getTim();
         $periodeAktif = $this->getPeriodeAktif();
-        if ($periodeAktif && HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
-            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+
+        // 1. GUARD PERIODE AKTIF
+        if ($periodeAktif) {
+            
+            // Cek SMART
+            if (\App\Models\HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
+                return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+            }
+
+            // Cek Fase 3 (Pencatatan Ditutup)
+            $fase3 = \App\Models\FasePeriode::where('id_periode', $periodeAktif->id)->where('fase', '3')->first();
+            if ($fase3 && now()->gte($fase3->tanggal_buka)) {
+                return back()->with('error', 'Pencatatan kegiatan sudah ditutup.');
+            }
         }
 
-        // PROTEKSI FASE
-        $fase3 = FasePeriode::where('id_periode', $periodeAktif->id)->where('fase', '3')->first();
-        if ($fase3 && now()->gte($fase3->tanggal_buka)) {
-            return back()->with('error', 'Pencatatan kegiatan sudah ditutup.');
-        }
-
+        // 2. CEK KEPEMILIKAN TIM
         if ($kegiatanMitra->id_tim !== $tim->id) {
             return back()->with('error', 'Tidak bisa menghapus data tim lain.');
         }
 
+        // 3. EKSEKUSI HAPUS DAN LOG AKTIVITAS
         $namaKegiatan = $kegiatanMitra->kegiatan->nama_kegiatan ?? '-';
         $namaMitra    = $kegiatanMitra->mitra->nama ?? '-';
         $kegiatanMitra->delete();
 
-        ActivityLog::catat('hapus', 'Kegiatan Mitra',
-            Auth::user()->nama . ' menghapus tanda mitra ' . $namaMitra . ' dari kegiatan ' . $namaKegiatan . ' (Tim: ' . $tim->nama_tim . ')'
+        \App\Models\ActivityLog::catat('hapus', 'Kegiatan Mitra',
+            \Illuminate\Support\Facades\Auth::user()->nama . ' menghapus tanda mitra ' . $namaMitra . ' dari kegiatan ' . $namaKegiatan . ' (Tim: ' . $tim->nama_tim . ')'
         );
 
         return back()->with('success', 'Tanda keikutsertaan mitra dihapus.');
@@ -639,10 +647,16 @@ class KetuaTimController extends Controller
         $tim     = $this->getTim();
         $periode = $this->getPeriodeAktif();
 
+        // PERBAIKAN: Inisialisasi variabel agar selalu ada meskipun data kosong
+        $kegiatanMitraMap = collect();
+
         if (!$tim || !$periode) {
             return view('ketua-tim.pengumpulan', [
-                'tim' => $tim, 'periode' => $periode,
-                'kegiatan' => collect(), 'fase2Tutup' => false,
+                'tim' => $tim, 
+                'periode' => $periode,
+                'kegiatan' => collect(), 
+                'kegiatanMitraMap' => $kegiatanMitraMap, // Tambahkan ini agar tidak undefined
+                'fase2Tutup' => false,
             ]);
         }
 

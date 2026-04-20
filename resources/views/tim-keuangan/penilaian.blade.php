@@ -95,7 +95,7 @@
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $loop->iteration }}</td>
                         <td class="px-6 py-4">
                             <div class="text-sm font-bold text-gray-900">{{ $k->mitra->nama }}</div>
-                            <div class="text-[11px] text-gray-400 mt-0.5">SOBAT ID: {{ $k->mitra->sobat_id ?? '-' }}</div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">SOBAT ID: {{ $k->mitra->kode_mitra ?? '-' }}</div>
                         </td>
                         <td class="px-6 py-4">
                             <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-[11px] font-medium border border-gray-200">

@@ -58,7 +58,7 @@
                     {{ $h->ranking == 1 ? '🥇' : ($h->ranking == 2 ? '🥈' : ($h->ranking == 3 ? '🥉' : '#'.$h->ranking)) }}
                 </div>
                 <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama }}</p>
-                <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->sobat_id }}</p>
+                <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->kode_mitra ?? '-' }}</p>
                 @if($pernahMenang->contains($h->id_mitra))
                 <span class="inline-block mt-1 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                     ⭐ Pernah Menang
@@ -134,7 +134,7 @@
                                 </span>
                                 @endif
                             </div>
-                            <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->sobat_id }}</p>
+                            <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->kode_mitra ?? '-' }}</p>
                             @if($pernahMenang->contains($h->id_mitra))
                             <span class="inline-block mt-0.5 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                                 ⭐ Pernah Menang

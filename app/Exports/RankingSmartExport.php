@@ -29,9 +29,21 @@ class RankingSmartExport implements FromCollection, WithHeadings, WithStyles, Wi
  
         return $hasil->map(function($h) use ($kriteria) {
             $detail = json_decode($h->detail_raw, true) ?? [];
-            $usulan = Usulan::with('tim')->where('id_periode',$this->idPeriode)->where('id_mitra',$h->id_mitra)->first();
-            $row    = [$h->ranking, $h->mitra->kode_mitra, $h->mitra->nama, $usulan?->tim->nama_tim ?? '-'];
-            foreach ($kriteria as $k) { $row[] = $detail[$k->kode] ?? '-'; }
+            
+            // Perbaikan multi-tim
+            $timList = Usulan::with('tim')
+                        ->where('id_periode', $this->idPeriode)
+                        ->where('id_mitra', $h->id_mitra)
+                        ->get()
+                        ->pluck('tim.nama_tim')
+                        ->unique()
+                        ->implode(', ');
+
+            $row = [$h->ranking, $h->mitra->kode_mitra, $h->mitra->nama, $timList ?: '-'];
+            
+            foreach ($kriteria as $k) { 
+                $row[] = $detail[$k->kode] ?? '-'; 
+            }
             $row[] = round($h->nilai_akhir, 6);
             return $row;
         });

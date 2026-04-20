@@ -116,6 +116,15 @@ class PeriodeController extends Controller
     // ── Simpan kriteria baru ─────────────────────────────────────
     public function simpanKriteria(Request $request, Periode $periode)
     {
+        $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+        if ($fase3 && now()->gte($fase3->tanggal_buka)) {
+            return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat ditambah karena masa pengusulan & penilaian sudah dimulai.');
+        }
+
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat ditambah karena perhitungan SMART sudah dilakukan.');
+        }
+        
         $request->validate([
             'kode'          => 'required|string|max:5',
             'nama'          => 'required|string|max:100',
@@ -151,6 +160,12 @@ class PeriodeController extends Controller
     // ── Hapus kriteria ───────────────────────────────────────────
     public function hapusKriteria(Periode $periode, Kriteria $kriteria)
     {
+        
+        $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+        if ($fase3 && now()->gte($fase3->tanggal_buka)) {
+            return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat dihapus karena masa pengusulan & penilaian sudah dimulai.');
+        }
+        
         // 1. CEK: Apakah perhitungan SMART sudah dilakukan untuk periode ini?
         if (\App\Models\HasilSmart::where('id_periode', $periode->id)->exists()) {
             return back()->with('error', 'Gagal Hapus! Kriteria tidak bisa dihapus karena perhitungan SMART sudah dilakukan. Silakan reset data periode terlebih dahulu.');
