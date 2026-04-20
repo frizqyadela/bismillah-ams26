@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 class Usulan extends Model
 {
     protected $table = 'usulan';
-    protected $fillable = ['id_periode', 'id_tim', 'id_mitra'];
+    protected $fillable = ['id_periode', 'id_tim', 'id_mitra', 'dikunci'];
  
     public function periode()
     {

@@ -191,25 +191,35 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
+            // PERBAIKAN: Gunakan groupBy, bukan keyBy agar data multi-tim tidak hilang
             $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)
                 ->get()->groupBy('id_mitra');
             $nilaiAdmin = PenilaianAdministrasi::where('id_periode', $periode->id)
-                ->get()->keyBy('id_mitra');
+                ->get()->groupBy('id_mitra');
 
             $biRadarTop5 = $top5->map(function($h) use ($nilaiTeknis, $nilaiAdmin, $periode) {
-                $nt = isset($nilaiTeknis[$h->id_mitra]) ? $nilaiTeknis[$h->id_mitra]->first() : null;
-                $na = $nilaiAdmin[$h->id_mitra] ?? null;
+                // Ambil semua penilaian teknis (C1-C3) dan hitung rata-ratanya
+                $ntGroup = $nilaiTeknis[$h->id_mitra] ?? collect();
+                $c1 = $ntGroup->avg('c1') ?? 0;
+                $c2 = $ntGroup->avg('c2') ?? 0;
+                $c3 = $ntGroup->avg('c3') ?? 0;
+
+                // PERBAIKAN C5: Hitung rata-rata nilai administrasi dari semua penilai
+                $naGroup = $nilaiAdmin[$h->id_mitra] ?? collect();
+                $c5 = $naGroup->avg('c5') ?? 0;
+
                 $c4 = KegiatanMitra::where('id_mitra', $h->id_mitra)
                     ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                     ->count();
+
                 return [
                     'nama'    => $h->mitra->nama,
                     'ranking' => $h->ranking,
-                    'c1'      => round($nt?->c1 ?? 0, 1),
-                    'c2'      => round($nt?->c2 ?? 0, 1),
-                    'c3'      => round($nt?->c3 ?? 0, 1),
+                    'c1'      => round($c1, 1),
+                    'c2'      => round($c2, 1),
+                    'c3'      => round($c3, 1),
                     'c4'      => $c4,
-                    'c5'      => round($na?->c5 ?? 0, 1),
+                    'c5'      => round($c5, 1), // Nilai C5 sekarang sinkron dengan SMART
                 ];
             });
         }
