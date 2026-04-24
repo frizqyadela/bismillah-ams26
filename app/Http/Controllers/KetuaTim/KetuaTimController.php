@@ -118,10 +118,12 @@ class KetuaTimController extends Controller
                 ->first();
         }
 
+        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+
         return view('ketua-tim.dashboard', compact(
             'tim', 'periode', 'totalMitra', 'totalKegiatan', 'totalUsulan', 
             'totalNilai', 'faseAktif', 'usulanDikunci', 'statPerBulan', 
-            'mitraTerlibat', 'radarData'
+            'mitraTerlibat', 'radarData', 'smartDihitung'
         ));
     }
  
