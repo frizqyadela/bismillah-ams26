@@ -62,6 +62,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/periode/{periode}/reset-data', [PeriodeController::class, 'resetData'])->name('periode.reset-data');
     Route::get('/monitoring/nilai', [MonitoringController::class, 'nilai'])->name('monitoring.nilai');
     Route::post('/smart/hitung', [SmartController::class, 'hitung'])->name('smart.hitung');
+    // Route untuk download proses SMART
+    Route::get('/smart/download', [SmartController::class, 'downloadProsesSmart'])->name('smart.download');
     Route::get('/smart/proses', [SmartController::class, 'proses'])->name('smart.proses');
     Route::get('/ranking', [LaporanController::class, 'index'])->name('ranking.index');
     Route::post('/periode/{periode}/tutup', [PeriodeController::class, 'tutup'])->name('periode.tutup');
@@ -119,3 +121,7 @@ Route::middleware(['auth'])->group(function () {
 
 // Route publik — tidak perlu login
 Route::get('/hasil-ams', [PublikController::class, 'hasil'])->name('publik.hasil');
+
+Route::middleware(['auth', 'role:admin,supervisor'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/periode/{periode}/ahp/proses', [PeriodeController::class, 'prosesAhp'])->name('periode.proses-ahp');
+});

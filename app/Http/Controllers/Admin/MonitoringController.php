@@ -35,8 +35,11 @@ class MonitoringController extends Controller
 
         $timList = Tim::orderBy('nama_tim')->get();
 
-        // 1. Ambil Usulan tanpa membuang duplikat tim
-        $semuaUsulan = Usulan::with(['mitra', 'tim'])->where('id_periode', $periode->id)->get();
+        // 1. Ambil Usulan tanpa membuang duplikat tim (Hanya yang SUDAH DISUBMIT / DIKUNCI)
+        $semuaUsulan = Usulan::with(['mitra', 'tim'])
+                            ->where('id_periode', $periode->id)
+                            ->where('dikunci', 1) // 🔒 Ini gemboknya!
+                            ->get();
         
         $kandidat = $semuaUsulan->groupBy('id_mitra')->map(function($group) {
             $first = $group->first();

@@ -165,7 +165,7 @@ class PeriodeController extends Controller
         if ($fase3 && now()->gte($fase3->tanggal_buka)) {
             return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat dihapus karena masa pengusulan & penilaian sudah dimulai.');
         }
-        
+
         // 1. CEK: Apakah perhitungan SMART sudah dilakukan untuk periode ini?
         if (\App\Models\HasilSmart::where('id_periode', $periode->id)->exists()) {
             return back()->with('error', 'Gagal Hapus! Kriteria tidak bisa dihapus karena perhitungan SMART sudah dilakukan. Silakan reset data periode terlebih dahulu.');
@@ -186,8 +186,15 @@ class PeriodeController extends Controller
     }
  
     // ── Langkah 3: Form AHP ─────────────────────────────────────
+    // ── Langkah 3: Form AHP (Gembok Backend) ─────────────────────
     public function ahp(Periode $periode)
     {
+        // Gembok Backend: Jika SMART sudah dihitung, blokir akses total ke halaman input AHP
+        if (\App\Models\HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Akses Ditolak! Perhitungan SMART sudah dilakukan. Pengaturan bobot AHP tidak dapat diakses.');
+        }
+
         $kriteria = Kriteria::where('id_periode', $periode->id)
                             ->where('masuk_ahp', true)
                             ->where('status_aktif', true)
@@ -199,7 +206,7 @@ class PeriodeController extends Controller
                              ->with('error', 'Minimal 2 kriteria yang masuk AHP diperlukan.');
         }
  
-        // Ambil nilai matriks yang sudah ada (jika pernah isi sebelumnya)
+        // Ambil nilai matriks yang sudah ada
         $matriks = AhpMatriks::where('id_periode', $periode->id)->get()
                              ->keyBy(fn($m) => $m->id_kriteria_1.'_'.$m->id_kriteria_2);
  
@@ -208,10 +215,8 @@ class PeriodeController extends Controller
         $hasilKriteria = AhpHasilKriteria::where('id_periode', $periode->id)->get()
                                          ->keyBy('id_kriteria');
  
-        $smartDihitung = HasilSmart::where('id_periode', $periode->id)->exists();
-
         return view('admin.periode.ahp', compact(
-            'periode', 'kriteria', 'matriks', 'hasilPeriode', 'hasilKriteria', 'smartDihitung'
+            'periode', 'kriteria', 'matriks', 'hasilPeriode', 'hasilKriteria'
         ));
     }
  
@@ -569,8 +574,9 @@ class PeriodeController extends Controller
         FasePeriode::where('id_periode', $periode->id)->delete();
 
         // Reset dikunci usulan karena jadwal diubah
-        \App\Models\Usulan::where('id_periode', $periode->id)
+        /*\App\Models\Usulan::where('id_periode', $periode->id)
                         ->update(['dikunci' => false]);
+                        */
 
         FasePeriode::create([
             'id_periode'    => $periode->id,

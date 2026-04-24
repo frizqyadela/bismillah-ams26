@@ -8,13 +8,16 @@
     @php
     $namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni',
                   'Juli','Agustus','September','Oktober','November','Desember'];
+    
+    // --- LOGIKA GEMBOK FASE 3 ---
+    $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first() : null;
+    $isFase3Closed = $fase3 && now()->gt($fase3->tanggal_tutup);
     @endphp
 
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Data Kegiatan Survei</h1>
             <p class="text-gray-500 text-sm mt-1">
-                {{-- Hanya tampilkan tahun dan jumlah jika periode sudah AKTIF atau SELESAI --}}
                 @if($periode && $periode->status !== 'draft')
                     Periode: {{ $periode->tahun }} — {{ $kegiatan->total() }} kegiatan
                 @else
@@ -23,21 +26,21 @@
             </p>
         </div>
         
-        {{-- TOMBOL TAMBAH HANYA MUNCUL JIKA BUKAN DRAFT --}}
         @if($periode && $periode->status !== 'draft')
+            {{-- LOGIKA TOMBOL TAMBAH DENGAN GEMBOK FASE 3 --}}
             @if($periode->status === 'selesai')
                 <span class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200"
                       title="Periode sudah ditutup">
                     🔒 Periode Selesai
                 </span>
-            @elseif($smartDihitung ?? false)
+            @elseif(($smartDihitung ?? false) || $isFase3Closed)
                 <span class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200"
-                      title="Tidak dapat ditambah karena perhitungan SMART sudah dilakukan">
-                    🔒 Tambah Kegiatan
+                      title="Tidak dapat ditambah (SMART sudah dihitung atau Fase 3 tutup)">
+                    🔒 Aksi Ditutup
                 </span>
             @else
                 <a href="{{ route('admin.kegiatan.create') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] transition">
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] shadow-sm transition">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                     Tambah Kegiatan
                 </a>
@@ -45,50 +48,71 @@
         @endif
     </div>
 
-    @if(session('success'))
-    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
-        <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-        {{ session('success') }}
-    </div>
-    @endif
-    @if(session('error'))
-    <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-        <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-        {{ session('error') }}
-    </div>
-    @endif
-
     {{-- KOTAK PERINGATAN KUNING: JIKA BELUM ADA PERIODE ATAU MASIH DRAFT --}}
     @if(!$periode || $periode->status === 'draft')
         <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg text-sm flex items-center gap-3">
             <svg class="w-5 h-5 text-yellow-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-2h2v2h-2zm0-4V7h2v6h-2z"/></svg>
             <span>Belum ada periode aktif. <a href="{{ route('admin.periode.index') }}" class="underline font-semibold hover:text-yellow-900">Buat atau aktifkan periode terlebih dahulu</a>.</span>
         </div>
-
-    {{-- JIKA PERIODE SUDAH AKTIF ATAU SELESAI (TAMPILKAN TABEL) --}}
     @else
 
+        {{-- Form Pencarian & Filter --}}
+        <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
+            <form method="GET" action="{{ route('admin.kegiatan.index') }}" class="flex flex-col lg:flex-row gap-3">
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <input type="text" name="search" value="{{ request('search') }}"
+                        placeholder="Cari nama kegiatan..."
+                        class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#002b6a] focus:ring-1 focus:ring-[#002b6a] transition">
+                </div>
+                <div class="flex flex-wrap sm:flex-nowrap gap-3">
+                    <select name="bulan" onchange="this.form.submit()" class="flex-1 sm:flex-none border border-gray-300 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:border-[#002b6a] focus:ring-1 focus:ring-[#002b6a] transition cursor-pointer">
+                        <option value="">Semua Bulan</option>
+                        @foreach($namaBulan as $index => $nama)
+                            @if($index > 0)
+                                <option value="{{ $index }}" {{ request('bulan') == $index ? 'selected' : '' }}>{{ $nama }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                    <select name="tim_id" onchange="this.form.submit()" class="flex-1 sm:flex-none border border-gray-300 rounded-lg text-sm px-3 py-2 bg-white max-w-[200px] truncate focus:outline-none focus:border-[#002b6a] focus:ring-1 focus:ring-[#002b6a] transition cursor-pointer" title="Filter berdasarkan Tim Kerja">
+                        <option value="">Semua Tim</option>
+                        @foreach($timList as $t)
+                            <option value="{{ $t->id }}" {{ request('tim_id') == $t->id ? 'selected' : '' }}>{{ $t->nama_tim }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="px-5 py-2 bg-[#002b6a] hover:bg-[#001f4f] text-white rounded-lg text-sm font-medium transition shadow-sm">
+                        Cari
+                    </button>
+                    @if(request('search') || request('bulan') || request('tim_id'))
+                    <a href="{{ route('admin.kegiatan.index') }}" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition flex items-center" title="Reset Pencarian">
+                        Reset
+                    </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+
+        @if(session('success'))
+        <div class="flex items-center gap-3 p-4 mt-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+            <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            {{ session('success') }}
+        </div>
+        @endif
+        @if(session('error'))
+        <div class="flex items-center gap-3 p-4 mt-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+            <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            {{ session('error') }}
+        </div>
+        @endif
+
         @if($smartDihitung ?? false)
-        <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm mb-4">
+        <div class="flex items-center gap-3 p-4 mt-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
             <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             <span>Perhitungan SMART sudah dilakukan. Jadwal kegiatan <strong>tidak dapat diubah</strong>.</span>
         </div>
         @endif
-
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-            <form method="GET" action="{{ route('admin.kegiatan.index') }}" class="flex gap-3">
-                <div class="flex-1 relative">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                    <input type="text" name="search" value="{{ request('search') }}"
-                        placeholder="Cari nama kegiatan..."
-                        class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <button type="submit" class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium">Cari</button>
-                @if(request('search'))
-                <a href="{{ route('admin.kegiatan.index') }}" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm">Reset</a>
-                @endif
-            </form>
-        </div>
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-4">
             <div class="overflow-x-auto">
@@ -126,8 +150,8 @@
                                 @else
                                     <div class="flex flex-wrap gap-1">
                                         @foreach($k->tim as $t)
-                                        <span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-full">
-                                            {{ $t->nama_tim }}
+                                        <span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-full" title="{{ $t->nama_tim }}">
+                                            {{ \Illuminate\Support\Str::limit($t->nama_tim, 25) }}
                                         </span>
                                         @endforeach
                                     </div>
@@ -139,7 +163,8 @@
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-1">
-                                    @if(($smartDihitung ?? false) || $periode->status === 'selesai')
+                                    {{-- LOGIKA TOMBOL EDIT & HAPUS DENGAN GEMBOK FASE 3 --}}
+                                    @if(($smartDihitung ?? false) || $periode->status === 'selesai' || $isFase3Closed)
                                     <span class="p-1.5 text-gray-300 cursor-not-allowed rounded-lg" title="Aksi dikunci">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                     </span>
@@ -165,8 +190,12 @@
                         @empty
                         <tr>
                             <td colspan="6" class="px-4 py-12 text-center text-gray-400">
-                                <p class="font-medium">Belum ada kegiatan survei</p>
-                                <p class="text-sm mt-1">Tambah kegiatan survei untuk memulai pencatatan mitra</p>
+                                <p class="font-medium">Tidak ada kegiatan survei ditemukan</p>
+                                @if(request('search') || request('bulan') || request('tim_id'))
+                                    <p class="text-sm mt-1">Coba sesuaikan filter pencarian Anda.</p>
+                                @else
+                                    <p class="text-sm mt-1">Tambah kegiatan survei untuk memulai pencatatan mitra</p>
+                                @endif
                             </td>
                         </tr>
                         @endforelse

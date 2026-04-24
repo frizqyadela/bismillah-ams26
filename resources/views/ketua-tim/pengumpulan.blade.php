@@ -133,6 +133,24 @@
                             @foreach($mitraList as $no => $km)
                             @php
                                 $c1Preview = $km->hitungC1();
+                                
+                                // LOGIKA TEKS STATUS DI PHP (SAAT HALAMAN DIMUAT)
+                                $statusText = '';
+                                $statusColor = '';
+                                if ($km->tanggal_deadline && $km->tanggal_pengumpulan) {
+                                    $dl = strtotime($km->tanggal_deadline->format('Y-m-d'));
+                                    $pg = strtotime($km->tanggal_pengumpulan->format('Y-m-d'));
+                                    $diffDays = ($dl - $pg) / 86400; // Selisih dalam hari
+                                    
+                                    if ($diffDays >= 0) {
+                                        $statusText = 'Tepat waktu';
+                                        $statusColor = 'text-green-600';
+                                    } else {
+                                        $telat = abs($diffDays);
+                                        $statusText = "Terlambat {$telat} hari";
+                                        $statusColor = 'text-red-500';
+                                    }
+                                }
                             @endphp
                             <input type="hidden" name="pengumpulan[{{ $inputIndex }}][id_kegiatan_mitra]" value="{{ $km->id }}">
                             <tr class="{{ $no % 2 == 0 ? 'bg-white' : 'bg-gray-50' }} border-b border-gray-100 hover:bg-blue-50/20 transition">
@@ -171,9 +189,15 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <span id="c1-preview-{{ $km->id }}" class="inline-block px-3 py-1.5 rounded-full text-sm font-bold {{ $c1Preview === null ? 'bg-gray-100 text-gray-400' : ($c1Preview >= 80 ? 'bg-green-100 text-green-700' : ($c1Preview >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700')) }}">
-                                        {{ $c1Preview !== null ? number_format($c1Preview, 0) : '—' }}
-                                    </span>
+                                    {{-- BUNGKUSAN NILAI DAN KETERANGAN STATUS --}}
+                                    <div class="flex flex-col items-center justify-center gap-1">
+                                        <span id="c1-preview-{{ $km->id }}" class="inline-block px-3 py-1 rounded-full text-sm font-bold {{ $c1Preview === null ? 'bg-gray-100 text-gray-400' : ($c1Preview >= 80 ? 'bg-green-100 text-green-700' : ($c1Preview >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700')) }}">
+                                            {{ $c1Preview !== null ? number_format($c1Preview, 0) : '—' }}
+                                        </span>
+                                        <span id="c1-status-{{ $km->id }}" class="text-[11px] font-medium leading-tight {{ $statusColor }}">
+                                            {{ $statusText }}
+                                        </span>
+                                    </div>
                                 </td>
                             </tr>
                             @php $inputIndex++; @endphp
@@ -224,28 +248,46 @@ function updateC1Preview(kmId, inputEl) {
     const deadline    = deadlineMap[kmId] || '';
     const pengumpulan = inputEl.value;
     const badge = document.getElementById('c1-preview-' + kmId);
+    const statusText = document.getElementById('c1-status-' + kmId);
+    
     if (!badge) return;
 
     if (!deadline || !pengumpulan) {
         badge.textContent = '—';
-        badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-gray-100 text-gray-400';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-gray-100 text-gray-400';
+        if (statusText) {
+            statusText.textContent = '';
+            statusText.className = 'text-[11px] font-medium leading-tight';
+        }
         return;
     }
 
-    const d = new Date(deadline);
-    const p = new Date(pengumpulan);
+    // Set waktu ke tengah malam agar perhitungan hari konsisten
+    const d = new Date(deadline + 'T00:00:00');
+    const p = new Date(pengumpulan + 'T00:00:00');
     const diffDays = Math.floor((d - p) / 86400000);
 
     let nilai = (diffDays >= 0) ? 100 : Math.max(0, 100 + (diffDays * 10));
 
     badge.textContent = nilai;
-    if (nilai >= 80) badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-green-100 text-green-700';
-    else if (nilai >= 50) badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700';
-    else badge.className = 'inline-block px-3 py-1.5 rounded-full text-sm font-bold bg-red-100 text-red-700';
+    if (nilai >= 80) badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-green-100 text-green-700';
+    else if (nilai >= 50) badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700';
+    else badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-red-100 text-red-700';
+
+    // UPDATE TEKS STATUS KETERLAMBATAN
+    if (statusText) {
+        if (diffDays >= 0) {
+            statusText.textContent = 'Tepat waktu';
+            statusText.className = 'text-[11px] font-medium leading-tight text-green-600';
+        } else {
+            statusText.textContent = 'Terlambat ' + Math.abs(diffDays) + ' hari';
+            statusText.className = 'text-[11px] font-medium leading-tight text-red-500';
+        }
+    }
 }
 
 document.querySelectorAll('input[type="date"]').forEach(function(el) {
-    if (el.disabled) return; // Jangan inisialisasi jika sudah disabled
+    if (el.disabled) return; 
     
     var savedVal = el.value;
     var onchangeAttr = el.getAttribute('onchange') || '';

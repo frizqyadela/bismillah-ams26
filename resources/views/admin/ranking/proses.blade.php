@@ -13,9 +13,18 @@
                 AMS {{ $periode->tahun }} — Langkah demi langkah
             </p>
         </div>
-        <div class="flex gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+            
+            {{-- Tombol Download Excel (BARU) --}}
+            <a href="{{ route('admin.smart.download') }}" 
+               class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 transition shadow-sm border border-transparent">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Download Proses
+            </a>
+
+            {{-- Tombol Lihat Ranking Akhir --}}
             <a href="{{ route('admin.ranking.index') }}"
-               class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-semibold hover:bg-blue-800 transition">
+               class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-semibold hover:bg-blue-800 transition shadow-sm">
                 Lihat Ranking Akhir →
             </a>
 
@@ -28,7 +37,7 @@
                 </button>
             @else
                 {{-- Belum konfirmasi: hitung ulang diperbolehkan --}}
-                <form action="{{ route('admin.smart.hitung') }}" method="POST"
+                <form action="{{ route('admin.smart.hitung') }}" method="POST" class="m-0 p-0"
                 onsubmit="event.preventDefault();amsConfirm({
                     title:'Hitung Ulang SMART?',
                     message:'Data ranking lama akan ditimpa dengan hasil perhitungan baru.<br><br><strong style=\'color:#dc2626\'>PERINGATAN: Jika Supervisor sedang membuat draf Override, draf tersebut akan HILANG dan tereset ke perhitungan awal!</strong>',
@@ -38,13 +47,11 @@
                     onConfirm:()=>this.submit()
                 })">
                 @csrf
-                
-                {{-- Biarkan desain tombol <button> di bawah ini sesuai aslinya agar tampilan tidak rusak --}}
                 <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-red-50 hover:text-red-600 hover:border-red-300 transition shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                     Hitung Ulang
                 </button>
-            </form>
+                </form>
             @endif
         </div>
     </div>

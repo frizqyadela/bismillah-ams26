@@ -76,9 +76,29 @@
         </div>
     </div>
 
-    {{-- Status fase --}}
-    @if($faseAktif)
-    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+    {{-- ═══════════════════════════════════════════════════════ --}}
+    {{-- STATUS FASE AKTIF                                        --}}
+    {{-- ═══════════════════════════════════════════════════════ --}}
+    @php
+        // Deteksi otomatis apakah SMART sudah dihitung
+        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+        
+        // Cek status panduan
+        $panduanSelesai = ($totalSudahC5 == $totalKandidat && $totalKandidat > 0) || $smartDihitung;
+    @endphp
+
+    @if($smartDihitung)
+    <div class="bg-[#FFFDF0] border border-[#FDE08B] rounded-2xl p-4 flex items-center gap-4 shadow-sm mb-2 mt-2">
+        <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm border border-amber-200">
+            <svg class="w-6 h-6 text-[#A15C17]" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        </div>
+        <div>
+            <p class="font-bold text-[#A15C17] text-lg">Perhitungan Sistem Selesai (Terkunci)</p>
+            <p class="text-sm text-amber-700 font-medium mt-0.5">Fase penilaian telah ditutup karena perhitungan akhir SMART telah dilakukan oleh Admin.</p>
+        </div>
+    </div>
+    @elseif($faseAktif)
+    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-4 shadow-sm mb-2 mt-2">
         <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0 shadow-sm">
             {{ $faseAktif->fase }}
         </div>
@@ -92,24 +112,34 @@
             </p>
         </div>
     </div>
+    @else
+    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex items-center gap-4 shadow-sm mb-2 mt-2">
+        <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold flex-shrink-0 shadow-sm">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+        </div>
+        <div>
+            <p class="font-bold text-gray-700 text-lg">Masa Tunggu</p>
+            <p class="text-sm text-gray-500 font-medium mt-0.5">Saat ini tidak ada fase yang sedang berlangsung.</p>
+        </div>
+    </div>
     @endif
 
     {{-- Panduan --}}
     <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
         <h2 class="text-xl font-bold text-gray-900 mb-5">Panduan Penggunaan</h2>
-        <div class="flex items-center gap-4 p-4 rounded-xl transition border {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'bg-green-50/50 border-green-100' : 'bg-gray-50/50 border-gray-100 hover:bg-gray-50' }}">
+        <div class="flex items-center gap-4 p-4 rounded-xl transition border {{ $panduanSelesai ? 'bg-green-50/50 border-green-100' : 'bg-gray-50/50 border-gray-100 hover:bg-gray-50' }}">
             <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-sm shadow-sm
-                {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'bg-gradient-to-br from-green-400 to-green-600 text-white' : 'bg-gray-200 text-gray-500' }}">
-                {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? '✓' : '1' }}
+                {{ $panduanSelesai ? 'bg-gradient-to-br from-green-400 to-green-600 text-white' : 'bg-gray-200 text-gray-500' }}">
+                {{ $panduanSelesai ? '✓' : '1' }}
             </div>
             <div class="flex-1">
-                <p class="text-sm font-bold {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'text-green-800' : 'text-gray-800' }}">Input Nilai Administrasi (C5)</p>
+                <p class="text-sm font-bold {{ $panduanSelesai ? 'text-green-800' : 'text-gray-800' }}">Input Nilai Administrasi (C5)</p>
                 <p class="text-xs text-gray-500 mt-0.5">Berikan nilai C5 untuk semua {{ $totalKandidat }} penugasan dari semua tim</p>
             </div>
             <a href="{{ route('tim-keuangan.penilaian') }}"
                class="px-4 py-2 text-xs rounded-lg font-bold transition shadow-sm
-               {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'bg-white border border-green-200 text-green-700 hover:bg-green-50' : 'bg-[#002b6a] text-white hover:bg-[#001f4f]' }}">
-                {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'Lihat Data' : 'Mulai' }}
+               {{ $panduanSelesai ? 'bg-white border border-green-200 text-green-700 hover:bg-green-50' : 'bg-[#002b6a] text-white hover:bg-[#001f4f]' }}">
+                {{ $panduanSelesai ? 'Lihat Data' : 'Mulai' }}
             </a>
         </div>
     </div>

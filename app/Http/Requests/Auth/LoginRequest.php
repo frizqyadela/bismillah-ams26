@@ -46,7 +46,8 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'username' => trans('auth.failed'),
+                // PERBAIKAN: Mengubah pesan error default menjadi bahasa Indonesia
+                'username' => 'Username atau password salah.',
             ]);
         }
 
@@ -69,10 +70,8 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'username' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            // PERBAIKAN: Menerjemahkan peringatan jika terlalu banyak mencoba login
+            'username' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam ' . ceil($seconds / 60) . ' menit.',
         ]);
     }
 

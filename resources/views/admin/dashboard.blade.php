@@ -58,7 +58,7 @@
             </div>
         </div> 
 
-        {{-- Stat 2: Total Kegiatan (Pengganti Kartu Non-Aktif) --}}
+        {{-- Stat 2: Total Kegiatan --}}
         <div class="bg-gradient-to-br from-rose-50 to-white rounded-2xl border border-rose-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <div>
@@ -89,8 +89,23 @@
                     </svg>
                 </div>
             </div>
-            <div class="mt-3">
-                <span class="text-xs font-medium text-gray-400">Tim evaluator kinerja</span>
+            <div class="mt-3 flex flex-col gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    @if($timSudahAssign > 0)
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shadow-sm">
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                        {{ $timSudahAssign }} sudah assign
+                    </span>
+                    @endif
+                </div>
+                @if($timBelumAssign > 0)
+                <span class="text-[11px] font-medium text-amber-600 flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                    {{ $timBelumAssign }} belum assign
+                </span>
+                @else
+                <span class="text-[11px] font-medium text-gray-400">Semua tim siap sedia</span>
+                @endif
             </div>
         </div>
 
@@ -376,7 +391,7 @@
             </div>
             @endif
 
-            {{-- Baris 3: Progress Pengisian Nilai --}}
+            {{-- Baris 3: Progress Pengisian Nilai (PERBAIKAN STATIS) --}}
             <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
                 <div class="flex items-center justify-between mb-6">
                     <div>
@@ -387,10 +402,10 @@
                 </div>
                 @php
                     $kriteria = [
-                        'C1' => ['label' => 'C1 — Ketepatan Waktu', 'persen' => $biProgress['c1'], 'color' => 'bg-blue-500 shadow-blue-200'],
-                        'C2' => ['label' => 'C2 — Kualitas Data', 'persen' => $biProgress['c2'], 'color' => 'bg-indigo-500 shadow-indigo-200'],
-                        'C3' => ['label' => 'C3 — Sikap', 'persen' => $biProgress['c3'], 'color' => 'bg-violet-500 shadow-violet-200'],
-                        'C5' => ['label' => 'C5 — Administrasi', 'persen' => $biProgress['c5'], 'color' => 'bg-emerald-500 shadow-emerald-200'],
+                        'C1' => ['label' => 'C1 — Ketepatan Waktu', 'persen' => $biProgress['c1'], 'color' => 'bg-blue-500'],
+                        'C2' => ['label' => 'C2 — Kualitas Data', 'persen' => $biProgress['c2'], 'color' => 'bg-indigo-500'],
+                        'C3' => ['label' => 'C3 — Sikap', 'persen' => $biProgress['c3'], 'color' => 'bg-violet-500'],
+                        'C5' => ['label' => 'C5 — Administrasi', 'persen' => $biProgress['c5'], 'color' => 'bg-emerald-500'],
                     ];
                 @endphp
                 
@@ -402,8 +417,9 @@
                             <span class="text-sm font-black {{ $k['persen'] == 100 ? 'text-emerald-600' : 'text-gray-600' }}">{{ $k['persen'] }}%</span>
                         </div>
                         <div class="w-full bg-gray-100 rounded-full h-3 border border-gray-200/50">
-                            <div class="{{ $k['color'] }} h-3 rounded-full transition-all duration-1000 shadow-sm"
-                                 style="width: {{ $k['persen'] }}%"></div>
+                            {{-- Dibuat 100% statis tanpa class transition agar kebal dari script external --}}
+                            <div class="{{ $k['color'] }} h-full rounded-full"
+                                 style="width: {{ $k['persen'] }}%;"></div>
                         </div>
                     </div>
                     @endforeach
@@ -437,7 +453,6 @@
                     <span class="px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider rounded-full">Bar Chart</span>
                 </div>
                 
-                {{-- PERUBAHAN DI SINI: MENGUNCI TINGGI GRAFIK JADI 300px --}}
                 <div class="relative h-[300px] w-full">
                     <canvas id="chartNilaiTim"></canvas>
                 </div>
@@ -478,7 +493,6 @@
         const bulan = bulanArr[now.getMonth()];
         const tahun = now.getFullYear();
         
-        // Pad dengan 0 di depan jika angka < 10 (contoh: 8 jadi 08)
         const jam = String(now.getHours()).padStart(2, '0');
         const menit = String(now.getMinutes()).padStart(2, '0');
         const detik = String(now.getSeconds()).padStart(2, '0');
@@ -491,10 +505,8 @@
         }
     }
 
-    // Jalankan pertama kali saat halaman dimuat
     document.addEventListener('DOMContentLoaded', function() {
         updateClock();
-        // Update setiap 1000 milidetik (1 detik)
         setInterval(updateClock, 1000);
     });
 </script>
@@ -510,12 +522,12 @@ new Chart(document.getElementById('chartNilaiTim'), {
     type: 'bar',
     data: {
         labels: timLabels,
-        datasets: [
-            { label: 'C1', data: {!! json_encode($biNilaiPerTim->pluck('c1')) !!}, backgroundColor: '#3b82f6', borderRadius: 4 },
-            { label: 'C2', data: {!! json_encode($biNilaiPerTim->pluck('c2')) !!}, backgroundColor: '#6366f1', borderRadius: 4 },
-            { label: 'C3', data: {!! json_encode($biNilaiPerTim->pluck('c3')) !!}, backgroundColor: '#8b5cf6', borderRadius: 4 },
-            { label: 'C5', data: {!! json_encode($biNilaiPerTim->pluck('c5')) !!}, backgroundColor: '#10b981', borderRadius: 4 },
-        ]
+       datasets: [
+    { label: 'C1', data: {!! json_encode($biNilaiPerTim->pluck('c1')) !!}, backgroundColor: '#3b82f6', borderRadius: 4 }, // Biru
+    { label: 'C2', data: {!! json_encode($biNilaiPerTim->pluck('c2')) !!}, backgroundColor: '#a855f7', borderRadius: 4 }, // Ungu
+    { label: 'C3', data: {!! json_encode($biNilaiPerTim->pluck('c3')) !!}, backgroundColor: '#f97316', borderRadius: 4 }, // Oranye
+    { label: 'C5', data: {!! json_encode($biNilaiPerTim->pluck('c5')) !!}, backgroundColor: '#84cc16', borderRadius: 4 }, // Hijau
+]
     },
     options: {
         responsive: true,

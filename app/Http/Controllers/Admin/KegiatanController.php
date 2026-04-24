@@ -20,8 +20,21 @@ class KegiatanController extends Controller
             $query->where('id_periode', $periode->id);
         }
 
-        if ($request->search) {
+        // 1. Filter Pencarian Nama
+        if ($request->filled('search')) {
             $query->where('nama_kegiatan', 'like', '%'.$request->search.'%');
+        }
+
+        // 2. Filter Bulan
+        if ($request->filled('bulan')) {
+            $query->where('bulan', $request->bulan);
+        }
+
+        // 3. Filter Tim Kerja (Menggunakan whereHas untuk Many-to-Many)
+        if ($request->filled('tim_id')) {
+            $query->whereHas('tim', function ($q) use ($request) {
+                $q->where('tim.id', $request->tim_id);
+            });
         }
 
         $kegiatan = $query->orderBy('bulan', 'asc')->paginate(15)->withQueryString();
@@ -30,15 +43,16 @@ class KegiatanController extends Controller
             ? HasilSmart::where('id_periode', $periode->id)->exists()
             : false;
 
-        return view('admin.kegiatan.index', compact('kegiatan', 'periode', 'smartDihitung'));
+        // Ambil data semua tim untuk ditampilkan di dropdown filter
+        $timList = Tim::orderBy('nama_tim')->get();
+
+        return view('admin.kegiatan.index', compact('kegiatan', 'periode', 'smartDihitung', 'timList'));
     }
 
     public function create()
     {
-        // PERBAIKAN: Gunakan status 'aktif' agar tidak salah kamar ke periode draf
         $periode = Periode::where('status', 'aktif')->first();
 
-        // Logika pengecekan 
         if (!$periode) {
             $cekDraf = Periode::latest()->first();
             if ($cekDraf && $cekDraf->status === 'draft') {
@@ -50,7 +64,6 @@ class KegiatanController extends Controller
                             ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
         }
 
-        // Proteksi status tetap berjalan sebagaimana mestinya
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.kegiatan.index')
                             ->with('error', 'Periode sudah ditutup! Tidak dapat menambah kegiatan baru.');
@@ -62,23 +75,33 @@ class KegiatanController extends Controller
 
     public function store(Request $request)
     {
+        // 1. Tentukan periode terlebih dahulu agar bisa digunakan di bawah
         $periode = Periode::where('status', 'aktif')->first();
 
+        // 2. Pertahankan semua validasi asli kamu
         if (!$periode) {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
+                            ->with('error', 'Belum ada periode aktif. Buat periode terlebih dahulu.');
         }
 
-        // PROTEKSI STATUS PERIODE
         if ($periode->status === 'draft') {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Periode masih berbentuk Draf. Harap aktifkan periode terlebih dahulu sebelum menyimpan kegiatan.');
+                            ->with('error', 'Periode masih berbentuk Draf. Harap aktifkan periode terlebih dahulu sebelum menyimpan kegiatan.');
         }
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Periode sudah ditutup! Tidak dapat menyimpan kegiatan baru.');
+                            ->with('error', 'Periode sudah ditutup! Tidak dapat menyimpan kegiatan baru.');
         }
 
+        // 3. Tambahkan "Gembok" Fase 3 (Proteksi tambahan)
+        // Logika ini ditaruh di sini agar aman dan sudah pasti ada $periode->id
+        $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+        if ($fase3 && now()->gt($fase3->tanggal_tutup)) {
+            return redirect()->route('admin.kegiatan.index')
+                            ->with('error', 'Gagal! Fase pencatatan kegiatan sudah ditutup. Admin tidak dapat menambah kegiatan.');
+        }
+
+        // 4. Lanjutkan proses validasi dan penyimpanan asli milikmu
         $request->validate([
             'nama_kegiatan'  => 'required|string|max:150',
             'bulan'          => 'required|integer|min:1|max:12',
@@ -99,40 +122,49 @@ class KegiatanController extends Controller
         }
 
         return redirect()->route('admin.kegiatan.index')
-                         ->with('success', 'Kegiatan berhasil ditambahkan.');
+                        ->with('success', 'Kegiatan berhasil ditambahkan.');
     }
 
+    
     public function edit(Kegiatan $kegiatan)
     {
-        $periode = Periode::where('status', 'aktif')->first();
+        $periode = $kegiatan->periode; 
         
-        // PROTEKSI STATUS PERIODE
-        if ($periode && $periode->status === 'draft') {
-            return redirect()->route('admin.kegiatan.index')
-                ->with('error', 'Periode masih berbentuk Draf. Kegiatan tidak dapat diubah.');
+        if (!$periode) {
+            return redirect()->route('admin.kegiatan.index')->with('error', 'Periode tidak ditemukan.');
         }
-        if ($periode && $periode->status === 'selesai') {
-            return redirect()->route('admin.kegiatan.index')
-                ->with('error', 'Periode sudah ditutup. Kegiatan tidak dapat diubah.');
+        if ($periode->status === 'draft') {
+            return redirect()->route('admin.kegiatan.index')->with('error', 'Periode masih draf.');
         }
-
-        // Proteksi jika perhitungan SMART sudah dilakukan
-        if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
-            return redirect()->route('admin.kegiatan.index')
-                ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        if ($periode->status === 'selesai') {
+            return redirect()->route('admin.kegiatan.index')->with('error', 'Periode sudah selesai.');
         }
 
-        $timList = Tim::all();
-        $selectedTim = $kegiatan->tim->pluck('id')->toArray();
+        if (\App\Models\HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return redirect()->route('admin.kegiatan.index')->with('error', 'Sudah ada hasil SMART.');
+        }
 
-        return view('admin.kegiatan.edit', compact('kegiatan', 'timList', 'selectedTim'));
+        $timList = \App\Models\Tim::all();
+        $assignedTimIds = $kegiatan->tim->pluck('id')->toArray();
+
+        return view('admin.kegiatan.edit', compact('kegiatan', 'timList', 'assignedTimIds', 'periode'));
     }
 
     public function update(Request $request, Kegiatan $kegiatan)
     {
+        // 1. Tentukan periode DI PALING ATAS agar bisa digunakan untuk validasi di bawahnya
         $periode = Periode::where('status', 'aktif')->first();
 
-        // PROTEKSI STATUS PERIODE
+        // 2. Sekarang pengecekan Fase 3 aman karena $periode sudah ada
+        if ($periode) {
+            $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+            if ($fase3 && now()->gt($fase3->tanggal_tutup)) {
+                return redirect()->route('admin.kegiatan.index')
+                                ->with('error', 'Gagal! Fase pencatatan kegiatan sudah ditutup. Kegiatan tidak dapat diperbarui.');
+            }
+        }
+
+        // 3. Lanjutkan semua validasi asli kamu
         if ($periode && $periode->status === 'draft') {
             return redirect()->route('admin.kegiatan.index')
                 ->with('error', 'Periode masih berbentuk Draf. Kegiatan tidak dapat diperbarui.');
@@ -156,8 +188,6 @@ class KegiatanController extends Controller
         ]);
 
         $kegiatan->update($request->only(['nama_kegiatan', 'bulan', 'tahun_kegiatan']));
-
-        // Sync tim yang di-assign
         $kegiatan->tim()->sync($request->input('tim_ids', []));
 
         return redirect()->route('admin.kegiatan.index')
@@ -166,9 +196,19 @@ class KegiatanController extends Controller
 
     public function destroy(Kegiatan $kegiatan)
     {
+        // 1. Tentukan periode DI PALING ATAS agar sistem mengenali variabelnya
         $periode = Periode::where('status', 'aktif')->first();
 
-        // PROTEKSI STATUS PERIODE
+        // 2. Sekarang cek Fase 3 (Gembok tambahan)
+        if ($periode) {
+            $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+            if ($fase3 && now()->gt($fase3->tanggal_tutup)) {
+                return redirect()->route('admin.kegiatan.index')
+                                ->with('error', 'Gagal! Fase pencatatan kegiatan sudah ditutup. Kegiatan tidak dapat dihapus.');
+            }
+        }
+
+        // 3. Lanjutkan semua logika asli kamu (Draft, Selesai, HasilSmart)
         if ($periode && $periode->status === 'draft') {
             return redirect()->route('admin.kegiatan.index')
                 ->with('error', 'Periode masih berbentuk Draf. Kegiatan tidak dapat dihapus.');
@@ -183,15 +223,17 @@ class KegiatanController extends Controller
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
         }
 
+        // 4. Validasi Relasi asli milikmu
         if ($kegiatan->kegiatanMitra()->count() > 0) {
             return redirect()->route('admin.kegiatan.index')
-                             ->with('error', 'Kegiatan tidak dapat dihapus karena sudah memiliki realisasi oleh mitra.');
+                            ->with('error', 'Kegiatan tidak dapat dihapus karena sudah memiliki realisasi oleh mitra.');
         }
 
+        // 5. Eksekusi Hapus
         $kegiatan->tim()->detach();
         $kegiatan->delete();
 
         return redirect()->route('admin.kegiatan.index')
-                         ->with('success', 'Kegiatan berhasil dihapus.');
+                        ->with('success', 'Kegiatan berhasil dihapus.');
     }
 }

@@ -12,9 +12,25 @@ use App\Models\KegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel; // Tambahkan ini
+use App\Exports\ProsesSmartExport;   // Tambahkan ini
 
 class SmartController extends Controller
 {
+    // --- FUNGSI BARU UNTUK DOWNLOAD EXCEL ---
+    public function downloadProsesSmart()
+    {
+        $periode = Periode::where('status', 'aktif')->first();
+        
+        if (!$periode) {
+            return back()->with('error', 'Tidak ada periode aktif.');
+        }
+
+        $fileName = 'Proses_Perhitungan_SMART_AMS_' . $periode->tahun . '.xlsx';
+        
+        return Excel::download(new ProsesSmartExport($periode->id), $fileName);
+    }
+
     public function hitung(Request $request)
     {
         $periode = Periode::where('status', 'aktif')->first();

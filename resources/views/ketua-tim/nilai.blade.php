@@ -6,6 +6,8 @@
 
 @php
     $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+    // Deteksi mode Read Only: Aktif jika fase 4 sudah lewat atau SMART sudah dihitung
+    $isReadOnly = ($faseStatus === 'selesai' || $smartDihitung);
 @endphp
 
 @if(!$tim || !$periode)
@@ -56,6 +58,22 @@
 </div>
 @endif
 
+{{-- BANNER READ ONLY --}}
+@if($isReadOnly)
+<div class="bg-[#FFFDF0] border border-[#FDE08B] rounded-lg px-4 py-3 flex items-center gap-3 mb-6 shadow-sm">
+    <svg class="w-5 h-5 text-[#A15C17] flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+    </svg>
+    <span class="text-[#A15C17] text-sm font-medium">
+        @if($smartDihitung)
+            Halaman dikunci karena perhitungan AHP dan SMART sudah dilakukan.
+        @else
+            Halaman dikunci karena fase penilaian telah ditutup.
+        @endif
+    </span>
+</div>
+@endif
+
 {{-- Header --}}
 <div class="bg-gradient-to-r from-[#002b6a] to-[#2E75B6] rounded-xl p-6 text-white shadow-lg">
     <h1 class="text-2xl font-bold mb-1">📝 Input Nilai Teknis (C1, C2, C3)</h1>
@@ -86,7 +104,7 @@
 </div>
 
 {{-- Info --}}
-<div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+<div class="bg-blue-50 rounded-lg p-4 border border-blue-200 mt-6">
     <div class="flex items-start gap-3">
         <svg class="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
         <p class="text-sm text-blue-900">
@@ -98,16 +116,8 @@
     </div>
 </div>
 
-{{-- Smart Lock Banner --}}
-@if($smartDihitung)
-<div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
-    <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-    <span>🔒 Perhitungan SMART sudah dilakukan — input nilai <strong>terkunci</strong> dan tidak dapat diubah.</span>
-</div>
-@endif
-
 {{-- Tabel Input Nilai --}}
-<form action="{{ route('ketua-tim.simpan-nilai') }}" method="POST" id="form-nilai">
+<form action="{{ route('ketua-tim.simpan-nilai') }}" method="POST" id="form-nilai" class="mt-6">
     @csrf
     <div class="bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden">
         <div class="overflow-x-auto">
@@ -235,18 +245,22 @@
                         </td>
 
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c2]" {{ $smartDihitung ? 'disabled' : '' }}
+                            <input type="number" name="nilai[{{ $idx }}][c2]" 
                                 value="{{ old("nilai.$idx.c2", $nm?->c2) }}"
+                                {{ $isReadOnly ? 'disabled' : '' }}
                                 min="1" max="100" step="0.01"
                                 placeholder="0"
-                                class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                class="w-20 px-2 py-2 border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                                {{ $isReadOnly ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'border-gray-300' }}">
                         </td>
                         <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c3]" {{ $smartDihitung ? 'disabled' : '' }}
+                            <input type="number" name="nilai[{{ $idx }}][c3]" 
                                 value="{{ old("nilai.$idx.c3", $nm?->c3) }}"
+                                {{ $isReadOnly ? 'disabled' : '' }}
                                 min="1" max="100" step="0.01"
                                 placeholder="0"
-                                class="w-20 px-2 py-2 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                class="w-20 px-2 py-2 border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                                {{ $isReadOnly ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'border-gray-300' }}">
                         </td>
                         <td class="py-4 px-4 text-center">
                             <button type="button"
@@ -263,15 +277,26 @@
         </div>
 
         {{-- Actions --}}
-        <div class="bg-gray-50 p-6 space-y-4 border-t border-gray-200">
-            <div class="flex gap-4">
-                <button type="submit" {{ $smartDihitung ? 'disabled' : '' }}
-                    class="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#002b6a] text-white rounded-lg hover:bg-[#001f4f] transition shadow-lg text-base font-semibold">
+        <div class="bg-gray-50 p-6 border-t border-gray-200">
+            @if($isReadOnly)
+                <button disabled type="button" 
+                    class="w-full py-4 bg-gray-200 text-gray-500 rounded-lg font-bold cursor-not-allowed flex items-center justify-center gap-2 text-base shadow-sm">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                    @if($smartDihitung)
+                        Terkunci — SMART Sudah Dihitung
+                    @else
+                        Terkunci — Fase Penilaian Ditutup
+                    @endif
+                </button>
+            @else
+                <button type="submit" 
+                    class="w-full py-4 bg-[#002b6a] text-white rounded-lg hover:bg-[#001f4f] transition shadow-lg text-base font-semibold flex items-center justify-center gap-2">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
                     💾 Simpan Semua Nilai
                 </button>
-            </div>
-            <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
+            @endif
+            
+            <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
                 <strong>Catatan:</strong> Nilai yang disimpan akan digunakan untuk menghitung skor SMART.
                 Hasil akhir akan tampil setelah perhitungan SMART selesai dilakukan.
             </div>
@@ -280,7 +305,7 @@
 </form>
 
 {{-- Panduan Rubrik --}}
-<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
     <button type="button" onclick="togglePanduan()"
         class="w-full flex items-center justify-between p-5 hover:bg-gray-50 transition text-left">
         <h2 class="text-base font-bold text-gray-900">📖 Panduan Pengisian Nilai</h2>
@@ -316,13 +341,15 @@
 {{-- Data kegiatan per mitra untuk disuplai ke JS Modal --}}
 @php
 $kegiatanPerMitra = [];
-foreach($kandidat as $u) {
-    $kms = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
-        ->where('id_tim', $tim->id)
-        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-        ->with('kegiatan')
-        ->get();
-    $kegiatanPerMitra[$u->id_mitra] = $kms;
+if(isset($kandidat) && !$kandidat->isEmpty()) {
+    foreach($kandidat as $u) {
+        $kms = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+            ->where('id_tim', $tim->id)
+            ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+            ->with('kegiatan')
+            ->get();
+        $kegiatanPerMitra[$u->id_mitra] = $kms;
+    }
 }
 @endphp
 
@@ -383,6 +410,7 @@ foreach($kandidat as $u) {
 <script>
 const namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
+@if(isset($kandidat) && !$kandidat->isEmpty())
 // --- Data untuk Modal C4 ---
 const kegiatanData = {
     @foreach($kandidat as $u)
@@ -522,6 +550,7 @@ function openC1Detail(mitraId, namaM) {
     }
     document.getElementById('modal-c1').classList.remove('hidden');
 }
+@endif
 
 // --- Fungsionalitas Tooltip & Panduan ---
 function toggleTooltip(id) {

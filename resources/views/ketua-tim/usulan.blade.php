@@ -17,7 +17,7 @@
 {{-- Fase 3 belum dimulai --}}
 <div class="flex flex-col items-center justify-center py-20 text-center">
     <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-        <svg class="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+        <svg class="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
     </div>
     <h2 class="text-xl font-bold text-gray-700">Fase Pengusulan Kandidat Belum Dimulai</h2>
     <p class="text-gray-500 text-sm mt-2">
@@ -31,22 +31,13 @@
     </a>
 </div>
 
-@elseif($faseStatus === 'selesai')
-{{-- Fase 3 sudah tutup --}}
-<div class="flex flex-col items-center justify-center py-20 text-center">
-    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-        <svg class="w-8 h-8 text-green-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-    </div>
-    <h2 class="text-xl font-bold text-gray-700">Pengusulan Kandidat Selesai</h2>
-    <p class="text-gray-500 text-sm mt-2">{{ count($usulanAda) }} kandidat telah diusulkan</p>
-    <a href="{{ route('ketua-tim.nilai') }}"
-       class="mt-4 px-5 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition">
-        Lanjut Input Nilai →
-    </a>
-</div>
-
 @else
-{{-- Fase 3 aktif --}}
+{{-- Fase 3 aktif atau sudah selesai (menampilkan halaman asli tapi Read-Only) --}}
+
+@php
+    // Menentukan apakah halaman harus dikunci dari interaksi user
+    $isReadOnly = ($faseStatus === 'selesai' || $smartDihitung || $dikunci);
+@endphp
 
 @if(session('success'))
 <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
@@ -61,8 +52,26 @@
 </div>
 @endif
 
+{{-- BANNER READ ONLY --}}
+@if($isReadOnly)
+<div class="bg-[#FFFDF0] border border-[#FDE08B] rounded-lg px-4 py-3 flex items-center gap-3 mb-4 shadow-sm">
+    <svg class="w-5 h-5 text-[#A15C17] flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+    </svg>
+    <span class="text-[#A15C17] text-sm font-medium">
+        @if($smartDihitung)
+            Halaman dikunci karena perhitungan AHP dan SMART sudah dilakukan.
+        @elseif($faseStatus === 'selesai')
+            Halaman dikunci karena fase pengusulan telah ditutup.
+        @else
+            Halaman dikunci karena nominasi kandidat telah disubmit.
+        @endif
+    </span>
+</div>
+@endif
+
 {{-- Header --}}
-<div class="bg-[#002b6a] rounded-xl p-6 text-white">
+<div class="bg-[#002b6a] rounded-xl p-6 text-white mt-4">
     <div class="flex items-center gap-3 mb-2">
         <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
             <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
@@ -83,7 +92,7 @@
         <div class="text-sm text-blue-800 space-y-1">
             <p class="font-semibold">Informasi Nominasi</p>
             <ul class="list-disc list-inside space-y-0.5 text-xs">
-                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Jumlah Survei</strong>, <strong>2. Keterlibatan Tim Lain</strong>, dan <strong>3. Nilai C1 Tertinggi</strong>.</li>
+                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Nilai C1 Tertinggi</strong>, <strong>2. Keterlibatan Tim Lain</strong>, dan <strong>3. Jumlah Survei</strong>.</li>
                 <li>Mitra yang direkomendasikan otomatis berada di urutan teratas (Ranking #1 dst).</li>
                 <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir.</li>
                 <li>Nilai administrasi (C5) akan ditambahkan oleh Tim Keuangan setelah nominasi dikunci.</li>
@@ -97,33 +106,37 @@
 
     {{-- Kiri: Ranking sementara --}}
     <div class="lg:col-span-2">
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-200">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div class="px-6 py-4 border-b border-gray-200 rounded-t-xl bg-white">
                 <h2 class="font-bold text-gray-900">Daftar Anggota {{ $tim->nama_tim }} ({{ $mitraList->count() }} Orang)</h2>
                 <p class="text-xs text-gray-400 mt-0.5">Berdasarkan total kegiatan yang diikuti — Klik panel mitra untuk usulkan/batalkan</p>
             </div>
 
             @if($mitraList->isEmpty())
-            <div class="p-8 text-center text-gray-400 text-sm">
+            <div class="p-8 text-center text-gray-400 text-sm rounded-b-xl">
                 Belum ada mitra yang ditandai di kegiatan survei.
+                @if(!$isReadOnly)
                 <a href="{{ route('ketua-tim.kegiatan') }}" class="text-blue-600 underline">Tandai mitra dulu →</a>
+                @endif
             </div>
             @else
-            <div class="divide-y divide-gray-100">
+            <div class="divide-y divide-gray-100 rounded-b-xl">
                 @foreach($mitraList as $idx => $m)
                 @php 
                     $sudahUsul         = in_array($m->id, $usulanAda); 
                     $pernahMenangMitra = in_array($m->id, $pernahMenang);
                     $timLain           = $m->nama_tim_lain ?? collect();
                 @endphp
-                <div class="flex items-center gap-4 px-6 py-4 transition
-                    {{ $sudahUsul ? 'bg-blue-50 cursor-pointer hover:bg-blue-100' : (!$pernahMenangMitra && count($usulanAda) < 5 ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
-                    @if(!($smartDihitung ?? false))
-                    @if($sudahUsul && isset($usulanObj))
-                        onclick="document.getElementById('form-hapus-{{ $m->id }}').submit()"
-                    @elseif(!$pernahMenangMitra && !$sudahUsul && count($usulanAda) < 5)
-                        onclick="document.getElementById('form-usul-{{ $m->id }}').submit()"
-                    @endif
+                
+                {{-- Modifikasi class dan onclick berdasarkan $isReadOnly --}}
+                <div class="flex items-center gap-4 px-6 py-4 transition relative
+                    {{ $sudahUsul ? 'bg-blue-50' . (!$isReadOnly ? ' cursor-pointer hover:bg-blue-100' : '') : (!$pernahMenangMitra && count($usulanAda) < 5 && !$isReadOnly ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
+                    @if(!$isReadOnly)
+                        @if($sudahUsul && isset($usulanObj))
+                            onclick="document.getElementById('form-hapus-{{ $m->id }}').submit()"
+                        @elseif(!$pernahMenangMitra && !$sudahUsul && count($usulanAda) < 5)
+                            onclick="document.getElementById('form-usul-{{ $m->id }}').submit()"
+                        @endif
                     @endif
                 >
                     {{-- Checkbox --}}
@@ -152,15 +165,26 @@
                             @if($pernahMenangMitra)
                             <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan</span>
                             @endif
-                            {{-- Badge tim lain yang juga memakai mitra ini di periode ini --}}
+                            
                             @if($timLain->isNotEmpty())
-                            <span class="text-xs text-purple-600 font-semibold flex items-center gap-0.5">
-                                <svg class="w-3 h-3 inline" fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-                                Juga di:
-                            </span>
-                            @foreach($timLain as $tn)
-                            <span class="text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full font-medium">{{ $tn }}</span>
-                            @endforeach
+                            <div class="relative group ml-1" onclick="event.stopPropagation();">
+                                <span class="text-[10px] text-purple-700 font-bold bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full flex items-center gap-1 cursor-help transition hover:bg-purple-100">
+                                    <svg class="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    Di {{ $timLain->count() }} tim lain
+                                </span>
+                                
+                                <div class="absolute left-0 bottom-full mb-2 hidden group-hover:block w-max max-w-xs z-50">
+                                    <div class="bg-gray-800 text-white text-xs rounded-lg border border-gray-700 py-2 px-3 shadow-xl">
+                                        <p class="font-bold text-gray-300 mb-1 border-b border-gray-600 pb-1">Juga ditugaskan di tim:</p>
+                                        <ul class="list-disc list-inside space-y-0.5 text-gray-100">
+                                            @foreach($timLain as $tn)
+                                            <li>{{ $tn }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                    <div class="absolute top-full left-4 -mt-1 w-2.5 h-2.5 bg-gray-800 border-b border-r border-gray-700 transform rotate-45"></div>
+                                </div>
+                            </div>
                             @endif
                         </div>
                     </div>
@@ -184,17 +208,19 @@
                         @endif
                     </div>
 
-                    {{-- Form hidden untuk aksi --}}
-                    @if($sudahUsul)
-                    @php $usulanObj = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $m->id)->first(); @endphp
-                    <form id="form-hapus-{{ $m->id }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id) }}" method="POST" style="display:none">
-                        @csrf @method('DELETE')
-                    </form>
-                    @elseif(!$pernahMenangMitra && count($usulanAda) < 5)
-                    <form id="form-usul-{{ $m->id }}" action="{{ route('ketua-tim.simpan-usulan') }}" method="POST" style="display:none">
-                        @csrf
-                        <input type="hidden" name="id_mitra" value="{{ $m->id }}">
-                    </form>
+                    {{-- Form hidden untuk aksi (Hanya dirender jika tidak ReadOnly) --}}
+                    @if(!$isReadOnly)
+                        @if($sudahUsul)
+                        @php $usulanObj = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $m->id)->first(); @endphp
+                        <form id="form-hapus-{{ $m->id }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id) }}" method="POST" style="display:none">
+                            @csrf @method('DELETE')
+                        </form>
+                        @elseif(!$pernahMenangMitra && count($usulanAda) < 5)
+                        <form id="form-usul-{{ $m->id }}" action="{{ route('ketua-tim.simpan-usulan') }}" method="POST" style="display:none">
+                            @csrf
+                            <input type="hidden" name="id_mitra" value="{{ $m->id }}">
+                        </form>
+                        @endif
                     @endif
                 </div>
                 @endforeach
@@ -218,15 +244,24 @@
                 <div class="flex items-center gap-2 p-3 rounded-lg border
                     {{ $usulanSlot ? 'bg-white border-yellow-300 shadow-sm' : 'bg-yellow-100/50 border-yellow-200 border-dashed' }}">
                     <span class="text-xs font-semibold text-gray-400 w-12 flex-shrink-0">Slot {{ $slot }}:</span>
+                    
                     @if($usulanSlot)
                     <span class="text-sm font-medium text-gray-900 flex-1">{{ $usulanSlot->mitra->nama }}</span>
-                    @php $usulanObj2 = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $usulanSlot->mitra->id)->first(); @endphp
-                    <form action="{{ route('ketua-tim.hapus-usulan', $usulanObj2->id) }}" method="POST">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="text-gray-400 hover:text-red-500 transition">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-                        </button>
-                    </form>
+                    
+                        @if(!$isReadOnly)
+                        {{-- Tombol hapus hanya muncul jika tidak terkunci --}}
+                        @php $usulanObj2 = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $usulanSlot->mitra->id)->first(); @endphp
+                        <form action="{{ route('ketua-tim.hapus-usulan', $usulanObj2->id) }}" method="POST">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="text-gray-400 hover:text-red-500 transition" title="Batalkan">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                            </button>
+                        </form>
+                        @else
+                        {{-- Ganti tombol hapus dengan indikator centang terkunci --}}
+                        <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 24 24" title="Terkunci"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                        @endif
+
                     @else
                     <span class="text-xs text-gray-400 italic">Belum dipilih</span>
                     @endif
@@ -241,18 +276,23 @@
             </div>
 
             {{-- Tombol submit --}}
-            @if($smartDihitung ?? false)
-            <button disabled
-                class="w-full py-3 rounded-xl font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed">
-                🔒 Terkunci — SMART Sudah Dihitung
-            </button>
-            @elseif($dikunci)
-            <button disabled
-                class="w-full py-3 bg-green-100 text-green-700 rounded-lg font-semibold cursor-not-allowed flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-                Nominasi Terkunci
-            </button>
-            <p class="text-xs text-center text-green-600 mt-2">Nominasi sudah disubmit dan dikunci</p>
+            @if($isReadOnly)
+                @if($smartDihitung)
+                <button disabled class="w-full py-3 rounded-lg font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed">
+                    🔒 Terkunci — SMART Dihitung
+                </button>
+                @elseif($faseStatus === 'selesai')
+                <button disabled class="w-full py-3 rounded-lg font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed">
+                    🔒 Terkunci — Fase Ditutup
+                </button>
+                @else
+                <button disabled class="w-full py-3 bg-green-100 text-green-700 rounded-lg font-semibold cursor-not-allowed flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                    Nominasi Terkunci
+                </button>
+                @endif
+                <p class="text-xs text-center text-gray-400 mt-2">Data tidak dapat diubah lagi</p>
+                
             @elseif(count($usulanAda) == 5)
             <button type="button" onclick="openKonfirmasi()"
                 class="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition shadow-md flex items-center justify-center gap-2">
@@ -260,6 +300,7 @@
                 Submit Nominasi
             </button>
             <p class="text-xs text-center text-gray-400 mt-2">Klik tombol di atas untuk mengkonfirmasi nominasi</p>
+            
             @else
             <button disabled
                 class="w-full py-3 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed">

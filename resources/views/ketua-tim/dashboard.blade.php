@@ -96,9 +96,24 @@
             </div>
         </div>
 
-        {{-- 4. FASE AKTIF --}}
-        @if($faseAktif)
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+        {{-- 4. FASE AKTIF & STATUS SISTEM --}}
+        @php
+            // Deteksi otomatis apakah SMART sudah dihitung
+            $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+        @endphp
+
+        @if($smartDihitung)
+        <div class="bg-[#FFFDF0] border border-[#FDE08B] rounded-2xl p-4 flex items-center gap-4 shadow-sm mb-2 mt-2">
+            <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm border border-amber-200">
+                <svg class="w-6 h-6 text-[#A15C17]" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            </div>
+            <div>
+                <p class="font-bold text-[#A15C17] text-lg">Perhitungan Sistem Selesai (Terkunci)</p>
+                <p class="text-sm text-amber-700 font-medium mt-0.5">Fase penilaian telah ditutup karena perhitungan akhir SMART telah dilakukan oleh Admin.</p>
+            </div>
+        </div>
+        @elseif($faseAktif)
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-4 shadow-sm mb-2 mt-2">
             <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0 shadow-sm">
                 {{ $faseAktif->fase }}
             </div>
@@ -115,13 +130,16 @@
         @endif
 
         {{-- 5. PANDUAN LANGKAH --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 mt-4">
             <h2 class="text-xl font-bold text-gray-900 mb-5">Panduan Penggunaan</h2>
             <div class="space-y-3">
                 @php
                     $langkah = [
                         ['no'=>1, 'judul'=>'Tandai Keikutsertaan Mitra', 'desc'=>'Pilih kegiatan survei dan centang mitra yang ikut.', 'route'=>'ketua-tim.kegiatan', 'done'=> $totalMitra > 0],
-                        ['no'=>2, 'judul'=>'Usulkan 5 Kandidat Terbaik', 'desc'=>'Pilih 5 mitra terbaik dari daftar mitra timmu.', 'route'=>'ketua-tim.usulan', 'done'=> $usulanDikunci || $totalUsulan == 5],
+                        
+                        // PERBAIKAN: Hanya hijau jika statusnya benar-benar sudah dikunci/disubmit
+                        ['no'=>2, 'judul'=>'Usulkan 5 Kandidat Terbaik', 'desc'=>'Pilih 5 mitra terbaik dari daftar mitra timmu.', 'route'=>'ketua-tim.usulan', 'done'=> $usulanDikunci],
+                        
                         ['no'=>3, 'judul'=>'Input Nilai C1, C2, C3', 'desc'=>'Berikan nilai untuk 5 kandidat yang diusulkan.', 'route'=>'ketua-tim.nilai', 'done'=> $totalNilai == 5],
                     ];
                 @endphp

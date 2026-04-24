@@ -147,7 +147,7 @@
     <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
         <div class="flex items-center justify-between mb-6">
             <h2 class="text-lg font-bold text-gray-900">⚖️ Bobot Kriteria Saat Ini</h2>
-            <a href="{{ route('admin.periode.ahp', $periode->id) }}"
+            <a href="{{ route('admin.periode.proses-ahp', $periode->id) }}"
                class="flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 text-gray-700 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-gray-100 transition shadow-sm">
                 Detail AHP
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>

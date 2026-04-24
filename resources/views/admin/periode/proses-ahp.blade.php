@@ -14,7 +14,7 @@
             </p>
         </div>
         <div class="flex gap-2 flex-wrap">
-            <a href="{{ route('admin.kriteria.index', $periode->id) }}"
+            <a href="{{ auth()->user()->role === 'admin' ? route('admin.kriteria.index', $periode->id) : route('supervisor.dashboard') }}" 
                class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
                 ← Kembali
             </a>

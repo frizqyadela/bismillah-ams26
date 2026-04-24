@@ -9,10 +9,37 @@ use Illuminate\Http\Request;
  
 class TimController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tim = Tim::with('ketua')->orderBy('nama_tim')->get();
-        return view('admin.tim.index', compact('tim'));
+        // 1. Buat query dasar
+        $query = Tim::with('ketua')->orderBy('id', 'asc');
+
+        // 2. Fitur Pencarian (Search) berdasarkan nama tim atau nama ketua
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('nama_tim', 'like', "%{$search}%")
+                  ->orWhereHas('ketua', function($q2) use ($search) {
+                      $q2->where('nama', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // 3. Fitur Penyaringan (Filter) berdasarkan status ketua tim
+        if ($request->filled('filter')) {
+            if ($request->filter === 'sudah') {
+                $query->whereNotNull('id_ketua');
+            } elseif ($request->filter === 'belum') {
+                $query->whereNull('id_ketua');
+            }
+        }
+
+        $tim = $query->get();
+
+        // Hitung total tim yang belum punya ketua (terlepas dari pencarian) untuk notifikasi alert
+        $totalBelumKetua = Tim::whereNull('id_ketua')->count();
+
+        return view('admin.tim.index', compact('tim', 'totalBelumKetua'));
     }
  
     public function create()
