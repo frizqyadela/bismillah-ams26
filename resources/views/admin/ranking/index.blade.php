@@ -10,7 +10,6 @@
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Ranking SMART</h1>
             <p class="text-gray-500 text-sm mt-1">
-                {{-- Sembunyikan tulisan AMS 2027 jika masih Draf --}}
                 @if($periode && $periode->status !== 'draft')
                     Hasil perhitungan SMART — AMS {{ $periode->tahun }}
                 @else
@@ -19,7 +18,6 @@
             </p>
         </div>
         
-        {{-- Tombol Aksi Hanya Muncul Jika BUKAN Draf dan Hasil Sudah Ada --}}
         @if($periode && $periode->status !== 'draft' && $hasil->count() > 0)
         <div class="flex gap-2">
             <a href="{{ route('admin.smart.proses') }}"
@@ -45,14 +43,12 @@
         @endif
     </div>
 
-    {{-- KONDISI 1: JIKA BELUM ADA PERIODE ATAU MASIH DRAFT --}}
     @if(!$periode || $periode->status === 'draft')
         <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg text-sm flex items-center gap-3">
             <svg class="w-5 h-5 text-yellow-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-2h2v2h-2zm0-4V7h2v6h-2z"/></svg>
             <span>Belum ada periode aktif. <a href="{{ route('admin.periode.index') }}" class="underline font-semibold hover:text-yellow-900">Buat atau aktifkan periode terlebih dahulu</a>.</span>
         </div>
 
-    {{-- KONDISI 2: PERIODE SUDAH AKTIF TAPI BELUM HITUNG SMART --}}
     @elseif($hasil->isEmpty())
         <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
             <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
@@ -64,10 +60,8 @@
             </a>
         </div>
 
-    {{-- KONDISI 3: HASIL SMART SUDAH ADA (TAMPILKAN CARD & TABEL) --}}
     @else
 
-        {{-- Info Perhitungan --}}
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
             <svg class="w-5 h-5 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
             <p class="text-blue-800 text-sm">
@@ -76,7 +70,6 @@
             </p>
         </div>
 
-        {{-- Top 5 Cards --}}
         <div>
             <h2 class="text-base font-bold text-gray-900 mb-3">🏆 Top 5 Kandidat</h2>
             <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -102,7 +95,6 @@
             </div>
         </div>
 
-        {{-- Tabel Ranking Lengkap --}}
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="font-bold text-gray-900">Ranking Lengkap</h2>
@@ -115,6 +107,7 @@
                             <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase w-16">Rank</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tim</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Justifikasi</th> {{-- Tambahan: Header Justifikasi --}}
                             @foreach($kriteria as $k)
                             <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase w-16">
                                 {{ $k->kode }}
@@ -151,7 +144,6 @@
                             <td class="px-4 py-3">
                                 <div class="flex flex-wrap gap-1">
                                     @php
-                                        // Memanggil array tim yang dikirim dari controller
                                         $daftarTim = $timMap[$h->id_mitra] ?? [];
                                     @endphp
                                     @forelse($daftarTim as $namaTim)
@@ -162,6 +154,34 @@
                                         <span class="text-gray-400 italic text-xs">-</span>
                                     @endforelse
                                 </div>
+                            </td>
+                            {{-- Tambahan: Kolom Justifikasi --}}
+                            <td class="px-4 py-3">
+                                @php
+                                    $alasanUsulan = \App\Models\Usulan::where('id_mitra', $h->id_mitra)
+                                                    ->where('id_periode', $periode->id)
+                                                    ->whereNotNull('alasan_pengusulan')
+                                                    ->first();
+                                @endphp
+
+                                @if($alasanUsulan)
+                                    <div class="group relative flex items-center gap-1 cursor-help">
+                                        <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"/>
+                                        </svg>
+                                        <span class="text-[10px] text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 uppercase tracking-tighter">
+                                            Lihat Alasan
+                                        </span>
+                                        
+                                        {{-- Tooltip Alasan --}}
+                                        <div class="absolute bottom-full left-0 mb-2 hidden group-hover:block w-64 p-3 bg-gray-800 text-white text-[11px] rounded-lg shadow-xl z-50 leading-relaxed">
+                                            <p class="font-bold border-b border-gray-600 pb-1 mb-1 text-amber-400 italic">Justifikasi Ketua Tim:</p>
+                                            "{{ $alasanUsulan->alasan_pengusulan }}"
+                                        </div>
+                                    </div>
+                                @else
+                                    <span class="text-gray-400 text-xs">-</span>
+                                @endif
                             </td>
                             @foreach($kriteria as $k)
                             <td class="px-3 py-3 text-center text-sm text-gray-700">

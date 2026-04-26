@@ -95,7 +95,7 @@
                 <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Nilai C1 Tertinggi</strong>, <strong>2. Keterlibatan Tim Lain</strong>, dan <strong>3. Jumlah Survei</strong>.</li>
                 <li>Mitra yang direkomendasikan otomatis berada di urutan teratas (Ranking #1 dst).</li>
                 <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir.</li>
-                <li>Nilai administrasi (C5) akan ditambahkan oleh Tim Keuangan setelah nominasi dikunci.</li>
+                <li>Pemilihan mitra di luar peringkat 5 besar memerlukan alasan justifikasi yang akan dilaporkan ke pimpinan.</li>
             </ul>
         </div>
     </div>
@@ -128,15 +128,11 @@
                     $timLain           = $m->nama_tim_lain ?? collect();
                 @endphp
                 
-                {{-- Modifikasi class dan onclick berdasarkan $isReadOnly --}}
+                {{-- Bagian Klik Mitra dengan Logika Peringatan --}}
                 <div class="flex items-center gap-4 px-6 py-4 transition relative
                     {{ $sudahUsul ? 'bg-blue-50' . (!$isReadOnly ? ' cursor-pointer hover:bg-blue-100' : '') : (!$pernahMenangMitra && count($usulanAda) < 5 && !$isReadOnly ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
                     @if(!$isReadOnly)
-                        @if($sudahUsul && isset($usulanObj))
-                            onclick="document.getElementById('form-hapus-{{ $m->id }}').submit()"
-                        @elseif(!$pernahMenangMitra && !$sudahUsul && count($usulanAda) < 5)
-                            onclick="document.getElementById('form-usul-{{ $m->id }}').submit()"
-                        @endif
+                        onclick="handlePilihMitra('{{ $m->id }}', '{{ $idx + 1 }}', '{{ $sudahUsul ? 1 : 0 }}', '{{ $m->nama }}')"
                     @endif
                 >
                     {{-- Checkbox --}}
@@ -208,11 +204,11 @@
                         @endif
                     </div>
 
-                    {{-- Form hidden untuk aksi (Hanya dirender jika tidak ReadOnly) --}}
+                    {{-- Form hidden untuk aksi --}}
                     @if(!$isReadOnly)
                         @if($sudahUsul)
                         @php $usulanObj = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $m->id)->first(); @endphp
-                        <form id="form-hapus-{{ $m->id }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id) }}" method="POST" style="display:none">
+                        <form id="form-hapus-{{ $m->id }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id ?? 0) }}" method="POST" style="display:none">
                             @csrf @method('DELETE')
                         </form>
                         @elseif(!$pernahMenangMitra && count($usulanAda) < 5)
@@ -251,7 +247,7 @@
                         @if(!$isReadOnly)
                         {{-- Tombol hapus hanya muncul jika tidak terkunci --}}
                         @php $usulanObj2 = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $usulanSlot->mitra->id)->first(); @endphp
-                        <form action="{{ route('ketua-tim.hapus-usulan', $usulanObj2->id) }}" method="POST">
+                        <form action="{{ route('ketua-tim.hapus-usulan', $usulanObj2->id ?? 0) }}" method="POST">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-gray-400 hover:text-red-500 transition" title="Batalkan">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
@@ -312,6 +308,19 @@
 
 </div>
 
+{{-- MODAL JUSTIFIKASI (TAMBAHAN BARU) --}}
+<div id="modal-alasan" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 border-t-4 border-[#002b6a]">
+        <h3 class="text-lg font-bold text-gray-900 mb-1">Justifikasi Pengusulan</h3>
+        <p id="teks-peringatan-modal" class="text-sm text-gray-600 mb-4"></p>
+        <textarea id="input-alasan" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#002b6a] outline-none" placeholder="Tuliskan alasan/pertimbangan khusus Anda..."></textarea>
+        <div class="flex gap-3 mt-6">
+            <button type="button" onclick="closeModalAlasan()" class="flex-1 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg">Batal</button>
+            <button type="button" onclick="submitFinalUsulan()" class="flex-1 py-2 text-sm font-semibold text-white bg-[#002b6a] rounded-lg">Simpan Usulan</button>
+        </div>
+    </div>
+</div>
+
 {{-- Modal Konfirmasi --}}
 <div id="modal-konfirmasi" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
@@ -370,11 +379,49 @@
 
 @push('scripts')
 <script>
-function openKonfirmasi() {
-    document.getElementById('modal-konfirmasi').classList.remove('hidden');
+// Fungsi aslimu tetap ada
+function openKonfirmasi() { document.getElementById('modal-konfirmasi').classList.remove('hidden'); }
+function closeKonfirmasi() { document.getElementById('modal-konfirmasi').classList.add('hidden'); }
+
+// Fungsi tambahan untuk Alasan Justifikasi
+let mitraDiproses = null;
+
+function handlePilihMitra(id, rank, sudahUsul, nama) {
+    if (sudahUsul == '1') {
+        document.getElementById('form-hapus-' + id).submit();
+        return;
+    }
+
+    const peringkat = parseInt(rank);
+    mitraDiproses = id;
+
+    if (peringkat > 5) {
+        const konfirmasi = confirm(`Yakin ingin menominasikan ${nama}?\n\nMitra ini berada di peringkat #${peringkat}. Sistem menyarankan mitra di Top 5 berdasarkan hasil perhitungan objektif.`);
+        if (konfirmasi) {
+            document.getElementById('teks-peringatan-modal').innerText = `Anda memilih ${nama} (#${peringkat}). Mohon berikan alasan mengapa mitra ini tetap layak diusulkan dibanding Top 5:`;
+            document.getElementById('modal-alasan').classList.remove('hidden');
+        }
+    } else {
+        document.getElementById('form-usul-' + id).submit();
+    }
 }
-function closeKonfirmasi() {
-    document.getElementById('modal-konfirmasi').classList.add('hidden');
+
+function closeModalAlasan() {
+    document.getElementById('modal-alasan').classList.add('hidden');
+    document.getElementById('input-alasan').value = '';
+}
+
+function submitFinalUsulan() {
+    const alasan = document.getElementById('input-alasan').value;
+    if (!alasan.trim()) return alert('Alasan wajib diisi untuk mitra di luar Top 5!');
+    
+    const form = document.getElementById('form-usul-' + mitraDiproses);
+    const input = document.createElement('input');
+    input.type = 'hidden'; 
+    input.name = 'alasan_pengusulan'; 
+    input.value = alasan;
+    form.appendChild(input);
+    form.submit();
 }
 </script>
 @endpush

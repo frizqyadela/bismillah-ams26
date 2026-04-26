@@ -184,7 +184,7 @@
                             name="nilai_{{ $ki->id }}_{{ $kj->id }}"
                             id="val_{{ $ki->id }}_{{ $kj->id }}"
                             value="{{ round($nilaiAda, 4) }}"
-                            min="0.1111" max="9" step="0.0001"
+                            min="0.1111" max="9" step="any"
                             class="w-24 px-2 py-1 border border-gray-300 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <span class="text-xs text-gray-400">(1/9 s.d. 9)</span>
                     </div>

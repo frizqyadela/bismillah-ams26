@@ -389,41 +389,45 @@ class KetuaTimController extends Controller
         }
 
         $sudahDikunci = Usulan::where('id_periode', $periode->id)
-                          ->where('id_tim', $tim->id)
-                          ->where('dikunci', 1)->exists();
+                        ->where('id_tim', $tim->id)
+                        ->where('dikunci', 1)->exists();
 
         if ($sudahDikunci) {
             return back()->with('error', 'Nominasi sudah dikunci dan tidak dapat diubah.');
         }
- 
+
         if (!$tim || !$periode) return back()->with('error', 'Periode tidak aktif.');
- 
+
+        // Tambahkan validasi untuk alasan_pengusulan
         $request->validate([
             'id_mitra' => 'required|exists:mitra,id',
+            'alasan_pengusulan' => 'nullable|string|max:1000' 
         ]);
- 
+
         $jumlahUsulan = Usulan::where('id_periode', $periode->id)
-                               ->where('id_tim', $tim->id)->count();
+                            ->where('id_tim', $tim->id)->count();
         if ($jumlahUsulan >= 5) {
             return back()->with('error', 'Sudah mencapai batas 5 kandidat.');
         }
- 
+
         if (Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)
-                   ->where('id_mitra', $request->id_mitra)->exists()) {
+                ->where('id_mitra', $request->id_mitra)->exists()) {
             return back()->with('error', 'Mitra sudah diusulkan.');
         }
 
+        // Simpan alasan_pengusulan ke database
         Usulan::create([
             'id_periode' => $periode->id,
             'id_tim'     => $tim->id,
             'id_mitra'   => $request->id_mitra,
+            'alasan_pengusulan' => $request->alasan_pengusulan,
         ]);
 
         $mitra = Mitra::find($request->id_mitra);
         ActivityLog::catat('tambah', 'Usulan',
             Auth::user()->nama . ' mengusulkan kandidat ' . $mitra->nama . ' dari tim ' . $tim->nama_tim . ' (periode ' . $periode->tahun . ')'
         );
- 
+
         return back()->with('success', 'Kandidat berhasil diusulkan.');
     }
  

@@ -43,10 +43,10 @@
             </a>
 
             <a href="{{ route('supervisor.riwayat') }}"
-   class="menu-item {{ request()->routeIs('supervisor.riwayat*') ? 'active' : '' }}">
-    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
-    <span>Riwayat Pemilihan</span>
-</a>
+               class="menu-item {{ request()->routeIs('supervisor.riwayat*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+                <span>Riwayat Pemilihan</span>
+            </a>
         </nav>
 
         <div class="p-3 border-t border-slate-700">
@@ -61,9 +61,7 @@
             </div>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit"
-                    class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold"
-                    style="background:#ef4444; color:white;">
+                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold" style="background:#ef4444; color:white;">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
                     Keluar
                 </button>
@@ -76,7 +74,46 @@
             <div class="flex items-center gap-2 text-sm text-gray-500">
                 <span>Kepala BPS</span>
             </div>
-            <div class="relative" x-data="{ open: false }">
+            
+            <div class="flex items-center gap-4">
+                {{-- Lonceng Notifikasi --}}
+                <div class="relative mr-2" x-data="{ 
+                    notifOpen: false, 
+                    hasUnread: {{ auth()->user()->unreadNotifications->count() > 0 ? 'true' : 'false' }},
+                    unreadCount: {{ auth()->user()->unreadNotifications->count() }} 
+                }">
+                    <button @click="
+                        notifOpen = !notifOpen;
+                        if(notifOpen && hasUnread) {
+                            hasUnread = false;
+                            fetch('{{ route('notifikasi.mark-read') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } });
+                        }
+                    " class="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition relative focus:outline-none">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                        <span x-show="hasUnread" style="display: none;" class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white" x-text="unreadCount"></span>
+                    </button>
+
+                    <div x-show="notifOpen" @click.outside="notifOpen = false" x-transition class="absolute right-0 mt-2 w-72 sm:w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden" style="display:none;">
+                        <div class="px-4 py-3 bg-gray-50 font-bold text-sm text-gray-700 border-b flex justify-between items-center">
+                            <span>Notifikasi</span>
+                            <span x-show="hasUnread" class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full" x-text="unreadCount + ' Baru'"></span>
+                        </div>
+                        <div class="max-h-60 overflow-y-auto">
+                            @forelse(auth()->user()->notifications->take(5) as $notif)
+                                <div class="px-4 py-3 border-b hover:bg-gray-50 transition" :class="!hasUnread ? 'bg-transparent' : '{{ $notif->read_at === null ? 'bg-blue-50/30' : '' }}'">
+                                    <p class="text-xs font-bold text-gray-800">{{ $notif->data['title'] ?? 'Pemberitahuan' }}</p>
+                                    <p class="text-xs text-gray-600 mt-1 leading-relaxed">{{ $notif->data['message'] ?? '' }}</p>
+                                    <p class="text-[10px] text-gray-400 mt-1.5">{{ $notif->created_at->diffForHumans() }}</p>
+                                </div>
+                            @empty
+                                <div class="px-4 py-6 text-center text-xs text-gray-500">Tidak ada pemberitahuan.</div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Profil Menu --}}
+                <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
                         <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
                             {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
@@ -85,9 +122,8 @@
                         <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </button>
                     <div x-show="open" @click.outside="open = false"
-                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50">
-                        <a href="{{ route('profile.index') }}"
-                           class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50" style="display:none;">
+                        <a href="{{ route('profile.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
                             Profil Saya
                         </a>
@@ -101,6 +137,7 @@
                         </form>
                     </div>
                 </div>
+            </div>
         </div>
         <div class="flex-1 p-6">
             @yield('content')

@@ -19,7 +19,6 @@ class SupervisorController extends Controller
         return Periode::where('status', 'aktif')->first();
     }
  
-    // ── Dashboard ────────────────────────────────────────────────
     public function dashboard()
     {
         $periode   = $this->getPeriodeAktif();
@@ -64,7 +63,6 @@ class SupervisorController extends Controller
         return view('supervisor.dashboard', compact('periode', 'hasil', 'sudahKonfirmasi', 'ahpValid', 'kriteria', 'bobotMap'));
     }
  
-    // ── Halaman ranking + konfirmasi ─────────────────────────────
     public function ranking()
     {
         $periode = $this->getPeriodeAktif();
@@ -98,17 +96,14 @@ class SupervisorController extends Controller
 
         $sudahKonfirmasi = $konfirmasi->count() > 0;
 
-        // Semua mitra yang diusulkan (semua tim) — untuk dropdown override
         $semuaUsulan = Usulan::with(['mitra', 'tim'])
                             ->where('id_periode', $periode->id)
                             ->get()
                             ->sortBy('mitra.nama')
                             ->values();
 
-        // Top 5 sistem (ranking SMART 1–5) — untuk pilihan posisi yang bisa diganti
         $top5Sistem = $hasil->take(5);
 
-        // Tandai mitra yang pernah menang di periode sebelumnya
         $idMitraKandidat = $hasil->pluck('id_mitra');
         $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
                             ->where('status_teladan', true)
@@ -122,7 +117,6 @@ class SupervisorController extends Controller
         ));
     }
  
-    // ── Konfirmasi Top 5 dari sistem (Finalisasi Permanen) ─────────────────────────────
     public function konfirmasi(Request $request)
     {
         $periode = $this->getPeriodeAktif();
@@ -135,7 +129,6 @@ class SupervisorController extends Controller
             return back()->with('error', 'Konfirmasi sudah dilakukan dan tidak dapat diulang.');
         }
  
-        // Ambil 5 Teratas dari hasil_smart (sudah mencerminkan override jika ada)
         $hasil = HasilSmart::with('mitra')
                            ->where('id_periode', $periode->id)
                            ->orderBy('ranking')
@@ -149,7 +142,6 @@ class SupervisorController extends Controller
         KonfirmasiTeladan::where('id_periode', $periode->id)->delete();
  
         foreach ($hasil as $h) {
-            // Ambil catatan_override dari kolom hasil_smart — tidak perlu session lagi
             KonfirmasiTeladan::create([
                 'id_periode'     => $periode->id,
                 'id_mitra'       => $h->id_mitra,
@@ -160,12 +152,19 @@ class SupervisorController extends Controller
                 'catatan'        => $h->catatan_override ?? null,
             ]);
         }
+
+        // ══════════════════════════════════════════════════════════
+        // --- PELATUK NOTIFIKASI PENGUMUMAN PEMENANG ---
+        $targetUsers = \App\Models\User::whereIn('role', ['admin', 'ketua_tim', 'tim_keuangan'])->get();
+        if ($targetUsers->isNotEmpty()) {
+            \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\PemenangDiumumkanNotification($periode->tahun));
+        }
+        // ══════════════════════════════════════════════════════════
  
         return redirect()->route('supervisor.ranking')
                          ->with('success', 'Top 5 mitra teladan berhasil dikonfirmasi secara final!');
     }
  
-    // ── Override ranking (Ubah Draf Sementara) ───────────────────
     public function override(Request $request)
     {
         $periode = $this->getPeriodeAktif();
@@ -215,10 +214,8 @@ class SupervisorController extends Controller
         $namaBaru    = $hasilBaru->mitra->nama ?? 'Mitra Baru';
 
         if ($rankingBaru <= 5) {
-            // Swap internal — keduanya sudah di Top 5
             $keterangan = "[SWAP #{$rankingDiganti} ↔ #{$rankingBaru}] {$namaDiganti} ↔ {$namaBaru}: " . $request->catatan;
 
-            // Tukar ranking + simpan catatan override langsung ke DB (bukan session)
             $hasilDiganti->update(['ranking' => $rankingBaru,   'catatan_override' => $keterangan]);
             $hasilBaru->update(['ranking'    => $rankingDiganti, 'catatan_override' => $keterangan]);
 
@@ -226,7 +223,6 @@ class SupervisorController extends Controller
         } else {
             $keterangan = "[OVERRIDE #{$rankingDiganti}] {$namaDiganti} diganti {$namaBaru}: " . $request->catatan;
 
-            // Ganti 'null' menjadi '$keterangan'
             $hasilDiganti->update([
                 'ranking' => $rankingBaru, 
                 'catatan_override' => $keterangan 
@@ -238,14 +234,12 @@ class SupervisorController extends Controller
             ]);
 
             $pesan = "Draf Override berhasil! {$namaBaru} naik ke posisi #{$rankingDiganti} menggantikan {$namaDiganti}.";
-
         }
 
         return redirect()->route('supervisor.ranking')
                          ->with('success', $pesan . ' Anda dapat mengeceknya di tabel sebelum menekan Konfirmasi Final.');
     }
 
-    // ── Riwayat & Cetak ───────────────────────────────────────────────────
     public function riwayat()
     {
         $periodeList = Periode::whereIn('status', ['aktif', 'selesai'])

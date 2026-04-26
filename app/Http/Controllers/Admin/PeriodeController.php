@@ -185,7 +185,6 @@ class PeriodeController extends Controller
         return back()->with('success', 'Kriteria berhasil dihapus.');
     }
  
-    // ── Langkah 3: Form AHP ─────────────────────────────────────
     // ── Langkah 3: Form AHP (Gembok Backend) ─────────────────────
     public function ahp(Periode $periode)
     {
@@ -237,7 +236,7 @@ class PeriodeController extends Controller
         $n = $kriteria->count();
         $ids = $kriteria->pluck('id')->toArray();
  
-        // Simpan nilai matriks
+        // Simpan nilai matriks (Tetap disimpan agar Admin tidak perlu input ulang dari awal jika salah)
         AhpMatriks::where('id_periode', $periode->id)->delete();
  
         $matriksNilai = [];
@@ -296,11 +295,23 @@ class PeriodeController extends Controller
         $cr = $ri > 0 ? $ci / $ri : 0;
         $valid = $cr <= 0.10;
  
-        // Simpan hasil
+        // ─── GUARD BACKEND AHP (CRITICAL) ──────────────────────────
+        // Jika CR > 0.10, LANGSUNG DITOLAK. Jangan simpan ke hasil!
+        if (!$valid) {
+            // Hapus hasil AHP sebelumnya (jika ada) agar sistem kembali terkunci (tidak valid)
+            AhpHasilKriteria::where('id_periode', $periode->id)->delete();
+            AhpHasilPeriode::where('id_periode', $periode->id)->delete();
+            
+            return redirect()->route('admin.periode.ahp', $periode->id)
+                             ->with('error', 'Gagal menyimpan! Rasio Konsistensi (CR) = '.round($cr, 3).' (> 0.10). Sesuai teori AHP, bobot tidak logis/tidak valid dan ditolak oleh sistem. Silakan sesuaikan kembali!');
+        }
+        // ───────────────────────────────────────────────────────────
+        
+        // Simpan hasil HANYA JIKA lolos pengecekan validasi di atas
         AhpHasilKriteria::where('id_periode', $periode->id)->delete();
         AhpHasilPeriode::where('id_periode', $periode->id)->delete();
  
-       // Hitung total bobot tetap dari kriteria yang tidak masuk AHP
+        // Hitung total bobot tetap dari kriteria yang tidak masuk AHP
         $bobotTetapTotal = \App\Models\Kriteria::where('id_periode', $periode->id)
                                                 ->where('masuk_ahp', false)
                                                 ->where('status_aktif', true)
@@ -322,16 +333,11 @@ class PeriodeController extends Controller
             'lambda_max'   => $lambdaMax,
             'ci'           => $ci,
             'cr'           => $cr,
-            'status_valid' => $valid,
+            'status_valid' => true, // Pasti true karena sudah difilter guard di atas
         ]);
  
-        if ($valid) {
-            return redirect()->route('admin.periode.ahp', $periode->id)
-                            ->with('success', 'Bobot AHP valid! CR = '.round($cr, 4).' ≤ 0.10 ✓ Klik "Lanjut ke Jadwal" untuk melanjutkan.');
-        }
- 
         return redirect()->route('admin.periode.ahp', $periode->id)
-                         ->with('error', 'CR = '.round($cr, 3).' > 0.10. Penilaian tidak konsisten, silakan isi ulang.');
+                        ->with('success', 'Bobot AHP valid dan berhasil disimpan! CR = '.round($cr, 4).' ≤ 0.10 ✓ Klik "Lanjut ke Jadwal" untuk meneruskan.');
     }
  
     // ── Langkah 4: Jadwal fase ───────────────────────────────────
@@ -410,6 +416,17 @@ class PeriodeController extends Controller
         Periode::where('status', 'aktif')->update(['status' => 'selesai']);
         $periode->update(['status' => 'aktif']);
  
+        // ══════════════════════════════════════════════════════════
+        // --- TAMBAHKAN FITUR NOTIFIKASI OTOMATIS DI SINI ---
+        // Cari semua user dengan role Ketua Tim dan Tim Keuangan
+        $targetUsers = \App\Models\User::whereIn('role', ['ketua_tim', 'tim_keuangan'])->get();
+        
+        // Kirim notifikasi massal ke target users jika datanya ada
+        if ($targetUsers->isNotEmpty()) {
+            \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\FaseBaruNotification($periode->tahun));
+        }
+        // ══════════════════════════════════════════════════════════
+
         return redirect()->route('admin.periode.index')
                          ->with('success', 'Periode '.$periode->tahun.' berhasil diaktifkan!');
     }
@@ -572,11 +589,6 @@ class PeriodeController extends Controller
         ]);
 
         FasePeriode::where('id_periode', $periode->id)->delete();
-
-        // Reset dikunci usulan karena jadwal diubah
-        /*\App\Models\Usulan::where('id_periode', $periode->id)
-                        ->update(['dikunci' => false]);
-                        */
 
         FasePeriode::create([
             'id_periode'    => $periode->id,

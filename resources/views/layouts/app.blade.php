@@ -45,8 +45,7 @@
         </div>
 
         <nav class="flex-1 p-3">
-            <a href="{{ route('admin.dashboard') }}"
-               class="menu-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+            <a href="{{ route('admin.dashboard') }}" class="menu-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
                 <span>Dashboard</span>
             </a>
@@ -74,28 +73,24 @@
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
                 <span>Periode Penilaian</span>
             </a>
-            <a href="{{ route('admin.kriteria.index') }}" 
-                class="menu-item {{ request()->routeIs('admin.kriteria*') ? 'active' : '' }}">
+            <a href="{{ route('admin.kriteria.index') }}" class="menu-item {{ request()->routeIs('admin.kriteria*') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
                 <span>Kriteria</span>
             </a>
 
             <p class="menu-section">Penilaian</p>
-            <a href="{{ route('admin.monitoring.nilai') }}"
-               class="menu-item {{ request()->routeIs('admin.monitoring*') ? 'active' : '' }}">
+            <a href="{{ route('admin.monitoring.nilai') }}" class="menu-item {{ request()->routeIs('admin.monitoring*') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
                 <span>Monitoring Nilai</span>
             </a>
 
-            <a href="{{ route('admin.smart.proses') }}"
-               class="menu-item {{ request()->routeIs('admin.smart.proses') ? 'active' : '' }}">
+            <a href="{{ route('admin.smart.proses') }}" class="menu-item {{ request()->routeIs('admin.smart.proses') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
                 <span>Proses SMART</span>
             </a>
 
             <p class="menu-section">Hasil</p>
-            <a href="{{ route('admin.ranking.index') }}" 
-                class="menu-item {{ request()->routeIs('admin.ranking*') || request()->routeIs('admin.laporan*') ? 'active' : '' }}">
+            <a href="{{ route('admin.ranking.index') }}" class="menu-item {{ request()->routeIs('admin.ranking*') || request()->routeIs('admin.laporan*') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
                 <span>Ranking & Laporan</span>
             </a>
@@ -117,9 +112,7 @@
             </div>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit"
-                    class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-red-600 transition"
-                    style="background:#ef4444; color:white;">
+                <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold hover:bg-red-600 transition" style="background:#ef4444; color:white;">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
                     Keluar
                 </button>
@@ -135,7 +128,45 @@
                 </button>
                 <span class="hidden sm:block font-medium text-gray-700">{{ ucfirst(str_replace('_', ' ', Auth::user()->role)) }}</span>
             </div>
+            
             <div class="flex items-center gap-4">
+                {{-- Lonceng Notifikasi --}}
+                <div class="relative mr-2" x-data="{ 
+                    notifOpen: false, 
+                    hasUnread: {{ auth()->user()->unreadNotifications->count() > 0 ? 'true' : 'false' }},
+                    unreadCount: {{ auth()->user()->unreadNotifications->count() }} 
+                }">
+                    <button @click="
+                        notifOpen = !notifOpen;
+                        if(notifOpen && hasUnread) {
+                            hasUnread = false;
+                            fetch('{{ route('notifikasi.mark-read') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } });
+                        }
+                    " class="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition relative focus:outline-none">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                        <span x-show="hasUnread" style="display: none;" class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white" x-text="unreadCount"></span>
+                    </button>
+
+                    <div x-show="notifOpen" @click.outside="notifOpen = false" x-transition class="absolute right-0 mt-2 w-72 sm:w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden" style="display:none;">
+                        <div class="px-4 py-3 bg-gray-50 font-bold text-sm text-gray-700 border-b flex justify-between items-center">
+                            <span>Notifikasi</span>
+                            <span x-show="hasUnread" class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full" x-text="unreadCount + ' Baru'"></span>
+                        </div>
+                        <div class="max-h-60 overflow-y-auto">
+                            @forelse(auth()->user()->notifications->take(5) as $notif)
+                                <div class="px-4 py-3 border-b hover:bg-gray-50 transition" :class="!hasUnread ? 'bg-transparent' : '{{ $notif->read_at === null ? 'bg-blue-50/30' : '' }}'">
+                                    <p class="text-xs font-bold text-gray-800">{{ $notif->data['title'] ?? 'Pemberitahuan' }}</p>
+                                    <p class="text-xs text-gray-600 mt-1 leading-relaxed">{{ $notif->data['message'] ?? '' }}</p>
+                                    <p class="text-[10px] text-gray-400 mt-1.5">{{ $notif->created_at->diffForHumans() }}</p>
+                                </div>
+                            @empty
+                                <div class="px-4 py-6 text-center text-xs text-gray-500">Tidak ada pemberitahuan.</div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Profil Menu --}}
                 <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
                         <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm">
@@ -144,11 +175,9 @@
                         <span class="hidden sm:block text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
                         <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </button>
-                    <div x-show="open" @click.outside="open = false"
-                         x-transition.opacity
+                    <div x-show="open" @click.outside="open = false" x-transition.opacity
                          class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50" style="display:none;">
-                        <a href="{{ route('profile.index') }}"
-                           class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition">
+                        <a href="{{ route('profile.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
                             Profil Saya
                         </a>
@@ -179,7 +208,6 @@
             <h3 id="modal-title" class="text-center text-xl font-bold text-gray-900 leading-tight"></h3>
             <div id="modal-message" class="mt-3 text-center text-sm text-gray-500"></div>
 
-            {{-- Kotak Input Password yang Tadi Hilang --}}
             <div id="modal-input-wrapper" class="mt-5 hidden">
                 <label for="modal-input-field" class="block text-xs font-medium text-gray-700 mb-1.5">Konfirmasi Password Admin</label>
                 <input type="password" id="modal-input-field" 
@@ -204,7 +232,6 @@
 <script src="{{ asset('js/confirm.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
-{{-- LOGIKA JAVASCRIPT UNTUK MODAL KONFIRMASI (BARU) --}}
 <script>
     function amsConfirm({ title, message, type, showInput, onConfirm, confirmText }) {
         const modal = document.getElementById('ams-confirm-modal');

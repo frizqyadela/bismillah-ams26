@@ -106,29 +106,88 @@
                 </button>
                 <span class="font-medium text-gray-700">Tim Keuangan</span>
             </div>
-            <div class="relative" x-data="{ open: false }">
-                <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
-                    <div class="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm">
-                        {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+            
+            {{-- GRUP KANAN: Lonceng Notifikasi & Profil --}}
+            <div class="flex items-center gap-2 sm:gap-4">
+                
+                {{-- 1. Lonceng Notifikasi --}}
+                <div class="relative" 
+                     x-data="{ 
+                        notifOpen: false, 
+                        hasUnread: {{ auth()->user()->unreadNotifications->count() > 0 ? 'true' : 'false' }},
+                        unreadCount: {{ auth()->user()->unreadNotifications->count() }}
+                     }">
+                     
+                    <button @click="
+                            notifOpen = !notifOpen; 
+                            if(notifOpen && hasUnread) { 
+                                hasUnread = false; 
+                                fetch('{{ route('notifikasi.mark-read') }}', { 
+                                    method: 'POST', 
+                                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } 
+                                }); 
+                            }
+                        " 
+                        class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full transition focus:outline-none">
+                        
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                        
+                        {{-- Badge Angka Merah (Akan hilang seketika saat diklik berkat Alpine.js) --}}
+                        <span x-show="hasUnread" style="display: none;" 
+                              class="absolute top-1 right-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold text-white bg-red-500 border-2 border-white rounded-full"
+                              x-text="unreadCount">
+                        </span>
+                    </button>
+
+                    {{-- Dropdown Isi Notifikasi --}}
+                    <div x-show="notifOpen" @click.outside="notifOpen = false" x-transition.opacity
+                         class="absolute right-0 mt-2 w-72 sm:w-80 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-50" style="display: none;">
+                        <div class="px-4 py-3 bg-gray-50 border-b border-gray-100 font-bold text-gray-700 text-sm flex justify-between items-center">
+                            <span>Notifikasi</span>
+                            <span x-show="hasUnread" class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full" x-text="unreadCount + ' Baru'"></span>
+                        </div>
+                        <div class="max-h-64 overflow-y-auto">
+                            @forelse(auth()->user()->notifications->take(5) as $notif)
+                                <div class="px-4 py-3 border-b border-gray-50 {{ $notif->read_at === null ? 'bg-blue-50/30' : '' }} hover:bg-gray-50 transition"
+                                     :class="!hasUnread ? 'bg-transparent' : ''"> {{-- Hapus warna biru muda saat diklik --}}
+                                    <p class="text-xs font-bold text-gray-800">{{ $notif->data['title'] ?? 'Pemberitahuan' }}</p>
+                                    <p class="text-xs text-gray-600 mt-1 leading-relaxed">{{ $notif->data['message'] ?? '' }}</p>
+                                    <p class="text-[10px] text-gray-400 mt-1.5">{{ $notif->created_at->diffForHumans() }}</p>
+                                </div>
+                            @empty
+                                <div class="px-4 py-6 text-center text-xs text-gray-500">
+                                    Tidak ada notifikasi baru.
+                                </div>
+                            @endforelse
+                        </div>
                     </div>
-                    <span class="hidden sm:block text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
-                    <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                </button>
-                <div x-show="open" @click.outside="open = false" x-transition.opacity
-                     class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50" style="display: none;">
-                    <a href="{{ route('profile.index') }}"
-                       class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
-                        Profil Saya
-                    </a>
-                    <div class="border-t border-gray-100 my-1"></div>
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-                            Keluar
-                        </button>
-                    </form>
+                </div>
+                
+                {{-- 2. Profil Pengguna --}}
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
+                        <div class="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm">
+                            {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                        </div>
+                        <span class="hidden sm:block text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
+                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                    </button>
+                    <div x-show="open" @click.outside="open = false" x-transition.opacity
+                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50" style="display: none;">
+                        <a href="{{ route('profile.index') }}"
+                           class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                            Profil Saya
+                        </a>
+                        <div class="border-t border-gray-100 my-1"></div>
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

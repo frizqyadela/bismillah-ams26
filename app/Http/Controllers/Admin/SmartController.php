@@ -12,12 +12,11 @@ use App\Models\KegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel; // Tambahkan ini
-use App\Exports\ProsesSmartExport;   // Tambahkan ini
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\ProsesSmartExport;
 
 class SmartController extends Controller
 {
-    // --- FUNGSI BARU UNTUK DOWNLOAD EXCEL ---
     public function downloadProsesSmart()
     {
         $periode = Periode::where('status', 'aktif')->first();
@@ -72,7 +71,6 @@ class SmartController extends Controller
             $naGroup = $nilaiAdminGrouped->get($u->id_mitra);
             $c5Avg = $naGroup && $naGroup->isNotEmpty() ? round($naGroup->avg('c5'), 2) : 0;
 
-            // KODE MITRA DISINKRONKAN DI SINI
             $row = [
                 'id_mitra'   => $u->id_mitra,
                 'nama'       => $u->mitra->nama,
@@ -137,7 +135,6 @@ class SmartController extends Controller
                 $nilaiAkhir          += $w * $u;
             }
 
-            // KODE MITRA DISINKRONKAN DI SINI JUGA
             $hasil[$idMitra] = [
                 'id_mitra'    => $idMitra,
                 'nama'        => $row['nama'],
@@ -183,6 +180,14 @@ class SmartController extends Controller
 
         session(['smart_proses' => $prosesData]);
 
+        // ══════════════════════════════════════════════════════════
+        // --- PELATUK NOTIFIKASI KE SUPERVISOR ---
+        $supervisor = \App\Models\User::where('role', 'supervisor')->get();
+        if ($supervisor->isNotEmpty()) {
+            \Illuminate\Support\Facades\Notification::send($supervisor, new \App\Notifications\SmartSelesaiNotification($periode->tahun));
+        }
+        // ══════════════════════════════════════════════════════════
+
         return redirect()->route('admin.smart.proses')->with('success', 'Perhitungan SMART berhasil! Data telah diperbarui.');
     }
 
@@ -214,7 +219,6 @@ class SmartController extends Controller
                 }
             }
 
-            // LOGIKA MULTI-TIM UNTUK HALAMAN PROSES SMART
             $timMap = \App\Models\Usulan::with('tim')
                 ->where('id_periode', $periode->id)
                 ->get()

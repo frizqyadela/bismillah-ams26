@@ -117,6 +117,12 @@ Route::middleware(['auth', 'role:supervisor'])->prefix('supervisor')->name('supe
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/profile/ganti-password', [ProfileController::class, 'gantiPassword'])->name('profile.ganti-password');
+
+    // --- Route untuk menandai notifikasi sudah dibaca ---
+    Route::post('/notifikasi/mark-read', function (\Illuminate\Http\Request $request) {
+        $request->user()->unreadNotifications->markAsRead();
+        return response()->json(['status' => 'success']);
+    })->name('notifikasi.mark-read');
 });
 
 // Route publik — tidak perlu login

@@ -12,7 +12,8 @@ class KegiatanController extends Controller
 {
     public function index(Request $request)
     {
-        $periode = Periode::latest()->first();
+        // PERBAIKAN: Mengambil periode yang benar-benar aktif, bukan sekadar yang paling baru dibuat
+        $periode = Periode::where('status', 'aktif')->first();
 
         $query = Kegiatan::with('tim')->newQuery();
 
