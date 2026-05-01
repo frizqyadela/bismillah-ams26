@@ -153,7 +153,7 @@ class TimKeuanganController extends Controller
 
         $jumlah = count($request->nilai);
         ActivityLog::catat('ubah', 'Penilaian Administrasi',
-            Auth::user()->nama . ' mengisi nilai C5 (administrasi) untuk ' . $jumlah . ' penugasan periode ' . $periode->tahun
+            Auth::user()->nama . ' mengisi nilai C5 (administrasi) untuk ' . $jumlah . ' penugasan periode ' . $periode->nama_periode
         );
  
         return back()->with('success', 'Nilai C5 berhasil disimpan.');
@@ -231,7 +231,7 @@ class TimKeuanganController extends Controller
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
 
-        $filename = 'Rekap_Nilai_Administrasi_' . $periode->tahun . '.xlsx';
+        $filename = 'Rekap_Nilai_Administrasi_' . str_replace(' ', '_', $periode->nama_periode) . '.xlsx';
         return Excel::download(new RekapAdministrasiExport($periode->id, $request->tim), $filename);
     }
 }

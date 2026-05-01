@@ -73,6 +73,7 @@
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4zm2.5 2.1h-15V5h15v14.1zm0-16.1h-15c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
                 <span>Input Nilai</span>
             </a>
+
         </nav>
 
         <div class="p-3 border-t border-slate-700">
@@ -116,6 +117,18 @@
             {{-- GRUP KANAN: Lonceng Notifikasi & Profil --}}
             <div class="flex items-center gap-2 sm:gap-4">
                 
+                {{-- 0. Ikon Pesan --}}
+                <a href="{{ route('messages.index') }}" 
+                   class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full transition focus:outline-none">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                    @php $unreadMsg = \App\Models\Message::where('receiver_id', Auth::id())->whereNull('read_at')->count(); @endphp
+                    @if($unreadMsg > 0)
+                        <span class="absolute top-1 right-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold text-white bg-blue-500 border-2 border-white rounded-full">
+                            {{ $unreadMsg }}
+                        </span>
+                    @endif
+                </a>
+
                 {{-- 1. Lonceng Notifikasi --}}
                 <div class="relative" 
                      x-data="{ 
@@ -154,12 +167,39 @@
                         </div>
                         <div class="max-h-64 overflow-y-auto">
                             @forelse(auth()->user()->notifications->take(5) as $notif)
-                                <div class="px-4 py-3 border-b border-gray-50 {{ $notif->read_at === null ? 'bg-blue-50/30' : '' }} hover:bg-gray-50 transition"
-                                     :class="!hasUnread ? 'bg-transparent' : ''"> {{-- Hapus warna biru muda saat diklik --}}
-                                    <p class="text-xs font-bold text-gray-800">{{ $notif->data['title'] ?? 'Pemberitahuan' }}</p>
-                                    <p class="text-xs text-gray-600 mt-1 leading-relaxed">{{ $notif->data['message'] ?? '' }}</p>
-                                    <p class="text-[10px] text-gray-400 mt-1.5">{{ $notif->created_at->diffForHumans() }}</p>
-                                </div>
+                                @php
+                                    $data = $notif->data;
+                                    $icon = $data['icon'] ?? 'bell';
+                                    $url = $data['url'] ?? '#';
+                                    $type = $data['type'] ?? 'info';
+                                    $colorClass = match($type) {
+                                        'success' => 'bg-green-100 text-green-600',
+                                        'warning' => 'bg-amber-100 text-amber-600',
+                                        'danger'  => 'bg-red-100 text-red-600',
+                                        default   => 'bg-blue-100 text-blue-600',
+                                    };
+                                @endphp
+                                <a href="{{ $url }}" class="block px-4 py-3 border-b border-gray-50 {{ $notif->read_at === null ? 'bg-blue-50/30' : '' }} hover:bg-gray-50 transition"
+                                     :class="!hasUnread ? 'bg-transparent' : ''">
+                                    <div class="flex gap-3">
+                                        <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center {{ $colorClass }}">
+                                            @if($icon == 'calendar')
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                            @elseif($icon == 'trophy')
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+                                            @elseif($icon == 'chart-bar')
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                                            @else
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                                            @endif
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="text-xs font-bold text-gray-800">{{ $data['title'] ?? 'Pemberitahuan' }}</p>
+                                            <p class="text-[11px] text-gray-600 mt-0.5 leading-relaxed">{{ $data['message'] ?? '' }}</p>
+                                            <p class="text-[10px] text-gray-400 mt-1">{{ $notif->created_at->diffForHumans() }}</p>
+                                        </div>
+                                    </div>
+                                </a>
                             @empty
                                 <div class="px-4 py-6 text-center text-xs text-gray-500">
                                     Tidak ada notifikasi baru.

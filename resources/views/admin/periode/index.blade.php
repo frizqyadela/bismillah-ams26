@@ -54,7 +54,7 @@
                     <span class="text-white font-bold text-lg">{{ substr($p->tahun, 2) }}</span>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold text-gray-900">AMS {{ $p->tahun }}</h3>
+                    <h3 class="text-lg font-bold text-gray-900">{{ $p->nama_periode }}</h3>
                     <span class="px-2 py-0.5 text-xs font-semibold rounded-full
                         {{ $p->status === 'aktif' ? 'bg-blue-100 text-blue-700' :
                            ($p->status === 'selesai' ? 'bg-gray-100 text-gray-600' : 'bg-yellow-100 text-yellow-700') }}">
@@ -74,7 +74,7 @@
                         {{-- Tombol Versi Periode Selesai/Tutup --}}
                         <button type="button" 
                             onclick="amsToast({
-                                message: 'Gagal! Periode AMS {{ $p->tahun }} telah ditutup secara permanen. Perubahan jadwal tidak dapat dilakukan.',
+                                message: 'Gagal! Periode {{ $p->nama_periode }} telah ditutup secara permanen. Perubahan jadwal tidak dapat dilakukan.',
                                 type: 'error'
                             })"
                             class="px-3 py-1.5 text-sm border border-gray-200 text-gray-300 bg-white rounded-lg cursor-not-allowed flex items-center gap-1.5"
@@ -109,18 +109,18 @@
                         </a>
                     @endif
                 @endif
-
+ 
                 @if($p->status === 'aktif')
     @php
         $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
                                                         ->where('status_teladan', true)
                                                         ->exists();
     @endphp
-
+ 
                     @if($sudahKonfirmasi)
                         {{-- Tombol Tutup Periode Aktif (Siap Ditutup) --}}
                         <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
-                            onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode AMS {{ $p->tahun }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
+                            onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode {{ $p->nama_periode }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
                             @csrf
                             <button type="submit"
                                 class="px-3 py-1.5 text-sm border border-red-300 text-red-600 hover:bg-red-50 rounded-lg transition"
@@ -165,14 +165,14 @@
                     @endif
                     
                     <form action="{{ route('admin.periode.destroy', $p->id) }}" method="POST"
-                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Periode?',message:'Periode AMS <strong>{{ $p->tahun }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
+                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Periode?',message:'Periode <strong>{{ $p->nama_periode }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
                         <button type="submit" class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
                             Hapus
                         </button>
                     </form>
                 @endif
-
+ 
                 @if($p->status !== 'selesai')
 <form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST" id="form-reset-{{ $p->id }}">
     @csrf
@@ -181,7 +181,7 @@
     
     <button type="button"
         onclick="amsConfirm({
-            title: 'Reset Data Periode {{ $p->tahun }}?',
+            title: 'Reset Data {{ $p->nama_periode }}?',
             message: 'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong><br><br>Masukkan password Anda:',
             type: 'reset',
             showInput: true, {{-- INI WAJIB: Agar kotak input muncul di modal --}}

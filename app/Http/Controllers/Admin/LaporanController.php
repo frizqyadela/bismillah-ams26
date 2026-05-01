@@ -6,7 +6,7 @@ use App\Models\Periode;
 use App\Models\Usulan;
 use App\Models\PenilaianTeknis;
 use App\Models\PenilaianAdministrasi;
-use App\Models\KegiatanMitra;
+use App\Models\DetailKegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
 use App\Models\Kriteria;
@@ -34,6 +34,7 @@ class LaporanController extends Controller
         return Periode::where('status', 'aktif')
                       ->orWhere('status', 'selesai')
                       ->orderBy('tahun', 'desc')
+                      ->orderBy('id', 'desc')
                       ->first();
     }
 
@@ -95,28 +96,28 @@ class LaporanController extends Controller
     {
         $periode = $this->getPeriode($request->periode_id);
         if (!$periode) return back()->with('error', 'Tidak ada periode.');
-        return Excel::download(new NilaiKandidatExport($periode->id), 'laporan_nilai_kandidat_'.$periode->tahun.'.xlsx');
+        return Excel::download(new NilaiKandidatExport($periode->id), 'laporan_nilai_kandidat_'.str_replace(' ', '_', $periode->nama_periode).'.xlsx');
     }
 
     public function exportRanking(Request $request)
     {
         $periode = $this->getPeriode($request->periode_id);
         if (!$periode) return back()->with('error', 'Tidak ada periode.');
-        return Excel::download(new RankingSmartExport($periode->id), 'laporan_ranking_smart_'.$periode->tahun.'.xlsx');
+        return Excel::download(new RankingSmartExport($periode->id), 'laporan_ranking_smart_'.str_replace(' ', '_', $periode->nama_periode).'.xlsx');
     }
 
     public function exportRekapTim(Request $request)
     {
         $periode = $this->getPeriode($request->periode_id);
         if (!$periode) return back()->with('error', 'Tidak ada periode.');
-        return Excel::download(new RekapTimExport($periode->id), 'laporan_rekap_tim_'.$periode->tahun.'.xlsx');
+        return Excel::download(new RekapTimExport($periode->id), 'laporan_rekap_tim_'.str_replace(' ', '_', $periode->nama_periode).'.xlsx');
     }
 
     public function exportKegiatan(Request $request)
     {
         $periode = $this->getPeriode($request->periode_id);
         if (!$periode) return back()->with('error', 'Tidak ada periode.');
-        return Excel::download(new KegiatanMitraExport($periode->id), 'laporan_kegiatan_mitra_'.$periode->tahun.'.xlsx');
+        return Excel::download(new KegiatanMitraExport($periode->id), 'laporan_kegiatan_mitra_'.str_replace(' ', '_', $periode->nama_periode).'.xlsx');
     }
 
     /**

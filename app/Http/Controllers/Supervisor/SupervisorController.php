@@ -105,9 +105,14 @@ class SupervisorController extends Controller
         $top5Sistem = $hasil->take(5);
 
         $idMitraKandidat = $hasil->pluck('id_mitra');
+
+        // LOGIKA FILTER PERNAH MENANG (Cek semua periode SEBELUM periode saat ini)
         $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
                             ->where('status_teladan', true)
                             ->where('id_periode', '!=', $periode->id)
+                            ->whereHas('periode', function($q) use ($periode) {
+                                $q->where('created_at', '<', $periode->created_at);
+                            })
                             ->pluck('id_mitra')
                             ->unique();
 
@@ -153,13 +158,10 @@ class SupervisorController extends Controller
             ]);
         }
 
-        // ══════════════════════════════════════════════════════════
-        // --- PELATUK NOTIFIKASI PENGUMUMAN PEMENANG ---
         $targetUsers = \App\Models\User::whereIn('role', ['admin', 'ketua_tim', 'tim_keuangan'])->get();
         if ($targetUsers->isNotEmpty()) {
-            \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\PemenangDiumumkanNotification($periode->tahun));
+            \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\PemenangDiumumkanNotification($periode->nama_periode));
         }
-        // ══════════════════════════════════════════════════════════
  
         return redirect()->route('supervisor.ranking')
                          ->with('success', 'Top 5 mitra teladan berhasil dikonfirmasi secara final!');

@@ -10,7 +10,7 @@
             <h1 class="text-3xl font-bold text-gray-900">Dashboard Tim Keuangan</h1>
             <p class="text-gray-500 text-sm mt-1">
                 Selamat datang, <span class="font-semibold">{{ Auth::user()->nama }}</span>
-                @if($periode) — <span class="text-blue-700 font-semibold">AMS {{ $periode->tahun }}</span> @endif
+                @if($periode) — <span class="text-blue-700 font-semibold">{{ $periode->nama_periode }}</span> @endif
             </p>
         </div>
         <div class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl shadow-sm text-sm font-bold text-gray-700">
@@ -152,7 +152,7 @@
             <div class="w-1.5 h-8 bg-emerald-600 rounded-full"></div>
             <div>
                 <h2 class="text-xl font-bold text-gray-900">Grafik &amp; Analisis Penilaian</h2>
-                <p class="text-sm text-gray-500">Pemantauan kinerja administrasi kandidat periode {{ $periode->tahun }}</p>
+                <p class="text-sm text-gray-500">Pemantauan kinerja administrasi kandidat periode {{ $periode->nama_periode }}</p>
             </div>
         </div>
 

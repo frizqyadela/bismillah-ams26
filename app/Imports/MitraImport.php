@@ -2,6 +2,7 @@
 namespace App\Imports;
 
 use App\Models\Mitra;
+use App\Models\Periode;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Illuminate\Support\Collection;
@@ -39,6 +40,10 @@ class MitraImport implements ToCollection, WithHeadingRow
 
     public function collection(Collection $rows)
     {
+        // LOGIKA BARU: Ambil tahun periode aktif untuk cadangan otomatis
+        $periodeAktif = Periode::where('status', 'aktif')->first();
+        $tahunOtomatis = $periodeAktif ? $periodeAktif->tahun : date('Y');
+
         foreach ($rows as $index => $rawRow) {
             $nomor = $index + 2; // baris Excel (1 = header, jadi data mulai baris 2)
 
@@ -123,7 +128,9 @@ class MitraImport implements ToCollection, WithHeadingRow
                     'email'           => $email,   // Gunakan variabel yang sudah di-extract di atas
                     'alamat'          => $this->get($row, ['alamat', 'address', 'alamat_lengkap']) ?? null,
                     'status_aktif'    => true,
-                    'tahun_bergabung' => $this->get($row, ['tahun_bergabung', 'tahun bergabung', 'tahun_masuk', 'tahun masuk', 'thn_bergabung']) ?? null,
+                    
+                    // OTOMATISASI: Jika di Excel kosong, gunakan tahun dari Periode Aktif
+                    'tahun_bergabung' => $this->get($row, ['tahun_bergabung', 'tahun bergabung', 'tahun_masuk', 'tahun masuk', 'thn_bergabung']) ?? $tahunOtomatis,
                 ]);
                 $this->berhasil++;
             } catch (\Exception $e) {

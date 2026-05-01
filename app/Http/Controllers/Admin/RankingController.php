@@ -30,9 +30,13 @@ class RankingController extends Controller
                                 ->get();
  
             $idMitraKandidat = $hasil->pluck('id_mitra');
+
+            // PERBAIKAN LOGIKA: Hanya ambil mitra yang menang di TAHUN SEBELUM periode aktif
             $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
                                 ->where('status_teladan', true)
-                                ->where('id_periode', '!=', $periode->id)
+                                ->whereHas('periode', function($q) use ($periode) {
+                                    $q->where('tahun', '<', $periode->tahun); // Logika filter tahun
+                                })
                                 ->pluck('id_mitra')
                                 ->unique();
  

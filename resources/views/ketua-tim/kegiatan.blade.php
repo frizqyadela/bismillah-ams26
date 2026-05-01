@@ -9,18 +9,21 @@
         <p class="text-gray-500 text-sm mt-1">Tandai mitra yang ikut kegiatan survei tim Anda</p>
     </div>
 
+    {{-- DIKEMBALIKAN KE KODINGAN ASLI MILIKMU --}}
     @if(session('success'))
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         {{ session('success') }}
     </div>
     @endif
+
     @if(session('error'))
     <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
         {{ session('error') }}
     </div>
     @endif
+    {{-- BATAS KODINGAN ASLI --}}
 
     @if($smartDihitung ?? false)
     <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
@@ -117,7 +120,7 @@
                             </div>
                         </div>
 
-                        {{-- Badge mitra yang sudah ditandai --}}
+                        {{-- Badge mitra --}}
                         @if($jumlahMitra > 0)
                         <div class="flex flex-wrap gap-1.5 mt-3 pl-5">
                             @foreach($mitraKegiatan as $km)
@@ -148,14 +151,19 @@
                 <div>
                     <h3 class="text-lg font-bold text-gray-900">Assign Mitra ke Kegiatan</h3>
                     <p class="text-sm text-gray-500 mt-0.5" id="modal-subtitle"></p>
-                    <p class="text-xs text-blue-700 mt-1">ℹ️ Centang mitra dan atur deadlinenya di sebelah kanannya.</p>
                 </div>
                 <button onclick="closeModal()" class="p-1 rounded-lg hover:bg-gray-100 text-gray-500 ml-4">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
                 </button>
             </div>
 
-            {{-- Search dengan Tombol Reset --}}
+            {{-- INI PERINGATAN CANTIK SAAT MITRA TERKUNCI DIKLIK (PENGGANTI POPUP WINDOWS) --}}
+            <div id="modal-warning-locked" class="hidden mt-3 px-3 py-2 bg-red-50 text-red-600 rounded-lg border border-red-200 text-xs font-bold flex items-center gap-2 transition-all">
+                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                Mitra ini sudah lapor dokumen, deadline tidak dapat diubah lagi!
+            </div>
+
+            {{-- Search --}}
             <div class="relative mt-3">
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 <input type="text" id="modal-search"
@@ -163,33 +171,26 @@
                     placeholder="Cari mitra berdasarkan nama, kode, atau tim..."
                     class="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 
-                {{-- Tombol Silang (Reset Search) --}}
                 <button type="button" id="btn-reset-search" onclick="resetSearchModal()" style="display: none;" 
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition" title="Hapus pencarian">
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
                 </button>
             </div>
 
-            {{-- Setel Serentak (Flatpickr) --}}
+            {{-- Setel Serentak --}}
             <div class="mt-3 flex flex-wrap sm:flex-nowrap items-center gap-3 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
-                <label for="modal-deadline-global" class="text-sm font-bold text-amber-800 flex-shrink-0">
-                    Setel Cepat:
-                </label>
+                <label for="modal-deadline-global" class="text-sm font-bold text-amber-800 flex-shrink-0">Setel Cepat:</label>
                 <div class="relative flex-1 min-w-[130px]">
-                    {{-- Ikon Kalender Setel Cepat --}}
                     <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none z-10 text-amber-600">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
                     </div>
                     <input type="text" id="modal-deadline-global"
                         class="w-full pl-9 pr-3 py-1.5 border border-amber-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white" 
-                        placeholder="Pilih tanggal..." title="Pilih tanggal untuk mengisi semua mitra di bawah">
+                        placeholder="Pilih tanggal...">
                 </div>
-                <p class="text-[11px] text-amber-700 leading-tight flex-1 min-w-[150px]">
-                    Pilih tanggal di sini untuk mengisi serentak ke semua mitra yang <strong>sudah dicentang</strong>.
-                </p>
+                <p class="text-[11px] text-amber-700 leading-tight flex-1">Isi serentak ke semua mitra yang <strong>sudah dicentang</strong>.</p>
             </div>
 
-            {{-- Counter --}}
             <div class="mt-2 px-3 py-2 bg-blue-50 rounded-lg flex items-center justify-between">
                 <p class="text-sm text-blue-700" id="modal-counter">0 mitra dipilih dari {{ $semuaMitra->count() }} total mitra</p>
             </div>
@@ -204,7 +205,6 @@
                 data-sobat="{{ strtolower($m->kode_mitra ?? '') }}"
                 class="mitra-row flex items-center justify-between gap-3 p-3 border border-gray-200 rounded-xl transition hover:border-blue-300 hover:bg-blue-50">
                 
-                {{-- Bagian Centang & Nama --}}
                 <label class="flex items-center gap-3 cursor-pointer flex-1" onclick="toggleMitra({{ $m->id }})">
                     <div id="check-{{ $m->id }}"
                         class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center flex-shrink-0 transition">
@@ -217,15 +217,13 @@
                     </div>
                 </label>
 
-                {{-- Bagian Kotak Kalender Deadline (Flatpickr) --}}
                 <div id="wrap-deadline-{{ $m->id }}" class="hidden flex-shrink-0 relative">
-                    {{-- Ikon Kalender Baris Mitra --}}
                     <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none z-10 text-gray-400">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
                     </div>
                     <input type="text" id="input-deadline-{{ $m->id }}"
                         class="date-row-input w-36 pl-8 pr-2 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-blue-500 focus:border-blue-500 bg-white cursor-pointer"
-                        placeholder="Pilih tanggal..." title="Deadline untuk {{ $m->nama }}">
+                        placeholder="Pilih tanggal...">
                 </div>
             </div>
             @endforeach
@@ -246,7 +244,6 @@
     </div>
 </div>
 
-{{-- Form hidden untuk submit --}}
 <form id="form-assign" method="POST" style="display:none;">
     @csrf
     <div id="form-inputs"></div>
@@ -267,13 +264,15 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
 <script>
-// PERBAIKAN: Memastikan ID yang diambil adalah murni ID tabel 'mitra'
 const dataAssign = {
     @foreach($kegiatan as $k)
     {{ $k->id }}: {
         @foreach($mitraTertandai[$k->id] ?? [] as $km)
         @if($km->mitra)
-        {{ $km->mitra->id }}: "{{ $km->tanggal_deadline ? $km->tanggal_deadline->format('Y-m-d') : '' }}",
+        {{ $km->mitra->id }}: {
+            deadline: "{{ $km->tanggal_deadline ? $km->tanggal_deadline->format('Y-m-d') : '' }}",
+            locked: {{ $km->tanggal_pengumpulan ? 'true' : 'false' }}
+        },
         @endif
         @endforeach
     },
@@ -285,20 +284,19 @@ let currentUrl = null;
 let selectedMitra = new Set();
 let fpGlobal;
 let fpRows = {};
+let warnTimeout; // Variabel untuk ngilangin tulisan peringatan otomatis
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Inisialisasi Kalender Setel Cepat
     fpGlobal = flatpickr("#modal-deadline-global", {
         dateFormat: 'Y-m-d',
         altInput: true,
         altFormat: 'd/m/Y',
         locale: 'id',
-        onChange: function(selectedDates, dateStr, instance) {
+        onChange: function(selectedDates, dateStr) {
             applyGlobalDeadline(dateStr);
         }
     });
 
-    // Inisialisasi Kalender per Baris Mitra
     document.querySelectorAll('.date-row-input').forEach(function(input) {
         const id = input.id.replace('input-deadline-', '');
         fpRows[id] = flatpickr(input, {
@@ -314,33 +312,35 @@ function openModal(kegiatanId, namaKegiatan, bulanTahun, url) {
     currentKegiatanId = kegiatanId;
     currentUrl = url;
     
-    // Tarik data mitra yang sudah di-assign dari memori PHP
-    const deadlines = dataAssign[kegiatanId] || {};
-    selectedMitra = new Set(Object.keys(deadlines).map(Number));
+    const infoKegiatan = dataAssign[kegiatanId] || {};
+    selectedMitra = new Set(Object.keys(infoKegiatan).map(Number));
 
     document.getElementById('modal-subtitle').textContent = namaKegiatan + ' — ' + bulanTahun;
     document.getElementById('modal-search').value = '';
     document.getElementById('btn-reset-search').style.display = 'none';
     
+    // Pastikan peringatan merah di dalam modal hilang saat modal baru dibuka
+    document.getElementById('modal-warning-locked').classList.add('hidden');
+    
     if(fpGlobal) fpGlobal.clear();
 
-    // Atur tampilan semua baris (dicentang atau tidak)
     document.querySelectorAll('#modal-list .mitra-row').forEach(function(row) {
-        row.style.display = 'flex'; // pastikan muncul semua
+        row.style.display = 'flex'; 
         const mitraId = parseInt(row.getAttribute('data-id'));
+        const mitraInfo = infoKegiatan[mitraId] || { deadline: '', locked: false };
+
+        row.removeAttribute('title'); // Buang tooltip Windows jelek
 
         if (selectedMitra.has(mitraId)) {
-            if(fpRows[mitraId]) fpRows[mitraId].setDate(deadlines[mitraId] || '');
-            updateItemStyle(mitraId, true);
+            if(fpRows[mitraId]) fpRows[mitraId].setDate(mitraInfo.deadline);
+            updateItemStyle(mitraId, true, mitraInfo.locked);
         } else {
             if(fpRows[mitraId]) fpRows[mitraId].clear();
-            updateItemStyle(mitraId, false);
+            updateItemStyle(mitraId, false, false);
         }
     });
 
-    // Panggil fungsi sortir ke atas
     sortMitraList();
-
     updateCounter();
     document.getElementById('modal-assign').classList.remove('hidden');
 }
@@ -352,49 +352,57 @@ function closeModal() {
 }
 
 function toggleMitra(mitraId) {
+    const infoKegiatan = dataAssign[currentKegiatanId] || {};
+    const isLocked = infoKegiatan[mitraId] ? infoKegiatan[mitraId].locked : false;
+
+    // JIKA MITRA DIGEMBOK: MUNCULKAN TULISAN MERAH DI DALAM MODAL
+    if (isLocked) {
+        const warnBox = document.getElementById('modal-warning-locked');
+        warnBox.classList.remove('hidden'); // Munculkan kotaknya
+        
+        // Timer agar otomatis hilang dalam 3 detik
+        clearTimeout(warnTimeout);
+        warnTimeout = setTimeout(() => {
+            warnBox.classList.add('hidden');
+        }, 3000);
+        
+        return; 
+    }
+
     if (selectedMitra.has(mitraId)) {
         selectedMitra.delete(mitraId);
-        updateItemStyle(mitraId, false);
+        updateItemStyle(mitraId, false, false);
         if(fpRows[mitraId]) fpRows[mitraId].clear();
     } else {
         selectedMitra.add(mitraId);
-        updateItemStyle(mitraId, true);
+        updateItemStyle(mitraId, true, false);
     }
     updateCounter();
 }
 
-// FUNGSI PENGURUTAN (MENARIK YANG DICENTANG KE ATAS)
 function sortMitraList() {
     const list = document.getElementById('modal-list');
     const allItems = Array.from(list.querySelectorAll('.mitra-row'));
-
     const checked = [];
     const unchecked = [];
 
-    // Pisahkan elemen dan hapus sementara dari DOM secara aman
     allItems.forEach(el => {
-        if (selectedMitra.has(parseInt(el.getAttribute('data-id')))) {
-            checked.push(el);
-        } else {
-            unchecked.push(el);
-        }
+        if (selectedMitra.has(parseInt(el.getAttribute('data-id')))) checked.push(el);
+        else unchecked.push(el);
         el.remove();
     });
 
-    // Hapus label separator lama (jika ada)
     const oldSep1 = document.getElementById('separator-checked');
     const oldSep2 = document.getElementById('separator-all');
     if (oldSep1) oldSep1.remove();
     if (oldSep2) oldSep2.remove();
 
-    // Pasang kembali ke DOM dengan urutan yang benar
     if (checked.length > 0) {
         const sep1 = document.createElement('div');
         sep1.id = 'separator-checked';
         sep1.className = 'text-xs font-bold text-blue-800 uppercase px-3 py-2 mt-1 mb-2 bg-blue-100 rounded-lg';
         sep1.textContent = 'Sudah dipilih (' + checked.length + ')';
         list.appendChild(sep1);
-
         checked.forEach(el => list.appendChild(el));
 
         const sep2 = document.createElement('div');
@@ -403,29 +411,40 @@ function sortMitraList() {
         sep2.textContent = 'Semua mitra';
         list.appendChild(sep2);
     }
-
     unchecked.forEach(el => list.appendChild(el));
 }
 
-function updateItemStyle(mitraId, selected) {
+function updateItemStyle(mitraId, selected, locked = false) {
     const row = document.getElementById('mitra-item-' + mitraId);
     const check = document.getElementById('check-' + mitraId);
     const wrapDate = document.getElementById('wrap-deadline-' + mitraId);
+    const inputDate = document.getElementById('input-deadline-' + mitraId);
     
     if (!row || !check || !wrapDate) return;
 
     if (selected) {
         row.classList.add('border-blue-400', 'bg-blue-50');
-        row.classList.remove('border-gray-200');
+        row.classList.remove('border-gray-200', 'opacity-60', 'cursor-not-allowed');
+        row.removeAttribute('title'); // Buang tooltip Windows
+        
         check.classList.add('border-blue-600', 'bg-blue-600');
-        check.classList.remove('border-gray-300');
         check.innerHTML = '<svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
         wrapDate.classList.remove('hidden');
+
+        if (locked) {
+            row.classList.add('opacity-60', 'cursor-not-allowed');
+            if(fpRows[mitraId]) fpRows[mitraId].set('clickOpens', false);
+            inputDate.classList.add('bg-gray-100', 'cursor-not-allowed', 'pointer-events-none');
+        } else {
+            if(fpRows[mitraId]) fpRows[mitraId].set('clickOpens', true);
+            inputDate.classList.remove('bg-gray-100', 'cursor-not-allowed', 'pointer-events-none');
+        }
     } else {
-        row.classList.remove('border-blue-400', 'bg-blue-50');
+        row.classList.remove('border-blue-400', 'bg-blue-50', 'opacity-60', 'cursor-not-allowed');
         row.classList.add('border-gray-200');
+        row.removeAttribute('title'); // Buang tooltip Windows
+        
         check.classList.remove('border-blue-600', 'bg-blue-600');
-        check.classList.add('border-gray-300');
         check.innerHTML = '';
         wrapDate.classList.add('hidden');
     }
@@ -433,8 +452,10 @@ function updateItemStyle(mitraId, selected) {
 
 function applyGlobalDeadline(dateStr) {
     if (!dateStr) return;
+    const infoKegiatan = dataAssign[currentKegiatanId] || {};
     selectedMitra.forEach(function(id) {
-        if(fpRows[id]) {
+        const isLocked = infoKegiatan[id] ? infoKegiatan[id].locked : false;
+        if(fpRows[id] && !isLocked) {
             fpRows[id].setDate(dateStr); 
         }
     });
@@ -449,59 +470,45 @@ function updateCounter() {
 
 function filterModalMitra() {
     const search = document.getElementById('modal-search').value.toLowerCase();
-    
-    // Tampilkan / Sembunyikan tombol reset "X"
     const btnReset = document.getElementById('btn-reset-search');
-    if (btnReset) {
-        btnReset.style.display = search.length > 0 ? 'block' : 'none';
-    }
+    if (btnReset) btnReset.style.display = search.length > 0 ? 'block' : 'none';
 
     document.querySelectorAll('#modal-list .mitra-row').forEach(function(row) {
-        const nama  = row.getAttribute('data-nama') || '';
+        const nama = row.getAttribute('data-nama') || '';
         const sobat = row.getAttribute('data-sobat') || '';
         row.style.display = (nama.includes(search) || sobat.includes(search)) ? 'flex' : 'none';
     });
-    
-    // Sembunyikan separator jika sedang mencari
     const sep1 = document.getElementById('separator-checked');
     const sep2 = document.getElementById('separator-all');
     if (sep1) sep1.style.display = search ? 'none' : 'block';
     if (sep2) sep2.style.display = search ? 'none' : 'block';
 }
 
-// Fitur Reset Pencarian
 function resetSearchModal() {
     const inputSearch = document.getElementById('modal-search');
     inputSearch.value = '';
-    filterModalMitra(); // Munculkan kembali yang tersembunyi
-    sortMitraList();    // SUSUN ULANG YANG DICENTANG KE ATAS
+    filterModalMitra();
+    sortMitraList();
     inputSearch.focus();
 }
 
 function simpanAssign() {
     if (!currentKegiatanId) return;
-
     const form = document.getElementById('form-assign');
     const inputs = document.getElementById('form-inputs');
-
     form.action = currentUrl;
     inputs.innerHTML = '';
 
     selectedMitra.forEach(function(id) {
         const inputId = document.createElement('input');
-        inputId.type = 'hidden';
-        inputId.name = 'mitra_ids[]';
-        inputId.value = id;
+        inputId.type = 'hidden'; inputId.name = 'mitra_ids[]'; inputId.value = id;
         inputs.appendChild(inputId);
 
         const dateVal = document.getElementById('input-deadline-' + id).value;
         const inputDate = document.createElement('input');
-        inputDate.type = 'hidden';
-        inputDate.name = 'deadlines[' + id + ']'; 
-        inputDate.value = dateVal;
+        inputDate.type = 'hidden'; inputDate.name = 'deadlines[' + id + ']'; inputDate.value = dateVal;
         inputs.appendChild(inputDate);
     });
-
     form.submit();
 }
 </script>

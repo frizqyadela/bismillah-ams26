@@ -2,7 +2,7 @@
 namespace App\Exports;
  
 use App\Models\Mitra;
-use App\Models\KegiatanMitra;
+use App\Models\DetailKegiatanMitra;
 use App\Models\Kegiatan;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -31,7 +31,7 @@ class KegiatanMitraExport implements FromCollection, WithHeadings, WithStyles, W
         $kegiatan = Kegiatan::where('id_periode', $this->idPeriode)->orderBy('bulan')->get();
  
         foreach ($kegiatan as $k) {
-            $kms = KegiatanMitra::with(['mitra','tim','ketua'])
+            $kms = DetailKegiatanMitra::with(['mitra','tim','ketua'])
                                 ->where('id_kegiatan', $k->id)->get();
             foreach ($kms as $km) {
                 $rows->push([

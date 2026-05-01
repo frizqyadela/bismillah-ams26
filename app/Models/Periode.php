@@ -9,7 +9,13 @@ class Periode extends Model
     use HasFactory;
  
     protected $table = 'periode';
-    protected $fillable = ['tahun', 'status'];
+    protected $fillable = ['nama_periode', 'tahun', 'status', 'id_admin'];
+
+    // Relasi ke User (Admin yang membuat)
+    public function admin()
+    {
+        return $this->belongsTo(User::class, 'id_admin');
+    }
  
     // Relasi ke fase_periode
     public function fase()

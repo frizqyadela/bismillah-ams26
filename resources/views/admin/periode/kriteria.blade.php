@@ -74,13 +74,21 @@
                         </div>
                     </div>
                 </div>
-                <form action="{{ route('admin.periode.hapus-kriteria', [$periode->id, $k->id]) }}" method="POST"
-                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kriteria?',message:'Kriteria <strong>{{ $k->nama }}</strong> akan dihapus dari periode ini.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
-                    @csrf @method('DELETE')
-                    <button type="submit" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                <div class="flex gap-2">
+                    <button type="button" 
+                            onclick="openEditModal({{ json_encode($k) }})"
+                            class="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition"
+                            title="Edit Kriteria">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                     </button>
-                </form>
+                    <form action="{{ route('admin.periode.hapus-kriteria', [$periode->id, $k->id]) }}" method="POST"
+                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kriteria?',message:'Kriteria <strong>{{ $k->nama }}</strong> akan dihapus dari periode ini.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="Hapus Kriteria">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        </button>
+                    </form>
+                </div>
             </div>
             @endforeach
         </div>
@@ -183,7 +191,90 @@
     </div>
     @endif
  
-</div>
+    </div>
+ 
+    {{-- Modal Edit Kriteria --}}
+    <div id="modal-edit-kriteria" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="bg-white rounded-xl shadow-xl border border-gray-200 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <h3 class="font-bold text-gray-900">Edit Kriteria</h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="form-edit-kriteria" method="POST" class="p-6 space-y-4">
+                @csrf @method('PUT')
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kode <span class="text-red-500">*</span></label>
+                        <input type="text" name="kode" id="edit_kode" required maxlength="5"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Kriteria <span class="text-red-500">*</span></label>
+                        <input type="text" name="nama" id="edit_nama" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                    <input type="text" name="deskripsi" id="edit_deskripsi"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Input <span class="text-red-500">*</span></label>
+                        <select name="tipe_input" id="edit_tipe_input" onchange="handleEditTipeInput(this.value)"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="manual_ketua">Manual – Ketua Tim (C2, C3)</option>
+                            <option value="manual_keuangan">Manual – Tim Keuangan (C5)</option>
+                            <option value="semi_otomatis">Semi-otomatis – sistem hitung dari tanggal (C1)</option>
+                            <option value="otomatis">Otomatis penuh – sistem hitung dari database (C4)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Kriteria <span class="text-red-500">*</span></label>
+                        <select name="tipe_kriteria" id="edit_tipe_kriteria"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="benefit">Benefit</option>
+                            <option value="cost">Cost</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="edit-info-tipe" class="text-xs rounded-lg px-3 py-2 bg-blue-50 text-blue-800 border border-blue-200"></div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Masuk AHP? <span class="text-red-500">*</span></label>
+                    <select name="masuk_ahp" id="edit_masuk_ahp" onchange="toggleEditBobot(this.value)"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="1">Ya — bobot dari AHP</option>
+                        <option value="0">Tidak — bobot tetap</option>
+                    </select>
+                </div>
+
+                <div id="edit-bobot-tetap-wrapper" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Bobot Tetap (0–1) <span class="text-red-500">*</span></label>
+                    <input type="number" name="bobot_tetap" id="edit_bobot_tetap" min="0" max="1" step="0.01"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeEditModal()"
+                        class="flex-1 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
  
 @push('scripts')
 <script>
@@ -209,6 +300,50 @@ function handleTipeInput(val) {
 
 function toggleBobot(val) {
     document.getElementById('bobot-tetap-wrapper').classList.toggle('hidden', val === '1');
+}
+
+// ── LOGIK MODAL EDIT ──────────────────────────────────────────
+function openEditModal(kriteria) {
+    const modal = document.getElementById('modal-edit-kriteria');
+    const form = document.getElementById('form-edit-kriteria');
+    
+    // Set Action URL
+    form.action = `{{ url('admin/periode') }}/{{ $periode->id }}/kriteria/${kriteria.id}`;
+    
+    // Set Values
+    document.getElementById('edit_kode').value = kriteria.kode;
+    document.getElementById('edit_nama').value = kriteria.nama;
+    document.getElementById('edit_deskripsi').value = kriteria.deskripsi || '';
+    document.getElementById('edit_tipe_input').value = kriteria.tipe_input;
+    document.getElementById('edit_tipe_kriteria').value = kriteria.tipe_kriteria;
+    document.getElementById('edit_masuk_ahp').value = kriteria.masuk_ahp ? "1" : "0";
+    document.getElementById('edit_bobot_tetap').value = kriteria.bobot_tetap || '';
+    
+    // Trigger dependent UI
+    handleEditTipeInput(kriteria.tipe_input);
+    toggleEditBobot(kriteria.masuk_ahp ? "1" : "0");
+    
+    modal.classList.remove('hidden');
+}
+
+function closeEditModal() {
+    document.getElementById('modal-edit-kriteria').classList.add('hidden');
+}
+
+function handleEditTipeInput(val) {
+    const info = document.getElementById('edit-info-tipe');
+    info.textContent = tipeInfoMap[val] || '';
+    const colorMap = {
+        'manual_ketua':    'bg-blue-50 text-blue-800 border-blue-200',
+        'manual_keuangan': 'bg-yellow-50 text-yellow-800 border-yellow-200',
+        'semi_otomatis':   'bg-amber-50 text-amber-800 border-amber-200',
+        'otomatis':        'bg-green-50 text-green-800 border-green-200',
+    };
+    info.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (colorMap[val] || 'bg-blue-50 text-blue-800 border-blue-200');
+}
+
+function toggleEditBobot(val) {
+    document.getElementById('edit-bobot-tetap-wrapper').classList.toggle('hidden', val === '1');
 }
 </script>
 @endpush

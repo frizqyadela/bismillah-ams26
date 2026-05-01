@@ -11,11 +11,13 @@
             <p class="text-gray-500 text-sm">Ringkasan nilai administrasi semua kandidat pada periode aktif</p>
         </div>
         <div class="flex gap-3">
-            <button onclick="cetakHalaman()"
+            {{-- TOMBOL CETAK PDF --}}
+            <button onclick="downloadPDF(event)" id="btn-pdf"
                 class="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-lg hover:bg-gray-50 transition shadow-sm text-sm">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
-                Cetak
+                <span id="text-btn-pdf">Unduh PDF</span>
             </button>
+
             <a href="{{ route('tim-keuangan.rekap.export') }}{{ request('tim') ? '?tim='.request('tim') : '' }}"
                 class="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition shadow-sm text-sm">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -34,11 +36,9 @@
 
     {{-- 3. STAT CARDS --}}
     @php
-        // Filter hanya kandidat yang sudah memiliki nilai C5 untuk dihitung statistiknya
         $yangSudahDinilai = $kandidat->filter(fn($item) => $item['c5'] > 0);
     @endphp
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 no-print">
-        
         <div class="bg-gradient-to-br from-indigo-50 to-white rounded-2xl border border-indigo-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <p class="text-sm font-bold text-gray-500 mb-2">Total Dinilai</p>
             <p class="text-4xl font-black text-indigo-950">{{ $yangSudahDinilai->count() }}</p>
@@ -47,25 +47,19 @@
 
         <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl border border-blue-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <p class="text-sm font-bold text-gray-500 mb-2">Rata-rata Nilai</p>
-            <p class="text-4xl font-black text-blue-700">
-                {{ $yangSudahDinilai->count() > 0 ? round($yangSudahDinilai->avg('c5'), 1) : '-' }}
-            </p>
+            <p class="text-4xl font-black text-blue-700">{{ $yangSudahDinilai->count() > 0 ? round($yangSudahDinilai->avg('c5'), 1) : '-' }}</p>
             <p class="text-xs font-medium text-gray-400 mt-2">Poin administrasi (C5)</p>
         </div>
 
         <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <p class="text-sm font-bold text-gray-500 mb-2">Nilai Tertinggi</p>
-            <p class="text-4xl font-black text-emerald-600">
-                {{ $yangSudahDinilai->count() > 0 ? $yangSudahDinilai->max('c5') : '-' }}
-            </p>
+            <p class="text-4xl font-black text-emerald-600">{{ $yangSudahDinilai->count() > 0 ? $yangSudahDinilai->max('c5') : '-' }}</p>
             <p class="text-xs font-medium text-gray-400 mt-2">Skor maksimal saat ini</p>
         </div>
 
         <div class="bg-gradient-to-br from-orange-50 to-white rounded-2xl border border-orange-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <p class="text-sm font-bold text-gray-500 mb-2">Nilai Terendah</p>
-            <p class="text-4xl font-black text-orange-600">
-                {{ $yangSudahDinilai->count() > 0 ? $yangSudahDinilai->min('c5') : '-' }}
-            </p>
+            <p class="text-4xl font-black text-orange-600">{{ $yangSudahDinilai->count() > 0 ? $yangSudahDinilai->min('c5') : '-' }}</p>
             <p class="text-xs font-medium text-gray-400 mt-2">Skor minimal saat ini</p>
         </div>
     </div>
@@ -92,9 +86,18 @@
     </div>
 
     {{-- AREA CETAK: Membungkus Tabel Detail dan Ringkasan Tim --}}
-    <div class="print-area">
+    <div id="print-area" class="bg-white sm:bg-transparent rounded-2xl sm:rounded-none p-4 sm:p-0">
+        
+        {{-- HEADER KHUSUS PDF (Sembunyi di web, Muncul di PDF) --}}
+        <div id="pdf-header" class="hidden text-center mb-8">
+            <h2 class="text-2xl font-black text-gray-900 tracking-tight">REKAPITULASI NILAI ADMINISTRASI (C5)</h2>
+            <p class="text-gray-600 font-medium mt-1">Sistem Anugerah Mitra Statistik — BPS Kota Padang</p>
+            <p class="text-gray-400 text-sm mt-1">Periode: {{ $periode?->tahun ?? '-' }} | Dicetak pada: {{ now()->format('d/m/Y H:i') }}</p>
+            <div class="w-24 h-1 bg-blue-600 mx-auto mt-4 rounded-full"></div>
+        </div>
+
         {{-- Tabel detail --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 overflow-hidden mb-8">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 overflow-hidden mb-8 break-inside-avoid">
             <div class="px-6 py-5 border-b border-gray-100 bg-white">
                 <h2 class="font-bold text-gray-900 text-lg">Detail Nilai Administrasi</h2>
             </div>
@@ -105,7 +108,7 @@
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">No</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Kode Mitra</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Mitra</th>
-                            <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Tim</th>
+                            <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Tim Pengusul</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Nilai C5</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Kategori</th>
                         </tr>
@@ -141,15 +144,15 @@
                             <td class="py-4 px-6">
                                 @if($c5 > 0)
                                 <div class="flex items-center gap-3">
-                                    <div class="w-28 bg-gray-100 rounded-full h-2.5 border border-gray-200/50 overflow-hidden no-print">
+                                    <div class="w-28 bg-gray-100 rounded-full h-2.5 border border-gray-200/50 overflow-hidden no-print" data-html2canvas-ignore="true">
                                         <div class="h-2.5 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 shadow-sm" style="width: {{ $c5 }}%"></div>
                                     </div>
                                     <div class="flex items-center gap-1">
                                         <span class="text-sm font-black text-gray-700 w-8 text-right">{{ $c5 }}</span>
                                         
-                                        {{-- Ikon Mata (Hanya muncul jika lebih dari 1 tim) --}}
+                                        {{-- Ikon Mata --}}
                                         @if(isset($item['rincian_c5']) && count($item['rincian_c5']) > 1)
-                                        <button type="button" 
+                                        <button type="button" data-html2canvas-ignore="true"
                                                 onclick="showDetailC5('{{ addslashes($item['nama']) }}', {{ json_encode($item['rincian_c5']) }}, {{ $c5 }})"
                                                 class="p-1 text-blue-600 hover:bg-blue-100 rounded-md transition no-print"
                                                 title="Lihat rincian perhitungan">
@@ -181,12 +184,12 @@
             </div>
         </div>
 
-        {{-- Ringkasan per tim (Hilangkan no-print agar ikut dicetak) --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-8">
+        {{-- Ringkasan per tim --}}
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-8 break-inside-avoid">
             <h2 class="font-bold text-gray-900 text-xl mb-6">Ringkasan per Tim Penilai</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($ringkasanTim as $r)
-                <div class="bg-gray-50/50 border border-gray-100 rounded-2xl p-6 hover:bg-white hover:shadow-md hover:border-blue-100 transition duration-300 break-inside-avoid">
+                <div class="bg-gray-50/50 border border-gray-100 rounded-2xl p-6 break-inside-avoid">
                     <h3 class="font-black text-gray-800 text-lg mb-4">{{ $r['nama_tim'] }}</h3>
                     <div class="space-y-3 text-sm">
                         <div class="flex justify-between items-center border-b border-gray-200/60 pb-2">
@@ -214,7 +217,7 @@
     {{-- AKHIR AREA CETAK --}}
 
     {{-- MODAL RINCIAN C5 --}}
-    <div id="modalDetailC5" class="fixed inset-0 z-50 hidden overflow-y-auto no-print">
+    <div id="modalDetailC5" class="fixed inset-0 z-[60] hidden overflow-y-auto no-print">
         <div class="flex items-center justify-center min-h-screen px-4">
             <div class="fixed inset-0 bg-black/50 transition-opacity" onclick="closeModalC5()"></div>
             <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-md p-6 relative z-10">
@@ -235,47 +238,120 @@
 </div>
 
 @push('scripts')
+{{-- Library HTML to PDF --}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
 <style>
-@media print {
-    /* Sembunyikan semua kecuali print-area */
-    body * { visibility: hidden; }
-    .print-area, .print-area * { visibility: visible; }
-    
-    /* Posisikan print-area di atas kertas */
-    .print-area {
-        position: absolute; 
-        top: 0; left: 0;
-        width: 100%;
-        padding: 10px;
-        box-shadow: none !important;
-        border: none !important;
-    }
-    
-    /* Tambah judul saat print */
-    .print-area::before {
-        content: "REKAPITULASI NILAI ADMINISTRASI (C5) - PERIODE {{ $periode?->tahun ?? '' }}";
-        display: block;
-        font-size: 18px;
-        font-weight: bold;
-        text-align: center;
-        margin-bottom: 20px;
-        padding-bottom: 10px;
-        border-bottom: 2px solid #000;
-        visibility: visible;
-    }
-
-    /* Agar kotak Ringkasan Tim tidak terpotong ke halaman sebelahnya */
-    .break-inside-avoid {
-        break-inside: avoid;
-    }
+/* ── CSS KHUSUS SAAT EXPORT PDF AGAR COMPACT, RAPI, & PRESISI ── */
+.exporting-pdf {
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: 1050px !important; /* Paksa lebar pas A4 Landscape */
+    max-width: 1050px !important;
 }
+
+/* Matikan scroll agar tabel tidak terpotong ke kiri */
+.exporting-pdf .overflow-x-auto {
+    overflow: visible !important;
+    overflow-x: visible !important;
+}
+
+/* 1. Header Laporan */
+.exporting-pdf #pdf-header { margin-bottom: 20px !important; }
+.exporting-pdf #pdf-header h2 { font-size: 18px !important; margin-bottom: 2px !important; }
+.exporting-pdf #pdf-header p { font-size: 11px !important; margin-top: 0 !important; }
+.exporting-pdf #pdf-header .h-1 { height: 2px !important; margin-top: 8px !important; }
+
+/* 2. Tabel Detail C5 (Mengecilkan Padding & Font) */
+.exporting-pdf .mb-8 { margin-bottom: 20px !important; } /* Jarak antar kotak */
+.exporting-pdf .px-6 { padding-left: 12px !important; padding-right: 12px !important; }
+.exporting-pdf .py-5 { padding-top: 10px !important; padding-bottom: 10px !important; }
+.exporting-pdf .py-4 { padding-top: 6px !important; padding-bottom: 6px !important; }
+
+.exporting-pdf th { font-size: 10px !important; }
+.exporting-pdf td { font-size: 11px !important; }
+
+/* 3. Badge Tim & Kategori */
+.exporting-pdf .px-2\.5, .exporting-pdf .px-3 { padding-left: 6px !important; padding-right: 6px !important; }
+.exporting-pdf .py-1 { padding-top: 2px !important; padding-bottom: 2px !important; }
+.exporting-pdf .text-\[10px\] { font-size: 8px !important; }
+
+/* 4. Progress Bar */
+.exporting-pdf .w-28 { width: 50px !important; }
+.exporting-pdf .h-2\.5 { height: 6px !important; }
+.exporting-pdf .text-sm { font-size: 11px !important; }
+
+/* 5. Kotak Ringkasan Per Tim */
+.exporting-pdf .p-8 { padding: 20px !important; }
+.exporting-pdf .p-6 { padding: 15px !important; }
+.exporting-pdf .gap-6 { gap: 15px !important; }
+.exporting-pdf .text-xl { font-size: 14px !important; margin-bottom: 10px !important; }
+.exporting-pdf .text-lg { font-size: 13px !important; }
+.exporting-pdf .pb-2 { padding-bottom: 4px !important; }
+.exporting-pdf .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 6px !important; }
 </style>
+
 <script>
-function cetakHalaman() {
-    window.print();
+// FUNGSI UNTUK GENERATE PDF
+function downloadPDF(event) {
+    const btn = event.currentTarget;
+    const textSpan = document.getElementById('text-btn-pdf');
+    const originalText = textSpan.innerText;
+    
+    // Ubah status tombol jadi loading
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    textSpan.innerText = 'Menyimpan PDF...';
+
+    // KUNCI AMAN: Scroll layar ke paling atas kiri sebelum memfoto!
+    window.scrollTo(0, 0);
+
+    // Ambil div yang mau dicetak
+    const element = document.getElementById('print-area');
+    const header = document.getElementById('pdf-header');
+
+    // Munculkan kop surat / judul dan aktifkan class "Auto-Kecil"
+    header.classList.remove('hidden');
+    element.classList.add('exporting-pdf');
+
+    // PENGATURAN PDF
+    const opt = {
+        margin:       [0.3, 0.3, 0.3, 0.3], // Margin dikurangi agar lebih luas
+        filename:     'Rekapitulasi_C5_AMS_{{ $periode?->tahun ?? date("Y") }}.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { 
+            scale: 2, 
+            useCORS: true,
+            scrollX: 0,
+            scrollY: 0
+        },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' },
+        pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    // Proses generate PDF
+    html2pdf().set(opt).from(element).save().then(() => {
+        // Kembalikan ke tampilan awal setelah beres
+        header.classList.add('hidden');
+        element.classList.remove('exporting-pdf');
+        
+        btn.disabled = false;
+        btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        textSpan.innerText = originalText;
+    }).catch(err => {
+        alert("Gagal mengunduh PDF. Silakan periksa koneksi Anda.");
+        header.classList.add('hidden');
+        element.classList.remove('exporting-pdf');
+        btn.disabled = false;
+        btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        textSpan.innerText = originalText;
+    });
 }
 
-// FUNGSI UNTUK MENAMPILKAN MODAL RINCIAN
+
+// FUNGSI UNTUK MENAMPILKAN MODAL RINCIAN C5
 function showDetailC5(nama, rincian, rata) {
     const modal = document.getElementById('modalDetailC5');
     const title = document.getElementById('modalTitle');
@@ -298,7 +374,6 @@ function showDetailC5(nama, rincian, rata) {
 
     listHtml += `</div>`;
     
-    // Tunjukkan Logika Perhitungan (Rata-rata)
     listHtml += `
         <div class="mt-6 pt-4 border-t border-dashed border-gray-200">
             <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Logika Perhitungan (Rata-rata)</p>
@@ -314,7 +389,6 @@ function showDetailC5(nama, rincian, rata) {
     modal.classList.remove('hidden');
 }
 
-// FUNGSI UNTUK MENUTUP MODAL
 function closeModalC5() {
     document.getElementById('modalDetailC5').classList.add('hidden');
 }

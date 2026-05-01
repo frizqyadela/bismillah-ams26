@@ -170,6 +170,8 @@ document.querySelectorAll('input[type="date"]').forEach(function(el) {
         defaultDate: savedVal || null,
         locale: 'id',
         allowInput: true,
+        minDate: '{{ $periode->tahun }}-01-01',
+        maxDate: '{{ $periode->tahun }}-12-31',
     });
 });
 </script>

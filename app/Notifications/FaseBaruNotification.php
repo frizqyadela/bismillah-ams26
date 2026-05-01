@@ -11,8 +11,11 @@ class FaseBaruNotification extends Notification
     public function via($notifiable) { return ['database']; }
     public function toArray($notifiable) {
         return [
-            'title' => 'Jadwal AMS Diperbarui!',
+            'title'   => '📅 Jadwal AMS Diperbarui!',
             'message' => "Admin telah membuka fase penilaian untuk periode {$this->tahun}. Silakan cek dashboard Anda.",
+            'url'     => route('ketua-tim.dashboard'),
+            'icon'    => 'calendar',
+            'type'    => 'info'
         ];
     }
 }

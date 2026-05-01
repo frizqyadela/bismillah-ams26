@@ -42,7 +42,11 @@
 <nav class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <img src="{{ asset('images/logo_bps.png') }}" alt="Logo BPS" class="w-10 h-10 object-contain">
+            {{-- Tambahan: Logo UNAND di samping BPS --}}
+            <div class="flex items-center -space-x-2">
+                <img src="{{ asset('images/logo_bps.png') }}" alt="Logo BPS" class="w-10 h-10 object-contain relative z-10">
+                <img src="{{ asset('images/logo_unand.png') }}" alt="Logo UNAND" class="w-9 h-9 object-contain" onerror="this.style.display='none'">
+            </div>
             <div>
                 <p class="font-bold text-gray-900 text-sm leading-tight">BPS Kota Padang</p>
                 <p class="text-gray-400 text-xs">Sistem AMS</p>
@@ -105,43 +109,28 @@
             <div class="hidden lg:flex justify-center fade-up delay-2">
                 <div class="relative w-[420px] h-[380px]">
 
-                    {{-- Background circle dekoratif --}}
                     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-white/5 border border-white/10"></div>
                     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-52 h-52 rounded-full bg-white/5 border border-white/10"></div>
 
-                    {{-- Ilustrasi SVG Mitra --}}
                     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
                         <svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Podium -->
                             <rect x="60" y="140" width="40" height="55" rx="4" fill="#FFD700" opacity="0.9"/>
                             <rect x="25" y="158" width="38" height="37" rx="4" fill="#C0C0C0" opacity="0.85"/>
                             <rect x="97" y="163" width="38" height="32" rx="4" fill="#CD7F32" opacity="0.85"/>
-
-                            <!-- Angka podium -->
                             <text x="80" y="172" text-anchor="middle" fill="white" font-size="16" font-weight="bold">1</text>
                             <text x="44" y="182" text-anchor="middle" fill="white" font-size="14" font-weight="bold">2</text>
                             <text x="116" y="184" text-anchor="middle" fill="white" font-size="14" font-weight="bold">3</text>
-
-                            <!-- Orang tengah (pemenang) -->
                             <circle cx="80" cy="105" r="16" fill="#FFF3CD"/>
                             <path d="M55 140 Q80 125 105 140" fill="#4CAF50" opacity="0.9"/>
-                            <!-- Bintang di atas -->
                             <polygon points="80,62 83,72 94,72 85,78 88,89 80,83 72,89 75,78 66,72 77,72" fill="#FFD700"/>
-
-                            <!-- Orang kiri -->
                             <circle cx="44" cy="118" r="13" fill="#FFE4B5"/>
                             <path d="M24 155 Q44 142 64 155" fill="#5C85D6" opacity="0.85"/>
-
-                            <!-- Orang kanan -->
                             <circle cx="116" cy="122" r="13" fill="#FFE4B5"/>
                             <path d="M96 158 Q116 145 136 158" fill="#E57373" opacity="0.85"/>
-
-                            <!-- Tanda centang / award -->
                             <circle cx="80" cy="82" r="6" fill="#FFD700" opacity="0.6"/>
                         </svg>
                     </div>
 
-                    {{-- Floating card: Mitra Terpilih --}}
                     <div class="absolute top-2 right-0 bg-white rounded-2xl shadow-2xl px-4 py-3 min-w-[130px]">
                         <div class="flex items-center gap-2 mb-1">
                             <span class="text-yellow-400 text-lg">🏆</span>
@@ -151,7 +140,6 @@
                         <p class="text-xs text-gray-400">Terpilih AMS {{ date('Y') }}</p>
                     </div>
 
-                    {{-- Floating card: AHP --}}
                     <div class="absolute top-16 -left-2 bg-white rounded-2xl shadow-2xl px-4 py-3">
                         <p class="text-xs text-gray-400 mb-1">Metode Bobot</p>
                         <p class="text-xl font-bold text-[#002b6a]">AHP</p>
@@ -162,7 +150,6 @@
                         </div>
                     </div>
 
-                    {{-- Floating card: SMART --}}
                     <div class="absolute bottom-4 -left-2 bg-white rounded-2xl shadow-2xl px-4 py-3">
                         <p class="text-xs text-gray-400 mb-1">Metode Ranking</p>
                         <p class="text-xl font-bold text-green-600">SMART</p>
@@ -173,7 +160,6 @@
                         </div>
                     </div>
 
-                    {{-- Floating card: Total Mitra --}}
                     <div class="absolute bottom-8 right-0 bg-white rounded-2xl shadow-2xl px-4 py-3">
                         <p class="text-xs text-gray-400 mb-1">Total Mitra</p>
                         <p class="text-2xl font-bold text-[#002b6a]">{{ $totalMitra ?? '199' }}</p>
@@ -230,7 +216,7 @@
                     <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
                 </div>
                 <h3 class="font-bold text-gray-900 mb-2">Transparan</h3>
-                <p class="text-gray-500 text-sm">Hasil ranking dapat dilihat publik dengan nilai dan perhitungan yang terbuka</p>
+                <p class="text-gray-500 text-sm">Hasil ranking dapat dilihat publik dengan nilai hasil perhitungan yang terbuka</p>
             </div>
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 card-hover text-center">
                 <div class="w-14 h-14 feature-icon rounded-xl flex items-center justify-center mx-auto mb-4">
@@ -243,7 +229,7 @@
     </div>
 </section>
 
-{{-- ═══════ FITUR ═══════ --}}
+{{-- ═══════ FITUR (DENGAN LABEL ROLE) ═══════ --}}
 <section id="fitur" class="py-20 bg-white">
     <div class="max-w-6xl mx-auto px-4">
         <div class="text-center mb-12">
@@ -253,16 +239,20 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             @php
             $fitur = [
-                ['icon'=>'📊', 'judul'=>'Perhitungan AHP', 'desc'=>'Pembobotan kriteria menggunakan Analytic Hierarchy Process dengan uji konsistensi CR ≤ 0.10'],
-                ['icon'=>'🎯', 'judul'=>'Metode SMART', 'desc'=>'Simple Multi Attribute Rating Technique untuk perankingan kandidat secara matematis'],
-                ['icon'=>'👥', 'judul'=>'Multi Pengguna', 'desc'=>'4 role pengguna: Admin, Ketua Tim, Tim Keuangan, dan Kepala BPS dengan akses berbeda'],
-                ['icon'=>'📋', 'judul'=>'Pengelolaan Nilai', 'desc'=>'C1 dihitung otomatis sistem, C2/C3 diinput ketua tim, C4 otomatis, C5 diinput tim keuangan'],
-                ['icon'=>'🏆', 'judul'=>'Konfirmasi Kepala BPS', 'desc'=>'Kepala BPS dapat meninjau, mengkonfirmasi, atau melakukan override terhadap Top 5 ranking'],
-                ['icon'=>'📈', 'judul'=>'Laporan & Ekspor', 'desc'=>'Ekspor laporan dalam format Excel dan PDF lengkap dengan kop surat resmi BPS'],
+                ['icon'=>'📊', 'judul'=>'Perhitungan AHP', 'role'=>'Admin', 'desc'=>'Pembobotan kriteria menggunakan Analytic Hierarchy Process dengan uji konsistensi CR ≤ 0.10'],
+                ['icon'=>'🎯', 'judul'=>'Metode SMART', 'role'=>'Sistem', 'desc'=>'Simple Multi Attribute Rating Technique untuk perankingan kandidat secara matematis'],
+                ['icon'=>'👥', 'judul'=>'Multi Pengguna', 'role'=>'Multi-Role', 'desc'=>'4 role pengguna: Admin, Ketua Tim, Tim Keuangan, dan Kepala BPS dengan akses berbeda'],
+                ['icon'=>'📋', 'judul'=>'Pengelolaan Nilai', 'role'=>'Ketua Tim', 'desc'=>'C1 dihitung otomatis sistem, C2/C3 diinput ketua tim, C4 otomatis, C5 diinput tim keuangan'],
+                ['icon'=>'🏆', 'judul'=>'Konfirmasi Kepala BPS', 'role'=>'Kepala BPS', 'desc'=>'Kepala BPS dapat meninjau dan mengkonfirmasi Top 5 ranking'],
+                ['icon'=>'📈', 'judul'=>'Laporan & Ekspor', 'role'=>'Admin', 'desc'=>'Ekspor laporan dalam format Excel dan PDF lengkap dengan kop surat resmi BPS'],
             ];
             @endphp
             @foreach($fitur as $f)
-            <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100 card-hover">
+            <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100 card-hover relative overflow-hidden">
+                {{-- Badge Role --}}
+                <div class="absolute top-4 right-4 px-2 py-1 bg-blue-100 text-[#002b6a] text-[10px] font-bold rounded uppercase">
+                    {{ $f['role'] }}
+                </div>
                 <div class="text-3xl mb-3">{{ $f['icon'] }}</div>
                 <h3 class="font-bold text-gray-900 mb-2">{{ $f['judul'] }}</h3>
                 <p class="text-gray-500 text-sm leading-relaxed">{{ $f['desc'] }}</p>
@@ -284,7 +274,7 @@
             $alur = [
                 ['fase'=>'0', 'judul'=>'Konfigurasi AHP', 'desc'=>'Admin mengatur bobot kriteria menggunakan matriks perbandingan berpasangan', 'role'=>'Admin', 'warna'=>'bg-purple-100 text-purple-700'],
                 ['fase'=>'1', 'judul'=>'Setup Data', 'desc'=>'Import data mitra, buat tim, tambah kegiatan survei untuk periode berjalan', 'role'=>'Admin', 'warna'=>'bg-blue-100 text-blue-700'],
-                ['fase'=>'2', 'judul'=>'Pencatatan Kegiatan', 'desc'=>'Ketua tim menandai mitra yang ikut kegiatan survei (Jan–Agt)', 'role'=>'Ketua Tim', 'warna'=>'bg-green-100 text-green-700'],
+                ['fase'=>'2', 'judul'=>'Pencatatan Kegiatan', 'desc'=>'Ketua tim menandai mitra yang ikut kegiatan survei', 'role'=>'Ketua Tim', 'warna'=>'bg-green-100 text-green-700'],
                 ['fase'=>'3', 'judul'=>'Pengusulan Kandidat', 'desc'=>'Ketua tim mengusulkan 5 kandidat terbaik dari timnya', 'role'=>'Ketua Tim', 'warna'=>'bg-yellow-100 text-yellow-700'],
                 ['fase'=>'4a', 'judul'=>'Input Ketepatan Waktu (C1)', 'desc'=>'Ketua tim input tanggal pengumpulan dokumen per mitra, sistem hitung C1 otomatis', 'role'=>'Ketua Tim', 'warna'=>'bg-orange-100 text-orange-700'],
                 ['fase'=>'4b', 'judul'=>'Input Nilai C2, C3 & C5', 'desc'=>'Ketua tim input C2/C3, Tim Keuangan input C5, C4 sudah otomatis dari sistem', 'role'=>'Ketua Tim + Keuangan', 'warna'=>'bg-red-100 text-red-700'],
@@ -342,6 +332,26 @@
     </div>
 </section>
 
+{{-- ═══════ FAQ SECTION (TAMBAHAN) ═══════ --}}
+<section id="faq" class="py-20 bg-gray-50">
+    <div class="max-w-4xl mx-auto px-4">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-3">FAQ Sistem</h2>
+            <p class="text-gray-500">Pertanyaan yang sering diajukan mengenai metode dan objektivitas sistem</p>
+        </div>
+        <div class="space-y-4">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <h4 class="font-bold text-gray-900 mb-2">Mengapa menggunakan kombinasi AHP dan SMART?</h4>
+                <p class="text-sm text-gray-500 leading-relaxed">AHP digunakan untuk menentukan bobot prioritas kriteria berdasarkan perbandingan berpasangan pakar, sedangkan SMART digunakan untuk memberikan skor perankingan pada alternatif mitra secara efisien dan konsisten.</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <h4 class="font-bold text-gray-900 mb-2">Bagaimana sistem menjamin objektivitas penilaian?</h4>
+                <p class="text-sm text-gray-500 leading-relaxed">Penilaian kriteria C1 dan C4 dilakukan 100% otomatis oleh sistem berdasarkan data kegiatan, sementara kriteria kualitatif lainnya didukung oleh justifikasi tertulis dari Ketua Tim yang dapat ditinjau oleh pimpinan.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
 {{-- ═══════ CTA ═══════ --}}
 <section class="py-16" style="background: linear-gradient(135deg, #002b6a, #2E75B6)">
     <div class="max-w-3xl mx-auto px-4 text-center text-white">
@@ -362,20 +372,30 @@
 </section>
 
 {{-- ═══════ FOOTER ═══════ --}}
-<footer class="bg-gray-900 text-gray-400 py-8">
+<footer class="bg-gray-900 text-gray-400 py-12">
     <div class="max-w-6xl mx-auto px-4">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <img src="{{ asset('images/logo_bps.png') }}" alt="BPS" class="w-8 h-8 object-contain">
-                <div>
-                    <p class="text-white text-sm font-semibold">BPS Kota Padang</p>
-                    <p class="text-xs">Sistem Anugrah Mitra Statistik</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mb-8">
+            <div>
+                <div class="flex items-center gap-3 mb-4">
+                    <img src="{{ asset('images/logo_bps.png') }}" alt="BPS" class="w-10 h-10 object-contain">
+                    <img src="{{ asset('images/logo_unand.png') }}" alt="UNAND" class="w-9 h-9 object-contain" onerror="this.style.display='none'">
+                    <h3 class="text-white font-bold text-lg">BPS Kota Padang</h3>
                 </div>
+                <p class="text-sm max-w-sm leading-relaxed">
+                    Sistem Pendukung Keputusan Anugrah Mitra Statistik (AMS) — Proyek Penelitian Departemen Sistem Informasi Universitas Andalas.
+                </p>
             </div>
-            <p class="text-xs text-center">
-                Jl. By Pass KM. 13 Kel. Sungai Sapih Kec. Kuranji Padang 25159
-            </p>
-            <p class="text-xs">© {{ date('Y') }} BPS Kota Padang</p>
+            <div class="md:text-right">
+                <p class="text-white font-semibold mb-3">Kontak & Lokasi</p>
+                <p class="text-sm leading-relaxed">
+                    Jl. By Pass KM. 13 Kel. Sungai Sapih<br>
+                    Kec. Kuranji Padang 25159<br>
+                    Email: bps1371@bps.go.id
+                </p>
+            </div>
+        </div>
+        <div class="border-t border-gray-800 pt-8 text-center text-xs">
+            © {{ date('Y') }} Frizqya Dela Pratiwi — DSI UNAND (2211522003) x BPS Kota Padang.
         </div>
     </div>
 </footer>

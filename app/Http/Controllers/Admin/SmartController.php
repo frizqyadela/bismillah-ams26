@@ -8,7 +8,7 @@ use App\Models\Kriteria;
 use App\Models\AhpHasilKriteria;
 use App\Models\PenilaianTeknis;
 use App\Models\PenilaianAdministrasi;
-use App\Models\KegiatanMitra;
+use App\Models\DetailKegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ class SmartController extends Controller
             return back()->with('error', 'Tidak ada periode aktif.');
         }
 
-        $fileName = 'Proses_Perhitungan_SMART_AMS_' . $periode->tahun . '.xlsx';
+        $fileName = 'Proses_Perhitungan_SMART_' . str_replace(' ', '_', $periode->nama_periode) . '.xlsx';
         
         return Excel::download(new ProsesSmartExport($periode->id), $fileName);
     }
@@ -57,13 +57,14 @@ class SmartController extends Controller
             }
         }
 
-        $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)->get()->groupBy('id_mitra');
-        $nilaiAdminGrouped  = PenilaianAdministrasi::where('id_periode', $periode->id)->get()->groupBy('id_mitra');
-
-        $timMap = [];
-        foreach ($usulan as $u) {
-            $timMap[$u->id_mitra] = $u->tim->nama_tim ?? '-';
-        }
+        // --- OPTIMASI: Bulk Fetch Data ---
+        $idMitras = $usulan->pluck('id_mitra')->toArray();
+        $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)->whereIn('id_mitra', $idMitras)->get()->groupBy('id_mitra');
+        $nilaiAdminGrouped  = PenilaianAdministrasi::where('id_periode', $periode->id)->whereIn('id_mitra', $idMitras)->get()->groupBy('id_mitra');
+        $allKms = DetailKegiatanMitra::whereIn('id_mitra', $idMitras)
+                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                    ->get()
+                    ->groupBy('id_mitra');
 
         $rawNilai = [];
         foreach ($usulan as $u) {
@@ -71,24 +72,23 @@ class SmartController extends Controller
             $naGroup = $nilaiAdminGrouped->get($u->id_mitra);
             $c5Avg = $naGroup && $naGroup->isNotEmpty() ? round($naGroup->avg('c5'), 2) : 0;
 
+            // SNAPSHOT: Simpan nama tim di sini agar riwayat tidak berubah jika tim diganti namanya di masa depan
             $row = [
                 'id_mitra'   => $u->id_mitra,
                 'nama'       => $u->mitra->nama,
                 'kode_mitra' => $u->mitra->kode_mitra ?? '-',
+                'nama_tim'   => $u->tim->nama_tim ?? '-', 
             ];
+
+            $kmGroup = $allKms->get($u->id_mitra) ?? collect();
 
             foreach ($kriteria as $k) {
                 $kodeKriteria = strtoupper(trim($k->kode));
 
                 if ($kodeKriteria === 'C4') {
-                    $row[$k->kode] = KegiatanMitra::where('id_mitra', $u->id_mitra)
-                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                        ->count();
+                    $row[$k->kode] = $kmGroup->count();
                 } elseif ($kodeKriteria === 'C1') {
-                    $kms = KegiatanMitra::where('id_mitra', $u->id_mitra)
-                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                        ->get();
-                    $c1vals = $kms->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                    $c1vals = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
                     $row[$k->kode] = $c1vals->isNotEmpty() ? round($c1vals->avg(), 2) : 0;
                 } elseif ($kodeKriteria === 'C5') {
                     $row[$k->kode] = (float) $c5Avg;
@@ -104,8 +104,8 @@ class SmartController extends Controller
         foreach ($kriteria as $k) {
             $values = array_column($rawNilai, $k->kode);
             $minMax[$k->kode] = [
-                'min' => min($values),
-                'max' => max($values),
+                'min' => count($values) > 0 ? min($values) : 0,
+                'max' => count($values) > 0 ? max($values) : 0,
             ];
         }
 
@@ -122,7 +122,8 @@ class SmartController extends Controller
                 $w    = (float) ($bobotMap[$k->kode] ?? 0);
                 $tipe = $k->tipe_kriteria ?? 'benefit';
 
-                if ($xmax == $xmin) {
+                // ANTI-CRASH: Proteksi pembagian dengan nol
+                if (abs($xmax - $xmin) < 0.000001) {
                     $u = 1.0;
                 } elseif ($tipe === 'cost') {
                     $u = ($xmax - $xi) / ($xmax - $xmin);
@@ -165,6 +166,15 @@ class SmartController extends Controller
                 'detail_raw'     => json_encode($h['raw']),
             ]);
         }
+
+        // Bangun mapping Tim dari data usulan
+        $timMap = Usulan::with('tim')
+            ->where('id_periode', $periode->id)
+            ->get()
+            ->groupBy('id_mitra')
+            ->map(function ($group) {
+                return $group->pluck('tim.nama_tim')->filter()->unique()->values()->toArray();
+            })->toArray();
 
         $prosesData = [
             'periode'        => $periode,
@@ -257,7 +267,10 @@ class SmartController extends Controller
 
             foreach ($kriteria as $k) {
                 $values = array_column($rawNilai, $k->kode);
-                $minMax[$k->kode] = ['min' => min($values), 'max' => max($values)];
+                $minMax[$k->kode] = [
+                    'min' => count($values) > 0 ? min($values) : 0,
+                    'max' => count($values) > 0 ? max($values) : 0,
+                ];
             }
 
             $proses = compact('periode', 'kriteria', 'bobotMap', 'sumberBobot', 'rawNilai', 'minMax', 'timMap');

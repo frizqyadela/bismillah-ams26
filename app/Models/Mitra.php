@@ -20,10 +20,10 @@ class Mitra extends Model
         'status_aktif'  => 'boolean',
     ];
  
-    // Relasi ke kegiatan_mitra
+    // Relasi ke detail_kegiatan_mitra
     public function kegiatanMitra()
     {
-        return $this->hasMany(KegiatanMitra::class, 'id_mitra');
+        return $this->hasMany(DetailKegiatanMitra::class, 'id_mitra');
     }
  
     // Relasi ke usulan

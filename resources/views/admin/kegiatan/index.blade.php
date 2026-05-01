@@ -158,7 +158,7 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">
-                                <span class="text-sm font-semibold text-gray-900">{{ $k->kegiatanMitra()->count() }}</span>
+                                <span class="text-sm font-semibold text-gray-900">{{ $k->detailMitra()->count() }}</span>
                                 <span class="text-xs text-gray-400 ml-1">mitra</span>
                             </td>
                             <td class="px-4 py-3">

@@ -36,10 +36,22 @@
         <form action="{{ route('admin.periode.store') }}" method="POST" class="p-6 space-y-5">
             @csrf
  
+            {{-- Nama Periode --}}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    Nama Periode <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="nama_periode" value="{{ old('nama_periode', $saranNama) }}"
+                    placeholder="Contoh: AMS 2026-1"
+                    class="w-full px-3 py-2 border {{ $errors->has('nama_periode') ? 'border-red-400' : 'border-gray-300' }} rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <p class="text-[10px] text-gray-400 mt-1 italic">* Contoh: AMS 2026-1, AMS 2026-2 (jika dalam setahun ada 2 kali periode)</p>
+                @error('nama_periode') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
+
             {{-- Tahun --}}
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
-                    Tahun Periode <span class="text-red-500">*</span>
+                    Tahun <span class="text-red-500">*</span>
                 </label>
                 <input type="number" name="tahun" value="{{ old('tahun', $tahunBaru) }}"
                     min="2020" max="2099"
@@ -55,7 +67,7 @@
                         class="mt-0.5 w-4 h-4 text-blue-600" {{ old('salin_kriteria', '1') ? 'checked' : '' }}>
                     <div>
                         <label for="salin_kriteria" class="text-sm font-medium text-gray-800 cursor-pointer">
-                            Salin kriteria dari tahun {{ $periodeSebelumnya->tahun }}
+                            Salin kriteria dari {{ $periodeSebelumnya->nama_periode }}
                         </label>
                         <p class="text-xs text-gray-500 mt-0.5">
                             {{ $periodeSebelumnya->kriteria->count() }} kriteria akan disalin.
@@ -94,4 +106,54 @@
     </div>
  
 </div>
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const tahunInput = document.querySelector('input[name="tahun"]');
+        const namaInput = document.querySelector('input[name="nama_periode"]');
+        
+        tahunInput.addEventListener('change', function() {
+            const tahun = parseInt(this.value);
+            const tahunSekarang = new Date().getFullYear();
+            
+            if (tahun !== tahunSekarang) {
+                amsToast({
+                    message: `Gagal! Anda sedang berada di tahun ${tahunSekarang}, jadi tidak bisa membuat periode tahun ${tahun}.`,
+                    type: 'error'
+                });
+                this.value = tahunSekarang;
+                
+                // Trigger fetch ulang untuk tahun sekarang agar nama_periode kembali benar
+                fetch(`{{ route('admin.periode.saran-nama') }}?tahun=${tahunSekarang}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        namaInput.value = data.saran;
+                    });
+            } else {
+                fetch(`{{ route('admin.periode.saran-nama') }}?tahun=${tahun}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        namaInput.value = data.saran;
+                    })
+                    .catch(err => console.error('Gagal mengambil saran nama:', err));
+            }
+        });
+
+        // Validasi saat form dikirim
+        const form = document.querySelector('form');
+        form.addEventListener('submit', function(e) {
+            const tahun = tahunInput.value;
+            const nama = namaInput.value;
+            
+            if (!nama.includes(tahun)) {
+                e.preventDefault();
+                amsToast({
+                    message: `Gagal! Nama periode harus mencantumkan angka tahun yang benar (${tahun}).`,
+                    type: 'error'
+                });
+            }
+        });
+    });
+</script>
+@endpush
 @endsection

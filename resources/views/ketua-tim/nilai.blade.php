@@ -78,14 +78,21 @@
 <div class="bg-gradient-to-r from-[#002b6a] to-[#2E75B6] rounded-xl p-6 text-white shadow-lg">
     <h1 class="text-2xl font-bold mb-1">📝 Input Nilai Teknis (C1, C2, C3)</h1>
     <p class="text-blue-100 text-sm">Input nilai untuk 5 kandidat terbaik yang telah dinominasikan</p>
-    <div class="flex flex-wrap items-center gap-4 text-blue-100 text-sm mt-3">
-        <span>📊 {{ $kandidat->count() }} kandidat finalis</span>
-        <span>•</span>
-        <span>✅ Sudah diisi: {{ $nilaiAda->count() }}/{{ $kandidat->count() }}</span>
-        @if($fase4)
-        <span>•</span>
-        <span>⏰ Deadline: {{ \Carbon\Carbon::parse($fase4->tanggal_tutup)->format('d M Y') }}</span>
-        @endif
+    <div class="flex flex-wrap items-center justify-between gap-4 mt-3">
+        <div class="flex flex-wrap items-center gap-4 text-blue-100 text-sm">
+            <span>📊 {{ $kandidat->count() }} kandidat finalis</span>
+            <span>•</span>
+            <span>✅ Sudah diisi: {{ $nilaiAda->count() }}/{{ $kandidat->count() }}</span>
+            @if($fase4)
+            <span>•</span>
+            <span>⏰ Deadline: {{ \Carbon\Carbon::parse($fase4->tanggal_tutup)->format('d M Y') }}</span>
+            @endif
+        </div>
+        <a href="{{ route('ketua-tim.nilai.export') }}" 
+           class="inline-flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-bold transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            Download Rekap Excel
+        </a>
     </div>
     @if($nilaiAda->count() < $kandidat->count())
     <div class="mt-3">
@@ -192,7 +199,7 @@
                     @foreach($kandidat as $idx => $u)
                     @php
                         $nm = $nilaiAda[$u->id_mitra] ?? null;
-                        $c4 = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+                        $c4 = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
                                 ->where('id_tim', $tim->id)
                                 ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                                 ->count();
@@ -219,7 +226,7 @@
                         {{-- Kolom Nilai C1 --}}
                         <td class="py-4 px-4 text-center border-r border-gray-100">
                             @php
-                                $kmsC1 = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+                                $kmsC1 = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
                                     ->where('id_tim', $tim->id)
                                     ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                                     ->get();
@@ -343,7 +350,7 @@
 $kegiatanPerMitra = [];
 if(isset($kandidat) && !$kandidat->isEmpty()) {
     foreach($kandidat as $u) {
-        $kms = \App\Models\KegiatanMitra::where('id_mitra', $u->id_mitra)
+        $kms = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
             ->where('id_tim', $tim->id)
             ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
             ->with('kegiatan')

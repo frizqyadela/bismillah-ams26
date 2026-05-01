@@ -11,8 +11,11 @@ class SmartSelesaiNotification extends Notification
     public function via($notifiable) { return ['database']; }
     public function toArray($notifiable) {
         return [
-            'title' => 'Perhitungan SMART Selesai!',
+            'title'   => '📊 Perhitungan SMART Selesai!',
             'message' => "Admin telah menyelesaikan perhitungan SMART periode {$this->tahun}. Hasil ranking siap ditinjau.",
+            'url'     => route('ketua-tim.dashboard'),
+            'icon'    => 'chart-bar',
+            'type'    => 'info'
         ];
     }
 }

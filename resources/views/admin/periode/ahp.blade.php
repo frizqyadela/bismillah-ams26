@@ -63,18 +63,12 @@
         <div class="mt-4 flex justify-between items-center">
             <p class="text-sm text-green-700">Ingin mengubah bobot? Isi ulang form di bawah.</p>
             <div class="flex items-center gap-2">
-                {{-- LOGIKA TOMBOL KEMBALI --}}
-                @if($periode->status === 'draft' || request('from') === 'wizard')
-                    <a href="{{ route('admin.periode.kriteria', $periode->id) }}"
-                       class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
-                        ← Kembali ke Kriteria
-                    </a>
-                @else
-                    <a href="{{ route('admin.kriteria.index') }}"
-                       class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
-                        ← Kembali ke Data Kriteria
-                    </a>
-                @endif
+                {{-- TOMBOL HITUNG KEMBALI --}}
+                <button type="button" 
+                        onclick="toggleAhpForm()"
+                        class="px-4 py-2 border border-green-400 text-green-700 rounded-lg text-sm font-medium hover:bg-green-100 transition">
+                    ↺ Hitung Kembali Skala Saaty
+                </button>
 
                 {{-- TOMBOL LANJUT KE JADWAL --}}
                 @if(!($smartDihitung ?? false) && ($periode->status === 'draft' || request('from') === 'wizard'))
@@ -88,6 +82,7 @@
     </div>
     @endif
 
+    <div id="ahp-form-section" class="{{ $hasilPeriode && $hasilPeriode->status_valid ? 'hidden' : '' }} space-y-6">
     {{-- Panduan --}}
     <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800">
         <p class="font-semibold mb-2">Panduan Pengisian:</p>
@@ -203,11 +198,20 @@
             </button>
         </form>
     </div>
+    </div>
 
 </div>
 
 @push('scripts')
 <script>
+function toggleAhpForm() {
+    const section = document.getElementById('ahp-form-section');
+    section.classList.toggle('hidden');
+    if (!section.classList.contains('hidden')) {
+        section.scrollIntoView({ behavior: 'smooth' });
+    }
+}
+
 const SAATY = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];
 
 function updateSlider(ki_id, kj_id, ki_kode, kj_kode, idx) {

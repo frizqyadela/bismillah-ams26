@@ -21,16 +21,31 @@ class PeriodeController extends Controller
         // Tambahkan 'hasilSmart' di dalam array withCount
         $periodeList = Periode::withCount(['kriteria', 'kegiatan', 'hasilSmart']) 
                             ->orderBy('tahun', 'desc')
+                            ->orderBy('nama_periode', 'desc')
                             ->get();
                             
         $adaPeriodeAktif = $periodeList->where('status', 'aktif')->isNotEmpty();
         return view('admin.periode.index', compact('periodeList', 'adaPeriodeAktif'));
     }
+
+    // API untuk mendapatkan saran nama periode berdasarkan tahun
+    public function getSaranNama(Request $request)
+    {
+        $tahun = $request->query('tahun', date('Y'));
+        $existingCount = Periode::where('tahun', $tahun)->count();
+        $saran = "AMS " . $tahun . ($existingCount > 0 ? "-" . ($existingCount + 1) : "");
+        
+        return response()->json(['saran' => $saran]);
+    }
  
     // ── Langkah 1: Form buat periode baru ───────────────────────
     public function create()
     {
-        $tahunBaru = (Periode::max('tahun') ?? (date('Y') - 1)) + 1;
+        $tahunBaru = date('Y');
+        
+        // Hitung batch untuk tahun ini
+        $existingCount = Periode::where('tahun', $tahunBaru)->count();
+        $saranNama = "AMS " . $tahunBaru . ($existingCount > 0 ? "-" . ($existingCount + 1) : "");
 
         // Pastikan kita mengambil periode yang benar-benar punya kriteria AKTIF
         $periodeSebelumnya = Periode::whereHas('kriteria', function($q) {
@@ -40,28 +55,39 @@ class PeriodeController extends Controller
                 $q->where('status_aktif', true)->orderBy('urutan', 'asc');
             }])
             ->orderBy('tahun', 'desc')
+            ->orderBy('id', 'desc')
             ->first();
 
-        return view('admin.periode.create', compact('tahunBaru', 'periodeSebelumnya'));
+        return view('admin.periode.create', compact('tahunBaru', 'saranNama', 'periodeSebelumnya'));
     }
  
     // ── Simpan periode baru → redirect ke langkah 2 ─────────────
     public function store(Request $request)
     {
-        // Ambil tahun berjalan secara otomatis dari server
         $tahunSekarang = date('Y');
 
         $request->validate([
-            // Ubah min:2020 menjadi min:$tahunSekarang
-            'tahun' => 'required|integer|min:' . $tahunSekarang . '|max:2099|unique:periode,tahun',
+            'tahun'        => 'required|integer|in:' . $tahunSekarang,
+            'nama_periode' => [
+                'required', 
+                'string', 
+                'unique:periode,nama_periode',
+                function ($attribute, $value, $fail) use ($request) {
+                    if (!str_contains($value, (string)$request->tahun)) {
+                        $fail('Nama periode harus mengandung angka tahun yang sesuai (' . $request->tahun . ').');
+                    }
+                }
+            ],
         ], [
-            'tahun.unique' => 'Periode tahun '.$request->tahun.' sudah ada di sistem.',
-            'tahun.min'    => 'Tahun periode tidak boleh mundur ke belakang (minimal tahun ' . $tahunSekarang . ').',
+            'tahun.in'            => 'Gagal! Anda sedang berada di tahun ' . $tahunSekarang . ', jadi tidak bisa membuat periode tahun lain.',
+            'nama_periode.unique' => 'Nama periode "'.$request->nama_periode.'" sudah ada di sistem.',
         ]);
  
         $periode = Periode::create([
-            'tahun'  => $request->tahun,
-            'status' => 'draft',
+            'tahun'        => $request->tahun,
+            'nama_periode' => $request->nama_periode,
+            'status'       => 'draft',
+            'id_admin'     => Auth::id(),
         ]);
  
         // Jika admin memilih untuk menyalin kriteria dari periode sebelumnya
@@ -155,6 +181,48 @@ class PeriodeController extends Controller
         ]);
  
         return back()->with('success', 'Kriteria berhasil ditambahkan.');
+    }
+ 
+    // ── Update kriteria ─────────────────────────────────────────
+    public function updateKriteria(Request $request, Periode $periode, Kriteria $kriteria)
+    {
+        $fase3 = FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
+        if ($fase3 && now()->gte($fase3->tanggal_buka)) {
+            return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat diubah karena masa pengusulan & penilaian sudah dimulai.');
+        }
+
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
+        $request->validate([
+            'kode'          => 'required|string|max:5',
+            'nama'          => 'required|string|max:100',
+            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
+            'tipe_kriteria' => 'required|in:benefit,cost',
+            'masuk_ahp'     => 'required|boolean',
+            'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
+        ]);
+
+        // Cek duplikat kode (selain kriteria ini sendiri)
+        if (Kriteria::where('id_periode', $periode->id)
+                    ->where('kode', $request->kode)
+                    ->where('id', '!=', $kriteria->id)
+                    ->exists()) {
+            return back()->with('error', 'Kode kriteria '.$request->kode.' sudah ada.');
+        }
+
+        $kriteria->update([
+            'kode'          => strtoupper($request->kode),
+            'nama'          => $request->nama,
+            'deskripsi'     => $request->deskripsi,
+            'tipe_input'    => $request->tipe_input,
+            'tipe_kriteria' => $request->tipe_kriteria,
+            'masuk_ahp'     => $request->masuk_ahp,
+            'bobot_tetap'   => $request->masuk_ahp ? null : $request->bobot_tetap,
+        ]);
+
+        return back()->with('success', 'Kriteria berhasil diperbarui.');
     }
  
     // ── Hapus kriteria ───────────────────────────────────────────
@@ -284,7 +352,8 @@ class PeriodeController extends Controller
             for ($j = 0; $j < $n; $j++) {
                 $sumBaris += $matriksNilai[$i][$j] * $bobot[$j];
             }
-            $lambdaMax += $sumBaris / $bobot[$i];
+            // ANTI-CRASH: Cek jika bobot > 0 untuk menghindari Division by Zero
+            $lambdaMax += $bobot[$i] > 0 ? ($sumBaris / $bobot[$i]) : 0;
         }
         $lambdaMax /= $n;
  
@@ -363,7 +432,7 @@ class PeriodeController extends Controller
         // PRIORITAS 1: Cek status selesai
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.periode.index')
-                             ->with('error', 'Gagal! Periode AMS ' . $periode->tahun . ' telah ditutup. Jadwal tidak dapat diubah lagi.');
+                             ->with('error', 'Gagal! Periode ' . $periode->nama_periode . ' telah ditutup. Jadwal tidak dapat diubah lagi.');
         }
 
         // PRIORITAS 2: Cek perhitungan SMART
@@ -372,15 +441,24 @@ class PeriodeController extends Controller
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
         }
 
+        $year = $periode->tahun;
+        $startYear = "$year-01-01";
+        $endYear = "$year-12-31";
+
         $request->validate([
-            'fase2_buka'   => 'required|date',
-            'fase3_buka'   => 'required|date|after:fase2_buka',
-            'fase3_tutup'  => 'required|date|after:fase3_buka',
-            'fase4_tutup'  => 'required|date|after:fase3_tutup',
+            'fase2_buka'   => "required|date|after_or_equal:$startYear|before_or_equal:$endYear",
+            'fase3_buka'   => "required|date|after:fase2_buka|before_or_equal:$endYear",
+            'fase3_tutup'  => "required|date|after:fase3_buka|before_or_equal:$endYear",
+            'fase4_tutup'  => "required|date|after:fase3_tutup|before_or_equal:$endYear",
         ], [
-            'fase3_buka.after'  => 'Fase 3 harus dibuka setelah Fase 2.',
-            'fase3_tutup.after' => 'Fase 3 ditutup harus setelah Fase 3 dibuka.',
-            'fase4_tutup.after' => 'Fase 4 ditutup harus setelah Fase 3 ditutup.',
+            'fase2_buka.after_or_equal'  => "Tanggal buka Fase 2 tidak boleh sebelum awal tahun $year.",
+            'fase2_buka.before_or_equal' => "Tanggal buka Fase 2 tidak boleh setelah akhir tahun $year.",
+            'fase3_buka.after'           => 'Fase 3 harus dibuka setelah Fase 2.',
+            'fase3_buka.before_or_equal' => "Tanggal buka Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase3_tutup.after'          => 'Fase 3 ditutup harus setelah Fase 3 dibuka.',
+            'fase3_tutup.before_or_equal'=> "Tanggal tutup Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase4_tutup.after'          => 'Fase 4 ditutup harus setelah Fase 3 ditutup.',
+            'fase4_tutup.before_or_equal'=> "Tanggal tutup Fase 4 tidak boleh setelah akhir tahun $year.",
         ]);
  
         FasePeriode::where('id_periode', $periode->id)->delete();
@@ -423,12 +501,12 @@ class PeriodeController extends Controller
         
         // Kirim notifikasi massal ke target users jika datanya ada
         if ($targetUsers->isNotEmpty()) {
-            \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\FaseBaruNotification($periode->tahun));
+            \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\FaseBaruNotification($periode->nama_periode));
         }
         // ══════════════════════════════════════════════════════════
 
         return redirect()->route('admin.periode.index')
-                         ->with('success', 'Periode '.$periode->tahun.' berhasil diaktifkan!');
+                         ->with('success', 'Periode '.$periode->nama_periode.' berhasil diaktifkan!');
     }
  
     // ── Proses AHP (halaman detail perhitungan) ──────────────────
@@ -549,7 +627,7 @@ class PeriodeController extends Controller
         // PRIORITAS 1: Cek status selesai
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.periode.index')
-                             ->with('error', 'Gagal! Periode AMS ' . $periode->tahun . ' telah ditutup. Jadwal tidak dapat diubah lagi.');
+                             ->with('error', 'Gagal! Periode ' . $periode->nama_periode . ' telah ditutup. Jadwal tidak dapat diubah lagi.');
         }
 
         // PRIORITAS 2: Cek perhitungan SMART
@@ -570,7 +648,7 @@ class PeriodeController extends Controller
         // PRIORITAS 1: Cek status selesai
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.periode.index')
-                             ->with('error', 'Gagal menyimpan! Periode AMS ' . $periode->tahun . ' telah ditutup secara permanen.');
+                             ->with('error', 'Gagal menyimpan! Periode ' . $periode->nama_periode . ' telah ditutup secara permanen.');
         }
 
         // PRIORITAS 2: Cek perhitungan SMART
@@ -581,11 +659,24 @@ class PeriodeController extends Controller
                              ->with('error', '🔒 Gagal menyimpan: Jadwal telah dikunci permanen oleh sistem karena telah memasuki tahap perhitungan (SMART).');
         }
 
+        $year = $periode->tahun;
+        $startYear = "$year-01-01";
+        $endYear = "$year-12-31";
+
         $request->validate([
-            'fase2_buka'  => 'required|date',
-            'fase3_buka'  => 'required|date|after:fase2_buka',
-            'fase3_tutup' => 'required|date|after:fase3_buka',
-            'fase4_tutup' => 'required|date|after:fase3_tutup',
+            'fase2_buka'  => "required|date|after_or_equal:$startYear|before_or_equal:$endYear",
+            'fase3_buka'  => "required|date|after:fase2_buka|before_or_equal:$endYear",
+            'fase3_tutup' => "required|date|after:fase3_buka|before_or_equal:$endYear",
+            'fase4_tutup' => "required|date|after:fase3_tutup|before_or_equal:$endYear",
+        ], [
+            'fase2_buka.after_or_equal'  => "Tanggal buka Fase 2 tidak boleh sebelum awal tahun $year.",
+            'fase2_buka.before_or_equal' => "Tanggal buka Fase 2 tidak boleh setelah akhir tahun $year.",
+            'fase3_buka.after'           => 'Fase 3 harus dibuka setelah Fase 2.',
+            'fase3_buka.before_or_equal' => "Tanggal buka Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase3_tutup.after'          => 'Fase 3 ditutup harus setelah Fase 3 dibuka.',
+            'fase3_tutup.before_or_equal'=> "Tanggal tutup Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase4_tutup.after'          => 'Fase 4 ditutup harus setelah Fase 3 ditutup.',
+            'fase4_tutup.before_or_equal'=> "Tanggal tutup Fase 4 tidak boleh setelah akhir tahun $year.",
         ]);
 
         FasePeriode::where('id_periode', $periode->id)->delete();
@@ -628,7 +719,7 @@ class PeriodeController extends Controller
         // 2. PROTEKSI STATUS: Jangan biarkan periode yang sudah 'selesai' di-reset
         if ($periode->status === 'selesai') {
             return redirect()->route('admin.periode.index')
-                            ->with('error', 'Gagal! Periode AMS ' . $periode->tahun . ' telah ditutup. Data permanen tidak dapat di-reset.');
+                             ->with('error', 'Gagal! Periode ' . $periode->nama_periode . ' telah ditutup. Data permanen tidak dapat di-reset.');
         }
 
         // 3. VERIFIKASI PASSWORD: Cek apakah password yang dimasukkan cocok dengan password Admin
@@ -643,10 +734,10 @@ class PeriodeController extends Controller
         \App\Models\Usulan::where('id_periode', $periode->id)->delete();
         \App\Models\HasilSmart::where('id_periode', $periode->id)->delete();
         \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)->delete();
-        \App\Models\KegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))->delete();
+        \App\Models\DetailKegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))->delete();
 
         return redirect()->route('admin.periode.index')
-                        ->with('success', 'Keamanan Terverifikasi. Semua data penilaian periode '.$periode->tahun.' telah berhasil direset sepenuhnya.');
+                        ->with('success', 'Keamanan Terverifikasi. Semua data penilaian periode '.$periode->nama_periode.' telah berhasil direset sepenuhnya.');
     }
 
     public function tutup(Periode $periode)
@@ -663,6 +754,6 @@ class PeriodeController extends Controller
         $periode->update(['status' => 'selesai']);
 
         return redirect()->route('admin.periode.index')
-                        ->with('success', 'Periode AMS ' . $periode->tahun . ' berhasil ditutup.');
+                        ->with('success', 'Periode ' . $periode->nama_periode . ' berhasil ditutup.');
     }
 }

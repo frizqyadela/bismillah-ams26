@@ -92,7 +92,8 @@
         <div class="text-sm text-blue-800 space-y-1">
             <p class="font-semibold">Informasi Nominasi</p>
             <ul class="list-disc list-inside space-y-0.5 text-xs">
-                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Nilai C1 Tertinggi</strong>, <strong>2. Keterlibatan Tim Lain</strong>, dan <strong>3. Jumlah Survei</strong>.</li>
+                {{-- UPDATE PRIORITAS INFO — JAM TERBANG NOMOR 1 --}}
+                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Jumlah Survei (Jam Terbang)</strong>, <strong>2. Nilai C1 Tertinggi</strong>, dan <strong>3. Keterlibatan Tim Lain</strong>.</li>
                 <li>Mitra yang direkomendasikan otomatis berada di urutan teratas (Ranking #1 dst).</li>
                 <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir.</li>
                 <li>Pemilihan mitra di luar peringkat 5 besar memerlukan alasan justifikasi yang akan dilaporkan ke pimpinan.</li>
@@ -109,7 +110,7 @@
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200 rounded-t-xl bg-white">
                 <h2 class="font-bold text-gray-900">Daftar Anggota {{ $tim->nama_tim }} ({{ $mitraList->count() }} Orang)</h2>
-                <p class="text-xs text-gray-400 mt-0.5">Berdasarkan total kegiatan yang diikuti — Klik panel mitra untuk usulkan/batalkan</p>
+                <p class="text-xs text-gray-400 mt-0.5">Berdasarkan jam terbang (survei) yang diikuti — Klik panel mitra untuk usulkan/batalkan</p>
             </div>
 
             @if($mitraList->isEmpty())
@@ -131,8 +132,11 @@
                 {{-- Bagian Klik Mitra dengan Logika Peringatan --}}
                 <div class="flex items-center gap-4 px-6 py-4 transition relative
                     {{ $sudahUsul ? 'bg-blue-50' . (!$isReadOnly ? ' cursor-pointer hover:bg-blue-100' : '') : (!$pernahMenangMitra && count($usulanAda) < 5 && !$isReadOnly ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
+                    
                     @if(!$isReadOnly)
-                        onclick="handlePilihMitra('{{ $m->id }}', '{{ $idx + 1 }}', '{{ $sudahUsul ? 1 : 0 }}', '{{ $m->nama }}')"
+                        @if($sudahUsul || (!$pernahMenangMitra && count($usulanAda) < 5))
+                            onclick="handlePilihMitra('{{ $m->id }}', '{{ $idx + 1 }}', '{{ $sudahUsul ? 1 : 0 }}', '{{ addslashes($m->nama) }}')"
+                        @endif
                     @endif
                 >
                     {{-- Checkbox --}}
@@ -242,7 +246,7 @@
                     <span class="text-xs font-semibold text-gray-400 w-12 flex-shrink-0">Slot {{ $slot }}:</span>
                     
                     @if($usulanSlot)
-                    <span class="text-sm font-medium text-gray-900 flex-1">{{ $usulanSlot->mitra->nama }}</span>
+                    <span class="text-sm font-medium text-gray-900 flex-1 truncate">{{ $usulanSlot->mitra->nama }}</span>
                     
                         @if(!$isReadOnly)
                         {{-- Tombol hapus hanya muncul jika tidak terkunci --}}
@@ -308,20 +312,34 @@
 
 </div>
 
-{{-- MODAL JUSTIFIKASI (TAMBAHAN BARU) --}}
-<div id="modal-alasan" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 border-t-4 border-[#002b6a]">
-        <h3 class="text-lg font-bold text-gray-900 mb-1">Justifikasi Pengusulan</h3>
-        <p id="teks-peringatan-modal" class="text-sm text-gray-600 mb-4"></p>
-        <textarea id="input-alasan" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#002b6a] outline-none" placeholder="Tuliskan alasan/pertimbangan khusus Anda..."></textarea>
+{{-- MODAL JUSTIFIKASI --}}
+<div id="modal-alasan" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 transition-opacity">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 border-t-4 border-yellow-500 transform transition-all">
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6 text-yellow-600" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900">Konfirmasi Nominasi</h3>
+        </div>
+        
+        <p id="teks-peringatan-modal" class="text-sm text-gray-700 mb-4"></p>
+        
+        <div class="relative">
+            <textarea id="input-alasan" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 outline-none transition" placeholder="Tuliskan alasan/pertimbangan khusus Anda..."></textarea>
+            <p id="error-alasan" class="hidden text-xs text-red-500 mt-1 font-medium flex items-center gap-1">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                Alasan wajib diisi!
+            </p>
+        </div>
+
         <div class="flex gap-3 mt-6">
-            <button type="button" onclick="closeModalAlasan()" class="flex-1 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg">Batal</button>
-            <button type="button" onclick="submitFinalUsulan()" class="flex-1 py-2 text-sm font-semibold text-white bg-[#002b6a] rounded-lg">Simpan Usulan</button>
+            <button type="button" onclick="closeModalAlasan()" class="flex-1 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition">Batal</button>
+            <button type="button" onclick="submitFinalUsulan()" class="flex-1 py-2 text-sm font-semibold text-white bg-[#002b6a] hover:bg-[#001f4f] rounded-lg transition shadow-sm">Ya, Lanjutkan</button>
         </div>
     </div>
 </div>
 
-{{-- Modal Konfirmasi --}}
+{{-- Modal Konfirmasi Utama --}}
 <div id="modal-konfirmasi" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
         <div class="p-6">
@@ -353,7 +371,6 @@
                 <ul class="list-disc list-inside space-y-1">
                     <li>Nominasi akan tersimpan sebagai finalis dari {{ $tim->nama_tim }}</li>
                     <li>Setelah submit, Anda akan diarahkan ke halaman <strong>Input Nilai Teknis</strong></li>
-                    <li>Anda harus mengisi nilai C1, C2, C3 untuk 5 kandidat ini</li>
                 </ul>
             </div>
 
@@ -379,12 +396,12 @@
 
 @push('scripts')
 <script>
-// Fungsi aslimu tetap ada
 function openKonfirmasi() { document.getElementById('modal-konfirmasi').classList.remove('hidden'); }
 function closeKonfirmasi() { document.getElementById('modal-konfirmasi').classList.add('hidden'); }
 
-// Fungsi tambahan untuk Alasan Justifikasi
+const totalTerpilih = {{ count($usulanAda) }};
 let mitraDiproses = null;
+let peringkatDiproses = null; 
 
 function handlePilihMitra(id, rank, sudahUsul, nama) {
     if (sudahUsul == '1') {
@@ -392,15 +409,19 @@ function handlePilihMitra(id, rank, sudahUsul, nama) {
         return;
     }
 
+    if (totalTerpilih >= 5) { return; }
+
     const peringkat = parseInt(rank);
     mitraDiproses = id;
+    peringkatDiproses = peringkat; 
 
     if (peringkat > 5) {
-        const konfirmasi = confirm(`Yakin ingin menominasikan ${nama}?\n\nMitra ini berada di peringkat #${peringkat}. Sistem menyarankan mitra di Top 5 berdasarkan hasil perhitungan objektif.`);
-        if (konfirmasi) {
-            document.getElementById('teks-peringatan-modal').innerText = `Anda memilih ${nama} (#${peringkat}). Mohon berikan alasan mengapa mitra ini tetap layak diusulkan dibanding Top 5:`;
-            document.getElementById('modal-alasan').classList.remove('hidden');
-        }
+        document.getElementById('error-alasan').classList.add('hidden');
+        document.getElementById('input-alasan').classList.remove('border-red-500');
+        document.getElementById('teks-peringatan-modal').innerHTML = `Yakin ingin menominasikan <strong>${nama}</strong>?<br><br>Mitra ini berada di peringkat <strong>#${peringkat}</strong>. Sistem menyarankan mitra di Top 5 berdasarkan Jam Terbang & Nilai C1.<br><br>Mohon berikan alasan/justifikasi:`;
+        document.getElementById('input-alasan').value = `(Dari Peringkat #${peringkat}) - `;
+        document.getElementById('modal-alasan').classList.remove('hidden');
+        document.getElementById('input-alasan').focus();
     } else {
         document.getElementById('form-usul-' + id).submit();
     }
@@ -409,12 +430,17 @@ function handlePilihMitra(id, rank, sudahUsul, nama) {
 function closeModalAlasan() {
     document.getElementById('modal-alasan').classList.add('hidden');
     document.getElementById('input-alasan').value = '';
+    document.getElementById('error-alasan').classList.add('hidden');
 }
 
 function submitFinalUsulan() {
     const alasan = document.getElementById('input-alasan').value;
-    if (!alasan.trim()) return alert('Alasan wajib diisi untuk mitra di luar Top 5!');
-    
+    const cekKosong = `(Dari Peringkat #${peringkatDiproses}) - `;
+    if (!alasan.trim() || alasan.trim() === cekKosong) {
+        document.getElementById('error-alasan').classList.remove('hidden');
+        document.getElementById('input-alasan').classList.add('border-red-500');
+        return;
+    }
     const form = document.getElementById('form-usul-' + mitraDiproses);
     const input = document.createElement('input');
     input.type = 'hidden'; 
@@ -425,5 +451,4 @@ function submitFinalUsulan() {
 }
 </script>
 @endpush
-
 @endsection

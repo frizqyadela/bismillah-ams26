@@ -1,29 +1,25 @@
 <?php
- namespace App\Notifications;
 
- use Illuminate\Bus\Queueable;
- use Illuminate\Notifications\Notification;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
- class FaseBaruNotification extends Notification
- {
-     use Queueable;
-     protected $tahun;
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
+    }
 
-     public function __construct($tahun)
-     {
-         $this->tahun = $tahun;
-     }
-
-     public function via($notifiable)
-     {
-         return ['database']; // Hanya simpan ke database
-     }
-
-     public function toArray($notifiable)
-     {
-         return [
-             'title'   => 'Jadwal AMS Diperbarui!',
-             'message' => 'Admin telah membuka fase penilaian untuk periode ' . $this->tahun . '. Segera selesaikan tugas Anda sebelum batas waktu.',
-         ];
-     }
- }
+    public function down(): void
+    {
+        Schema::dropIfExists('notifications');
+    }
+};

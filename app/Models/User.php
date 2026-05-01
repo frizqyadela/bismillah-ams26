@@ -20,6 +20,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Tim::class, 'id_ketua');
     }
+
+    // Periode yang dikelola/dibuat (jika role admin)
+    public function periods()
+    {
+        return $this->hasMany(Periode::class, 'id_admin');
+    }
  
     // Cek role
     public function isAdmin(): bool { return $this->role === 'admin'; }
@@ -29,4 +35,14 @@ class User extends Authenticatable
     
     // Opsional: Boleh ditambahkan untuk memudahkan cek status aktif
     public function isAktif(): bool { return $this->status_aktif == 1; }
+
+    public function sentMessages()
+    {
+        return $this->hasMany(Message::class, 'sender_id');
+    }
+
+    public function receivedMessages()
+    {
+        return $this->hasMany(Message::class, 'receiver_id');
+    }
 }

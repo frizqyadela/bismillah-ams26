@@ -194,9 +194,6 @@
         <span class="toolbar-title">
             🎓 Sertifikat Mitra Teladan — {{ $konfirmasi->mitra->nama }}
         </span>
-        <a href="{{ route('admin.sertifikat.cetak-semua', $periode->id) }}" class="btn btn-ghost">
-            Cetak Semua Mitra
-        </a>
         <a href="{{ route('admin.laporan.index') }}" class="btn btn-ghost">
             ← Kembali
         </a>

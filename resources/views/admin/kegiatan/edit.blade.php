@@ -95,9 +95,9 @@
             </div>
 
             {{-- Info mitra terlibat --}}
-            @if($kegiatan->kegiatanMitra()->count() > 0)
+            @if($kegiatan->detailMitra()->count() > 0)
             <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
-                <span class="font-semibold">{{ $kegiatan->kegiatanMitra()->count() }} mitra</span>
+                <span class="font-semibold">{{ $kegiatan->detailMitra()->count() }} mitra</span>
                 sudah ditandai dalam kegiatan ini oleh ketua tim.
             </div>
             @endif

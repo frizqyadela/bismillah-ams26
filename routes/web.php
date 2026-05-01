@@ -43,10 +43,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('/akun', AkunController::class);
     Route::resource('/kegiatan', KegiatanController::class);
     Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
+    Route::get('/periode/saran-nama', [PeriodeController::class, 'getSaranNama'])->name('periode.saran-nama');
     Route::get('/periode/create', [PeriodeController::class, 'create'])->name('periode.create');
     Route::post('/periode', [PeriodeController::class, 'store'])->name('periode.store');
     Route::get('/periode/{periode}/kriteria', [PeriodeController::class, 'kriteria'])->name('periode.kriteria');
     Route::post('/periode/{periode}/kriteria', [PeriodeController::class, 'simpanKriteria'])->name('periode.simpan-kriteria');
+    Route::put('/periode/{periode}/kriteria/{kriteria}', [PeriodeController::class, 'updateKriteria'])->name('periode.update-kriteria');
     Route::delete('/periode/{periode}/kriteria/{kriteria}', [PeriodeController::class, 'hapusKriteria'])->name('periode.hapus-kriteria');
     Route::get('/periode/{periode}/ahp', [PeriodeController::class, 'ahp'])->name('periode.ahp');
     Route::post('/periode/{periode}/ahp', [PeriodeController::class, 'hitungAhp'])->name('periode.hitung-ahp');
@@ -83,7 +85,7 @@ Route::middleware(['auth', 'role:ketua_tim'])->prefix('ketua-tim')->name('ketua-
     Route::get('/dashboard', [KetuaTimController::class, 'dashboard'])->name('dashboard');
     Route::get('/kegiatan', [KetuaTimController::class, 'kegiatan'])->name('kegiatan');
     Route::post('/kegiatan/{kegiatan}/tandai', [KetuaTimController::class, 'tandaiMitra'])->name('tandai-mitra');
-    Route::delete('/kegiatan-mitra/{kegiatanMitra}', [KetuaTimController::class, 'hapusTandai'])->name('hapus-tandai');
+    Route::delete('/detail-kegiatan-mitra/{kegiatanMitra}', [KetuaTimController::class, 'hapusTandai'])->name('hapus-tandai');
     Route::post('/kegiatan/{kegiatan}/assign-bulk', [KetuaTimController::class, 'assignBulk'])->name('assign-bulk');
     Route::get('/usulan', [KetuaTimController::class, 'usulan'])->name('usulan');
     Route::post('/usulan/submit', [KetuaTimController::class, 'submitNominasi'])->name('submit-nominasi');
@@ -91,6 +93,7 @@ Route::middleware(['auth', 'role:ketua_tim'])->prefix('ketua-tim')->name('ketua-
     Route::delete('/usulan/{usulan}', [KetuaTimController::class, 'hapusUsulan'])->name('hapus-usulan');
     Route::get('/nilai', [KetuaTimController::class, 'nilai'])->name('nilai');
     Route::post('/nilai', [KetuaTimController::class, 'simpanNilai'])->name('simpan-nilai');
+    Route::get('/nilai/export', [KetuaTimController::class, 'exportNilai'])->name('nilai.export');
     Route::get('/pengumpulan', [KetuaTimController::class, 'pengumpulan'])->name('pengumpulan');
     Route::post('/pengumpulan', [KetuaTimController::class, 'simpanPengumpulan'])->name('simpan-pengumpulan');
 });
@@ -123,6 +126,11 @@ Route::middleware(['auth'])->group(function () {
         $request->user()->unreadNotifications->markAsRead();
         return response()->json(['status' => 'success']);
     })->name('notifikasi.mark-read');
+
+    // ── Pesan Internal ───────────────────────────────────────────
+    Route::get('/pesan', [App\Http\Controllers\MessageController::class, 'index'])->name('messages.index');
+    Route::post('/pesan', [App\Http\Controllers\MessageController::class, 'store'])->name('messages.store');
+    Route::get('/pesan/new/{user}', [App\Http\Controllers\MessageController::class, 'getNewMessages'])->name('messages.new');
 });
 
 // Route publik — tidak perlu login

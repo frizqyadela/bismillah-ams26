@@ -3,9 +3,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class KegiatanMitra extends Model
+class DetailKegiatanMitra extends Model
 {
-    protected $table = 'kegiatan_mitra';
+    protected $table = 'detail_kegiatan_mitra';
     protected $fillable = [
         'id_kegiatan', 'id_mitra', 'id_tim', 'id_ketua',
         'tanggal_deadline', 'tanggal_pengumpulan',

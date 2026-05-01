@@ -10,7 +10,7 @@
             <h1 class="text-3xl font-bold text-gray-900">Dashboard Kepala BPS</h1>
             <p class="text-gray-500 text-sm mt-1">
                 Selamat datang, <span class="font-semibold">{{ Auth::user()->nama }}</span>
-                @if($periode) — <span class="text-blue-700 font-bold">AMS {{ $periode->tahun }}</span> @endif
+                @if($periode) — <span class="text-blue-700 font-bold">{{ $periode->nama_periode }}</span> @endif
             </p>
         </div>
         <div class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl shadow-sm text-sm font-bold text-gray-700">
@@ -44,7 +44,7 @@
         
         <div class="relative z-10">
             <h1 class="text-3xl font-black mb-2 flex items-center gap-3">
-                <span class="text-4xl drop-shadow-md">🏆</span> Top 5 Mitra Teladan {{ $periode->tahun }}
+                <span class="text-4xl drop-shadow-md">🏆</span> Top 5 Mitra Teladan {{ $periode->nama_periode }}
             </h1>
             <p class="text-blue-100 text-sm font-medium mb-4">
                 Berdasarkan metode SMART | Ranking 1–5 dari {{ $hasil->count() }} finalis

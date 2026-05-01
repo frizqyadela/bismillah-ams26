@@ -225,7 +225,7 @@ class KegiatanController extends Controller
         }
 
         // 4. Validasi Relasi asli milikmu
-        if ($kegiatan->kegiatanMitra()->count() > 0) {
+        if ($kegiatan->detailMitra()->count() > 0) {
             return redirect()->route('admin.kegiatan.index')
                             ->with('error', 'Kegiatan tidak dapat dihapus karena sudah memiliki realisasi oleh mitra.');
         }

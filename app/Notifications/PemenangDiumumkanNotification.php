@@ -11,8 +11,11 @@ class PemenangDiumumkanNotification extends Notification
     public function via($notifiable) { return ['database']; }
     public function toArray($notifiable) {
         return [
-            'title' => 'Hasil Final Ditetapkan 🏆',
-            'message' => "Pemenang Mitra Teladan periode {$this->tahun} telah disahkan oleh Supervisor. Silakan cek laporan.",
+            'title'   => '🏆 Hasil Final Ditetapkan!',
+            'message' => "Pemenang Mitra Teladan periode {$this->tahun} telah disahkan. Silakan cek laporan akhir.",
+            'url'     => route('ketua-tim.dashboard'),
+            'icon'    => 'trophy',
+            'type'    => 'success'
         ];
     }
 }

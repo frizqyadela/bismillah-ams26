@@ -11,7 +11,7 @@ use App\Models\PenilaianTeknis;
 use App\Models\PenilaianAdministrasi;
 use App\Models\HasilSmart;
 use App\Models\FasePeriode;
-use App\Models\KegiatanMitra;
+use App\Models\DetailKegiatanMitra;
 use App\Models\ActivityLog;
 
 class DashboardController extends Controller
@@ -86,7 +86,8 @@ class DashboardController extends Controller
         $fase3Mulai = $fase3 && now()->gte($fase3->tanggal_buka);
 
         $statusTim = Tim::with('ketua')->get()->map(function ($tim) use ($periode, $fase3Mulai) {
-            // PERBAIKAN: Hanya hitung yang sudah dikunci = 1
+            // PERBAIKAN: Gunakan grouping atau count langsung (sudah cukup efisien jika Tim tidak ribuan)
+            // Namun untuk demo, kita pastikan logic-nya konsisten
             $usulan = ($periode && $fase3Mulai)
                 ? Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)->count()
                 : 0;
@@ -116,14 +117,16 @@ class DashboardController extends Controller
         // ── BI: Nilai rata-rata C1-C5 per tim ───────────────────
         $biNilaiPerTim = collect();
         if ($periode) {
-            $biNilaiPerTim = Tim::with('ketua')->get()->map(function($tim) use ($periode) {
-                $teknis = PenilaianTeknis::where('id_periode', $periode->id)
-                            ->where('id_tim', $tim->id)->get();
-                // PERBAIKAN: Hanya ambil mitra yang usulannya sudah dikunci
-                $admin  = PenilaianAdministrasi::where('id_periode', $periode->id)
-                            ->whereIn('id_mitra', Usulan::where('id_periode', $periode->id)
-                                ->where('id_tim', $tim->id)->where('dikunci', 1)->pluck('id_mitra'))
-                            ->get();
+            $allTeknis = PenilaianTeknis::where('id_periode', $periode->id)->get()->groupBy('id_tim');
+            $allUsulanKunci = Usulan::where('id_periode', $periode->id)->where('dikunci', 1)->pluck('id_mitra', 'id')->toArray();
+            $allAdmin = PenilaianAdministrasi::where('id_periode', $periode->id)
+                            ->whereIn('id_mitra', $allUsulanKunci)
+                            ->get()->groupBy('id_tim');
+
+            $biNilaiPerTim = Tim::all()->map(function($tim) use ($allTeknis, $allAdmin) {
+                $teknis = $allTeknis->get($tim->id) ?? collect();
+                $admin  = $allAdmin->get($tim->id) ?? collect();
+                
                 return [
                     'nama_tim' => $tim->nama_tim,
                     'c1'  => round($teknis->avg('c1') ?? 0, 1),
@@ -137,22 +140,27 @@ class DashboardController extends Controller
         // ── BI: Progress pengisian nilai C1-C5 ──────────────────
         $biProgress = ['c1' => 0, 'c2' => 0, 'c3' => 0, 'c5' => 0, 'total' => 0];
         if ($periode) {
-            // PERBAIKAN: Hanya hitung kandidat yang sudah dikunci
             $totalKandidat = Usulan::where('id_periode', $periode->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
-            $biProgress = [
-                'total' => $totalKandidat,
-                'c1'    => $totalKandidat > 0 ? round((PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c1')->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
-                'c2'    => $totalKandidat > 0 ? round((PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c2')->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
-                'c3'    => $totalKandidat > 0 ? round((PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c3')->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
-                'c5'    => $totalKandidat > 0 ? round((PenilaianAdministrasi::where('id_periode', $periode->id)->distinct('id_mitra')->count('id_mitra') / $totalKandidat) * 100) : 0,
-            ];
+            if ($totalKandidat > 0) {
+                $c1Count = PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c1')->distinct('id_mitra')->count('id_mitra');
+                $c2Count = PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c2')->distinct('id_mitra')->count('id_mitra');
+                $c3Count = PenilaianTeknis::where('id_periode', $periode->id)->whereNotNull('c3')->distinct('id_mitra')->count('id_mitra');
+                $c5Count = PenilaianAdministrasi::where('id_periode', $periode->id)->distinct('id_mitra')->count('id_mitra');
+                
+                $biProgress = [
+                    'total' => $totalKandidat,
+                    'c1'    => round(($c1Count / $totalKandidat) * 100),
+                    'c2'    => round(($c2Count / $totalKandidat) * 100),
+                    'c3'    => round(($c3Count / $totalKandidat) * 100),
+                    'c5'    => round(($c5Count / $totalKandidat) * 100),
+                ];
+            }
         }
 
         // ── BI: Distribusi kategori nilai C5 ────────────────────
         $biDistribusi = ['Sangat Baik' => 0, 'Baik' => 0, 'Cukup' => 0, 'Kurang' => 0, 'Belum' => 0];
         if ($periode) {
             $allC5 = PenilaianAdministrasi::where('id_periode', $periode->id)->pluck('c5');
-            // PERBAIKAN: Hanya hitung usulan yang dikunci
             $totalUsulan = Usulan::where('id_periode', $periode->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
             foreach ($allC5 as $c5) {
                 if ($c5 >= 90)     $biDistribusi['Sangat Baik']++;
@@ -182,8 +190,7 @@ class DashboardController extends Controller
         // ── BI: Partisipasi kegiatan per tim ────────────────────
         $biPartisipasi = collect();
         if ($periode) {
-            $biPartisipasi = Tim::with('ketua')->get()->map(function($tim) use ($periode) {
-                // PERBAIKAN: Hanya hitung kandidat yang dikunci
+            $biPartisipasi = Tim::all()->map(function($tim) use ($periode) {
                 $totalMitraKandidat = Usulan::where('id_periode', $periode->id)
                     ->where('id_tim', $tim->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
                 return [
@@ -202,32 +209,26 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
-            $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)
-                ->get()->groupBy('id_mitra');
-            $nilaiAdmin = PenilaianAdministrasi::where('id_periode', $periode->id)
-                ->get()->groupBy('id_mitra');
+            $idTop5 = $top5->pluck('id_mitra')->toArray();
+            $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)->whereIn('id_mitra', $idTop5)->get()->groupBy('id_mitra');
+            $nilaiAdmin = PenilaianAdministrasi::where('id_periode', $periode->id)->whereIn('id_mitra', $idTop5)->get()->groupBy('id_mitra');
+            $allKms = DetailKegiatanMitra::whereIn('id_mitra', $idTop5)
+                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                        ->get()->groupBy('id_mitra');
 
-            $biRadarTop5 = $top5->map(function($h) use ($nilaiTeknis, $nilaiAdmin, $periode) {
-                $ntGroup = $nilaiTeknis[$h->id_mitra] ?? collect();
-                $c1 = $ntGroup->avg('c1') ?? 0;
-                $c2 = $ntGroup->avg('c2') ?? 0;
-                $c3 = $ntGroup->avg('c3') ?? 0;
-
-                $naGroup = $nilaiAdmin[$h->id_mitra] ?? collect();
-                $c5 = $naGroup->avg('c5') ?? 0;
-
-                $c4 = KegiatanMitra::where('id_mitra', $h->id_mitra)
-                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                    ->count();
+            $biRadarTop5 = $top5->map(function($h) use ($nilaiTeknis, $nilaiAdmin, $allKms) {
+                $ntGroup = $nilaiTeknis->get($h->id_mitra) ?? collect();
+                $naGroup = $nilaiAdmin->get($h->id_mitra) ?? collect();
+                $kmGroup = $allKms->get($h->id_mitra) ?? collect();
 
                 return [
                     'nama'    => $h->mitra->nama,
                     'ranking' => $h->ranking,
-                    'c1'      => round($c1, 1),
-                    'c2'      => round($c2, 1),
-                    'c3'      => round($c3, 1),
-                    'c4'      => $c4,
-                    'c5'      => round($c5, 1),
+                    'c1'      => round($ntGroup->avg('c1') ?? 0, 1),
+                    'c2'      => round($ntGroup->avg('c2') ?? 0, 1),
+                    'c3'      => round($ntGroup->avg('c3') ?? 0, 1),
+                    'c4'      => $kmGroup->count(),
+                    'c5'      => round($naGroup->avg('c5') ?? 0, 1),
                 ];
             });
         }
@@ -235,23 +236,14 @@ class DashboardController extends Controller
         // ── BI: Tren nilai rata-rata lintas periode ──────────────
         $biTren = collect();
         $allPeriode = Periode::whereIn('status', ['aktif', 'selesai'])
-            ->orderBy('tahun')->get();
+            ->orderBy('id', 'asc')->get(); // Urutkan berdasarkan ID agar Batch 1 & 2 berurutan
 
         $biTren = $allPeriode->map(function($p) {
             $nilaiSmartAvg = HasilSmart::where('id_periode', $p->id)->avg('nilai_akhir');
-            // PERBAIKAN: Hanya hitung kandidat yang dikunci
             $totalKandidat = Usulan::where('id_periode', $p->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
-            $nilaiC1Avg = PenilaianTeknis::where('id_periode', $p->id)->avg('c1');
-            $nilaiC2Avg = PenilaianTeknis::where('id_periode', $p->id)->avg('c2');
-            $nilaiC3Avg = PenilaianTeknis::where('id_periode', $p->id)->avg('c3');
-            $nilaiC5Avg = PenilaianAdministrasi::where('id_periode', $p->id)->avg('c5');
             return [
-                'tahun'      => $p->tahun,
+                'nama'       => $p->nama_periode, // Gunakan nama_periode untuk tren
                 'smart_avg'  => round($nilaiSmartAvg * 100, 2),
-                'c1_avg'     => round($nilaiC1Avg ?? 0, 1),
-                'c2_avg'     => round($nilaiC2Avg ?? 0, 1),
-                'c3_avg'     => round($nilaiC3Avg ?? 0, 1),
-                'c5_avg'     => round($nilaiC5Avg ?? 0, 1),
                 'kandidat'   => $totalKandidat,
             ];
         });

@@ -4,7 +4,7 @@ namespace App\Exports;
 use App\Models\Usulan;
 use App\Models\PenilaianTeknis;
 use App\Models\PenilaianAdministrasi;
-use App\Models\KegiatanMitra;
+use App\Models\DetailKegiatanMitra;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -37,7 +37,7 @@ class NilaiKandidatExport implements FromCollection, WithHeadings, WithStyles, W
             $naGroup = $nilaiAdmin[$u->id_mitra] ?? collect();
             $c5Avg = $naGroup->isNotEmpty() ? $naGroup->avg('c5') : null;
 
-            $c4 = KegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$u->id_tim)
+            $c4 = DetailKegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$u->id_tim)
                             ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
 
             $lengkap = $nt && $nt->c1 && $nt->c2 && $nt->c3 && $c5Avg; // Gunakan c5Avg untuk cek kelengkapan

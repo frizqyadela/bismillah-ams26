@@ -17,10 +17,10 @@ class Tim extends Model
         return $this->belongsTo(User::class, 'id_ketua');
     }
  
-    // Relasi ke kegiatan_mitra
+    // Relasi ke detail_kegiatan_mitra
     public function kegiatanMitra()
     {
-        return $this->hasMany(KegiatanMitra::class, 'id_tim');
+        return $this->hasMany(DetailKegiatanMitra::class, 'id_tim');
     }
  
     // Relasi ke usulan
@@ -35,16 +35,16 @@ class Tim extends Model
         return $this->hasMany(PenilaianTeknis::class, 'id_tim');
     }
  
-    // Mitra yang pernah dipakai tim ini (via kegiatan_mitra)
-    public function mitra()
+    // Mitra yang pernah dipakai tim ini (via detail_kegiatan_mitra)
+    public function riwayatMitra()
     {
-        return $this->belongsToMany(Mitra::class, 'kegiatan_mitra', 'id_tim', 'id_mitra')
+        return $this->belongsToMany(Mitra::class, 'detail_kegiatan_mitra', 'id_tim', 'id_mitra')
                     ->distinct();
     }
 
     // Tim ini di-assign ke kegiatan apa saja (many-to-many)
     public function kegiatan()
     {
-        return $this->belongsToMany(Kegiatan::class, 'kegiatan_tim', 'id_tim', 'id_kegiatan');
+        return $this->belongsToMany(Kegiatan::class, 'detail_kegiatan_tim', 'id_tim', 'id_kegiatan');
     }
 }

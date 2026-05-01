@@ -95,7 +95,7 @@
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $loop->iteration }}</td>
                         <td class="px-6 py-4">
                             <div class="text-sm font-bold text-gray-900">{{ $k->mitra->nama }}</div>
-                            <div class="text-[11px] text-gray-400 mt-0.5">SOBAT ID: {{ $k->mitra->kode_mitra ?? '-' }}</div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">KODE MITRA: {{ $k->mitra->kode_mitra ?? '-' }}</div>
                         </td>
                         <td class="px-6 py-4">
                             <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-[11px] font-medium border border-gray-200">
@@ -138,7 +138,8 @@
     </div>
 </form>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+{{-- PERBAIKAN: Dibuat full-width dengan membuang grid-cols-2 --}}
+<div class="mt-6 w-full">
     <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <button onclick="togglePanduan()" class="flex items-center justify-between w-full">
             <h3 class="font-bold text-gray-900 flex items-center gap-2">

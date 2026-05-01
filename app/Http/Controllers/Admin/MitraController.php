@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Mitra;
 use App\Models\ActivityLog;
-use App\Models\KegiatanMitra;
+use App\Models\DetailKegiatanMitra;
 use App\Models\Usulan;
 use App\Models\Periode; // Import model Periode untuk pengecekan status
 use App\Imports\MitraImport;
@@ -136,14 +136,14 @@ class MitraController extends Controller
                                         ->exists();
 
                 // Cek apakah mitra terdaftar dalam kegiatan di periode terbaru tersebut
-                $sedangDitugaskan = KegiatanMitra::where('id_mitra', $mitra->id)
+                $sedangDitugaskan = DetailKegiatanMitra::where('id_mitra', $mitra->id)
                                         ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
                                         ->exists();
 
                 if ($sedangDitugaskan || $sudahDiusulkan) {
                     return redirect()->back()
                         ->withInput()
-                        ->with('error', 'Gagal dinonaktifkan! Mitra "' . $mitra->nama . '" sedang terlibat dalam kegiatan atau usulan pada periode ' . $periodeTerbaru->tahun . '. Selesaikan penilaian atau hapus penugasan mitra terlebih dahulu.');
+                        ->with('error', 'Gagal dinonaktifkan! Mitra "' . $mitra->nama . '" sedang terlibat dalam kegiatan atau usulan pada periode ' . $periodeTerbaru->nama_periode . '. Selesaikan penilaian atau hapus penugasan mitra terlebih dahulu.');
                 }
             }
         }
@@ -164,7 +164,7 @@ class MitraController extends Controller
         $periodeTerbaru = Periode::whereIn('status', ['aktif', 'draft'])->latest()->first();
 
         if ($periodeTerbaru) {
-            $sedangDitugaskan = KegiatanMitra::where('id_mitra', $mitra->id)
+            $sedangDitugaskan = DetailKegiatanMitra::where('id_mitra', $mitra->id)
                                     ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
                                     ->exists();
             $sudahDiusulkan   = Usulan::where('id_mitra', $mitra->id)
@@ -173,7 +173,7 @@ class MitraController extends Controller
 
             if ($sedangDitugaskan || $sudahDiusulkan) {
                 return redirect()->route('admin.mitra.index')
-                    ->with('error', 'Gagal dihapus! Mitra "' . $mitra->nama . '" sedang aktif digunakan pada periode ' . $periodeTerbaru->tahun . '.');
+                    ->with('error', 'Gagal dihapus! Mitra "' . $mitra->nama . '" sedang aktif digunakan pada periode ' . $periodeTerbaru->nama_periode . '.');
             }
         }
 
@@ -201,7 +201,7 @@ class MitraController extends Controller
         foreach ($request->ids as $id) {
             $isUsed = false;
             if ($periodeTerbaru) {
-                $sedangDitugaskan = KegiatanMitra::where('id_mitra', $id)
+                $sedangDitugaskan = DetailKegiatanMitra::where('id_mitra', $id)
                                         ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
                                         ->exists();
                 $sudahDiusulkan   = Usulan::where('id_mitra', $id)
@@ -239,7 +239,7 @@ class MitraController extends Controller
         
         $allUsedIds = [];
         if ($periodeTerbaru) {
-            $usedMitraIds = KegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
+            $usedMitraIds = DetailKegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id))
                                         ->pluck('id_mitra')->toArray();
             $usedUsulanIds = Usulan::where('id_periode', $periodeTerbaru->id)
                                         ->pluck('id_mitra')->toArray();
@@ -255,7 +255,7 @@ class MitraController extends Controller
             ActivityLog::catat('hapus', 'Mitra', 'Membersihkan data mitra tidak aktif (' . $jumlahDihapus . ' data)');
             
             return redirect()->route('admin.mitra.index')
-                             ->with('success', "$jumlahDihapus data mitra berhasil dibersihkan. Mitra yang sedang aktif di periode " . ($periodeTerbaru->tahun ?? '') . " tetap dipertahankan.");
+                             ->with('success', "$jumlahDihapus data mitra berhasil dibersihkan. Mitra yang sedang aktif di periode " . ($periodeTerbaru->nama_periode ?? '') . " tetap dipertahankan.");
         }
 
         return redirect()->route('admin.mitra.index')

@@ -11,8 +11,8 @@
             <h1 class="text-3xl font-bold text-gray-900 mb-1">Dashboard Admin</h1>
             <p class="text-gray-600 text-sm">Ringkasan Sistem AMS — Anugrah Mitra Statistik</p>
         </div>
-        <div class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl shadow-sm text-sm font-bold text-gray-700">
-            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <div class="inline-flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold text-gray-700">
+            <svg class="w-4 h-4 text-[#002b6a]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             <span id="live-clock">Memuat waktu...</span>
         </div>
     </div>
@@ -137,7 +137,7 @@
                 <div>
                     <p class="text-sm font-medium text-gray-500 mb-1">Periode Aktif</p>
                     @if($periode)
-                        <p class="text-3xl font-bold text-indigo-950">{{ $periode->tahun }}</p>
+                        <p class="text-3xl font-bold text-indigo-950">{{ $periode->nama_periode }}</p>
                     @else
                         <p class="text-lg font-bold text-gray-400">Belum Ada</p>
                     @endif
@@ -165,7 +165,7 @@
     {{-- Timeline Fase --}}
     <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
         <h2 class="text-xl font-bold text-gray-900 mb-6">
-            Timeline Fase AMS {{ $periode ? $periode->tahun : '(Belum Ada Periode)' }}
+            Timeline Fase {{ $periode ? $periode->nama_periode : '(Belum Ada Periode)' }}
         </h2>
         <div class="flex items-center justify-between overflow-x-auto pb-2">
             @php
@@ -333,7 +333,7 @@
             <div class="w-1.5 h-8 bg-[#002b6a] rounded-full"></div>
             <div>
                 <h2 class="text-xl font-bold text-gray-900">Grafik &amp; Analisis Data</h2>
-                <p class="text-sm text-gray-500">Visualisasi data penilaian AMS {{ $periode->tahun }}</p>
+                <p class="text-sm text-gray-500">Visualisasi data penilaian {{ $periode->nama_periode }}</p>
             </div>
         </div>
 

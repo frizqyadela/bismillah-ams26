@@ -20,22 +20,18 @@
 
         @if($periode)
             @if($sudahKonfirmasi)
-                {{-- FINAL: supervisor sudah konfirmasi, semua tombol hitung dinonaktifkan --}}
                 <button disabled
-                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed"
-                    title="Perhitungan sudah final karena supervisor telah mengkonfirmasi Top 5">
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
                     Sudah Dikonfirmasi (Final)
                 </button>
             @elseif($hasilSmart)
-                {{-- Sudah dihitung tapi belum konfirmasi: tombol hitung dinonaktifkan, arahkan ke proses --}}
                 <a href="{{ route('admin.smart.proses') }}"
                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition shadow">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L21 8l-9 9z"/></svg>
                     Lihat Proses SMART →
                 </a>
             @elseif($siapHitung)
-                {{-- Semua nilai lengkap dan belum dihitung: tombol hitung aktif --}}
                 <form action="{{ route('admin.smart.hitung') }}" method="POST"
                       onsubmit="event.preventDefault();amsConfirm({title:'Hitung SMART Sekarang?',message:'Pastikan semua nilai C1–C5 sudah terisi sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung SMART',onConfirm:()=>this.submit()})">
                     @csrf
@@ -46,7 +42,6 @@
                     </button>
                 </form>
             @else
-                {{-- Nilai belum lengkap --}}
                 <button disabled
                     class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-200 text-gray-400 rounded-lg font-semibold cursor-not-allowed">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
@@ -100,32 +95,32 @@
 
     {{-- Banner status --}}
     @if($sudahKonfirmasi)
-    <div class="flex items-center gap-3 p-4 bg-purple-50 border border-purple-300 rounded-xl">
+    <div class="flex items-center gap-3 p-4 bg-purple-50 border border-purple-300 rounded-xl mt-4">
         <svg class="w-6 h-6 text-purple-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
         <p class="text-purple-800 font-medium text-sm">Supervisor telah mengkonfirmasi Top 5 Mitra Teladan. Perhitungan SMART bersifat <strong>final</strong> dan tidak dapat diubah lagi. Lihat hasil di <a href="{{ route('admin.ranking.index') }}" class="underline font-bold">Ranking & Laporan</a>.</p>
     </div>
     @elseif($siapHitung && !$hasilSmart)
-    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-300 rounded-xl">
+    <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-300 rounded-xl mt-4">
         <svg class="w-6 h-6 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         <p class="text-green-800 font-medium text-sm">Semua nilai sudah lengkap! Klik tombol <strong>"Hitung SMART Sekarang"</strong> untuk menghitung ranking.</p>
     </div>
     @elseif($hasilSmart)
-    <div class="flex items-center gap-3 p-4 bg-blue-50 border border-blue-300 rounded-xl">
+    <div class="flex items-center gap-3 p-4 bg-blue-50 border border-blue-300 rounded-xl mt-4">
         <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         <p class="text-blue-800 font-medium text-sm">Perhitungan SMART sudah selesai. Untuk menghitung ulang, gunakan tombol <strong>"Hitung Ulang"</strong> di halaman <a href="{{ route('admin.smart.proses') }}" class="underline font-bold">Proses SMART</a>. Lihat juga <a href="{{ route('admin.ranking.index') }}" class="underline font-bold">Ranking & Laporan</a>.</p>
     </div>
     @else
-    <div class="flex items-center gap-3 p-4 bg-orange-50 border border-orange-200 rounded-xl">
+    <div class="flex items-center gap-3 p-4 bg-orange-50 border border-orange-200 rounded-xl mt-4">
         <svg class="w-6 h-6 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
         <p class="text-orange-800 text-sm">Masih ada nilai yang belum diisi. Tombol hitung SMART akan aktif setelah semua nilai lengkap.</p>
     </div>
     @endif
 
     {{-- Filter --}}
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mt-4">
         <form method="GET" action="{{ route('admin.monitoring.nilai') }}" class="flex flex-wrap gap-3 items-center">
             <select name="tim" onchange="this.form.submit()"
-                class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                class="pl-3 pr-10 py-2 min-w-[160px] border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Semua Tim</option>
                 @foreach($timList as $t)
                 <option value="{{ $t->id }}" {{ request('tim') == $t->id ? 'selected' : '' }}>
@@ -134,7 +129,7 @@
                 @endforeach
             </select>
             <select name="status" onchange="this.form.submit()"
-                class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                class="pl-3 pr-10 py-2 min-w-[160px] border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Semua Status</option>
                 <option value="lengkap" {{ request('status') == 'lengkap' ? 'selected' : '' }}>Lengkap</option>
                 <option value="belum_c5" {{ request('status') == 'belum_c5' ? 'selected' : '' }}>Belum C5</option>
@@ -148,13 +143,13 @@
     </div>
 
     {{-- Tabel --}}
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden pb-32">
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-200">
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mitra</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mitra & Justifikasi</th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tim</th>
                         <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C1</th>
                         <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C2</th>
@@ -177,29 +172,54 @@
                     @endphp
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $idx + 1 }}</td>
+                        
                         <td class="px-4 py-3">
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <p class="text-sm font-medium text-gray-900">{{ $row['nama'] }}</p>
+                                
+                                {{-- TOOLTIP JUSTIFIKASI --}}
+                                @if(!empty($row['alasan_pengusulan']))
+                                <div class="relative group cursor-help">
+                                    <span class="bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-300 shadow-sm flex items-center gap-1 transition-all group-hover:bg-amber-200">
+                                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                                        Justifikasi
+                                    </span>
+                                    
+                                    <div class="absolute top-full left-0 mt-2 hidden group-hover:block w-80 z-50 animate-in fade-in duration-200">
+                                        <div class="bg-gray-900 text-white text-xs rounded-xl p-3.5 shadow-2xl border border-gray-700 relative">
+                                            <p class="font-bold text-amber-400 mb-2 border-b border-gray-700 pb-1.5 uppercase tracking-tighter">Catatan Ketua Tim:</p>
+                                            <div class="text-gray-200 italic leading-relaxed space-y-2">
+                                                @php
+                                                    $alasanFormatted = preg_replace('/\[Dari Peringkat #(\d+)\]/', '<span class="inline-block bg-red-500 text-white px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider mr-1 shadow-sm not-italic">RANK #$1</span>', $row['alasan_pengusulan']);
+                                                @endphp
+                                                {!! $alasanFormatted !!}
+                                            </div>
+                                            <div class="absolute -top-1.5 left-6 w-3 h-3 bg-gray-900 transform rotate-45 border-t border-l border-gray-700"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
+
+                                {{-- BADGE PERNAH TELADAN DIKEMBALIKAN DISINI --}}
                                 @if($row['pernah_menang'])
-                                <span class="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan</span>
+                                <span class="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-semibold border border-red-200">🏆 Pernah Teladan</span>
                                 @endif
                             </div>
-                            <p class="text-xs text-gray-400 font-mono">{{ $row['kode_mitra'] }}</p>
+                            <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $row['kode_mitra'] }}</p>
                         </td>
+
                         <td class="py-4 px-4 border-b border-gray-100">
-    <div class="flex flex-wrap gap-1">
-        @php 
-            // UBAH $r menjadi $row di sini
-            $daftarTim = is_array($row['tim']) ? $row['tim'] : [$row['tim']]; 
-        @endphp
-        @foreach($daftarTim as $namaTim)
-            <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md border border-blue-200">
-                {{ $namaTim }}
-            </span>
-        @endforeach
-    </div>
-</td>
-                        {{-- C1 --}}
+                            <div class="flex flex-wrap gap-1">
+                                @php 
+                                    $daftarTim = is_array($row['tim']) ? $row['tim'] : [$row['tim']]; 
+                                @endphp
+                                @foreach($daftarTim as $namaTim)
+                                    <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md border border-blue-200">
+                                        {{ $namaTim }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        </td>
                         <td class="px-3 py-3 text-center">
                             @if($row['c1'])
                             <span class="text-sm font-semibold text-gray-900">{{ $row['c1'] }}</span>
@@ -207,7 +227,6 @@
                             <span class="text-gray-300 text-lg">—</span>
                             @endif
                         </td>
-                        {{-- C2 --}}
                         <td class="px-3 py-3 text-center">
                             @if($row['c2'])
                             <span class="text-sm font-semibold text-gray-900">{{ $row['c2'] }}</span>
@@ -215,7 +234,6 @@
                             <span class="text-gray-300 text-lg">—</span>
                             @endif
                         </td>
-                        {{-- C3 --}}
                         <td class="px-3 py-3 text-center">
                             @if($row['c3'])
                             <span class="text-sm font-semibold text-gray-900">{{ $row['c3'] }}</span>
@@ -223,13 +241,11 @@
                             <span class="text-gray-300 text-lg">—</span>
                             @endif
                         </td>
-                        {{-- C4 otomatis --}}
                         <td class="px-3 py-3 text-center">
                             <span class="text-sm font-semibold {{ $row['c4'] > 0 ? 'text-blue-700' : 'text-gray-300' }}">
                                 {{ $row['c4'] }}
                             </span>
                         </td>
-                        {{-- C5 --}}
                         <td class="px-3 py-3 text-center">
                             @if($row['c5'])
                             <span class="text-sm font-semibold text-gray-900">{{ $row['c5'] }}</span>
@@ -237,9 +253,8 @@
                             <span class="text-gray-300 text-lg">—</span>
                             @endif
                         </td>
-                        {{-- Status --}}
                         <td class="px-4 py-3 text-center">
-                            <span class="px-2 py-1 text-xs font-semibold rounded-full {{ $statusBadge['class'] }}">
+                            <span class="px-2 py-1 text-[10px] font-bold uppercase rounded-full {{ $statusBadge['class'] }}">
                                 {{ $statusBadge['label'] }}
                             </span>
                         </td>
