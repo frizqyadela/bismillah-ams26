@@ -93,19 +93,19 @@ class SupervisorController extends Controller
                                         ->orderBy('ranking_final')
                                         ->get()
                                         ->keyBy('id_mitra');
-
+ 
         $sudahKonfirmasi = $konfirmasi->count() > 0;
-
+ 
         $semuaUsulan = Usulan::with(['mitra', 'tim'])
                             ->where('id_periode', $periode->id)
                             ->get()
                             ->sortBy('mitra.nama')
                             ->values();
-
+ 
         $top5Sistem = $hasil->take(5);
-
+ 
         $idMitraKandidat = $hasil->pluck('id_mitra');
-
+ 
         // LOGIKA FILTER PERNAH MENANG (Cek semua periode SEBELUM periode saat ini)
         $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
                             ->where('status_teladan', true)
@@ -115,7 +115,7 @@ class SupervisorController extends Controller
                             })
                             ->pluck('id_mitra')
                             ->unique();
-
+ 
         return view('supervisor.ranking', compact(
             'periode', 'hasil', 'kriteria', 'konfirmasi', 'sudahKonfirmasi',
             'semuaUsulan', 'top5Sistem', 'pernahMenang'
@@ -126,7 +126,7 @@ class SupervisorController extends Controller
     {
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
-
+ 
         $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)
                                              ->where('status_teladan', true)
                                              ->exists();
@@ -157,7 +157,7 @@ class SupervisorController extends Controller
                 'catatan'        => $h->catatan_override ?? null,
             ]);
         }
-
+ 
         $targetUsers = \App\Models\User::whereIn('role', ['admin', 'ketua_tim', 'tim_keuangan'])->get();
         if ($targetUsers->isNotEmpty()) {
             \Illuminate\Support\Facades\Notification::send($targetUsers, new \App\Notifications\PemenangDiumumkanNotification($periode->nama_periode));
@@ -171,27 +171,27 @@ class SupervisorController extends Controller
     {
         $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
-
+ 
         if ($periode->status === 'selesai') {
             return back()->with('error', 'Periode sudah ditutup. Override tidak dapat dilakukan.');
         }
-
+ 
         $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)
                                              ->where('status_teladan', true)
                                              ->exists();
         if ($sudahKonfirmasi) {
             return back()->with('error', 'Konfirmasi sudah dilakukan dan bersifat final. Override tidak diizinkan.');
         }
-
+ 
         $request->validate([
             'id_mitra_diganti' => 'required|integer|exists:mitra,id',
             'id_mitra_baru'    => 'required|integer|exists:mitra,id|different:id_mitra_diganti',
             'catatan'          => 'required|string|min:10|max:500',
         ]);
-
+ 
         $idMitraDiganti = (int) $request->id_mitra_diganti;
         $idMitraBaru    = (int) $request->id_mitra_baru;
-
+ 
         $hasilDiganti = HasilSmart::with('mitra')
                             ->where('id_periode', $periode->id)
                             ->where('id_mitra', $idMitraDiganti)
@@ -200,31 +200,31 @@ class SupervisorController extends Controller
                             ->where('id_periode', $periode->id)
                             ->where('id_mitra', $idMitraBaru)
                             ->first();
-
+ 
         if (!$hasilDiganti || !$hasilBaru) {
             return back()->with('error', 'Data kandidat tidak ditemukan.');
         }
-
+ 
         $rankingDiganti = $hasilDiganti->ranking;
         $rankingBaru    = $hasilBaru->ranking;
-
+ 
         if ($rankingDiganti > 5) {
             return back()->with('error', 'Mitra yang akan diganti harus berada di Top 5.');
         }
-
+ 
         $namaDiganti = $hasilDiganti->mitra->nama ?? 'Mitra Lama';
         $namaBaru    = $hasilBaru->mitra->nama ?? 'Mitra Baru';
-
+ 
         if ($rankingBaru <= 5) {
             $keterangan = "[SWAP #{$rankingDiganti} ↔ #{$rankingBaru}] {$namaDiganti} ↔ {$namaBaru}: " . $request->catatan;
-
+ 
             $hasilDiganti->update(['ranking' => $rankingBaru,   'catatan_override' => $keterangan]);
             $hasilBaru->update(['ranking'    => $rankingDiganti, 'catatan_override' => $keterangan]);
-
+ 
             $pesan = "Draf Swap berhasil! {$namaDiganti} (#{$rankingDiganti}) ↔ {$namaBaru} (#{$rankingBaru}) telah ditukar.";
         } else {
             $keterangan = "[OVERRIDE #{$rankingDiganti}] {$namaDiganti} diganti {$namaBaru}: " . $request->catatan;
-
+ 
             $hasilDiganti->update([
                 'ranking' => $rankingBaru, 
                 'catatan_override' => $keterangan 
@@ -234,25 +234,25 @@ class SupervisorController extends Controller
                 'ranking' => $rankingDiganti, 
                 'catatan_override' => $keterangan
             ]);
-
+ 
             $pesan = "Draf Override berhasil! {$namaBaru} naik ke posisi #{$rankingDiganti} menggantikan {$namaDiganti}.";
         }
-
+ 
         return redirect()->route('supervisor.ranking')
                          ->with('success', $pesan . ' Anda dapat mengeceknya di tabel sebelum menekan Konfirmasi Final.');
     }
-
+ 
     public function riwayat()
     {
         $periodeList = Periode::whereIn('status', ['aktif', 'selesai'])
                             ->orderBy('tahun', 'desc')->get();
-
+ 
         $tahunDipilih = request('tahun');
-
+ 
         $periodeQuery = Periode::whereIn('status', ['aktif', 'selesai'])
                             ->when($tahunDipilih, fn($q) => $q->where('tahun', $tahunDipilih))
                             ->orderBy('tahun', 'desc')->get();
-
+ 
         $riwayat = collect();
         foreach ($periodeQuery as $p) {
             $teladan = KonfirmasiTeladan::with(['mitra', 'konfirmator'])
@@ -263,27 +263,27 @@ class SupervisorController extends Controller
                 $riwayat[$p->id] = ['periode' => $p, 'teladan' => $teladan];
             }
         }
-
+ 
         return view('supervisor.riwayat', compact('periodeList', 'riwayat', 'tahunDipilih'));
     }
-
+ 
     public function cetakRiwayat(Periode $periode)
     {
         $teladan  = KonfirmasiTeladan::with('mitra')
                                       ->where('id_periode', $periode->id)
                                       ->where('status_teladan', true)
                                       ->orderBy('ranking_final')->get();
-
+ 
         $hasil    = HasilSmart::with('mitra')
                                ->where('id_periode', $periode->id)
                                ->orderBy('ranking')->get()->keyBy('id_mitra');
-
+ 
         $kriteria = Kriteria::where('id_periode', $periode->id)
                             ->where('status_aktif', true)
                             ->orderBy('urutan')->get();
-
+ 
         $hasilAhp = AhpHasilPeriode::where('id_periode', $periode->id)->first();
-
+ 
         $bobotMap = [];
         foreach ($kriteria as $k) {
             if ($k->masuk_ahp) {
@@ -294,9 +294,54 @@ class SupervisorController extends Controller
                 $bobotMap[$k->kode] = round(($k->bobot_tetap ?? 0) * 100, 2);
             }
         }
-
+ 
         return view('admin.laporan.pdf', compact(
             'periode', 'teladan', 'hasil', 'kriteria', 'hasilAhp', 'bobotMap'
         ));
+    }
+
+    public function sensitivitas()
+    {
+        $periode = Periode::where('status', 'aktif')->first();
+        if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
+
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')->get();
+
+        $hasil = HasilSmart::with('mitra')
+                           ->where('id_periode', $periode->id)
+                           ->orderBy('ranking')
+                           ->get();
+
+        if ($hasil->isEmpty()) {
+            return back()->with('error', 'Hasil SMART belum dihitung. Silakan tunggu Admin melakukan perhitungan.');
+        }
+
+        $bobotMap = [];
+        foreach ($kriteria as $k) {
+            if ($k->masuk_ahp) {
+                $ahk = AhpHasilKriteria::where('id_periode', $periode->id)
+                                                ->where('id_kriteria', $k->id)->first();
+                $bobotMap[$k->kode] = $ahk ? (float) $ahk->bobot : 0;
+            } else {
+                $bobotMap[$k->kode] = (float) ($k->bobot_tetap ?? 0);
+            }
+        }
+
+        $mitraData = $hasil->map(function($h) {
+            return [
+                'id_mitra'   => $h->id_mitra,
+                'nama'       => $h->mitra->nama,
+                'kode_mitra' => $h->mitra->kode_mitra,
+                'raw'        => json_decode($h->detail_raw, true),
+                'utility'    => json_decode($h->detail_utility, true), 
+                'ranking_asli' => $h->ranking,
+                'nilai_asli'   => (float) $h->nilai_akhir,
+                'tahun_bergabung' => $h->mitra->tahun_bergabung ?? 2024,
+            ];
+        });
+
+        return view('supervisor.sensitivitas', compact('periode', 'kriteria', 'bobotMap', 'mitraData'));
     }
 }

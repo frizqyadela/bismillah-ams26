@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->user()->role === 'supervisor' ? 'layouts.supervisor' : 'layouts.app')
 @section('title', 'Proses Perhitungan AHP')
 @section('page-title', 'Proses Perhitungan AHP')
 

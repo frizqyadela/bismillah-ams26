@@ -76,6 +76,12 @@
                 </div>
                 <div class="flex gap-2">
                     <button type="button" 
+                            onclick="openRubrikModal({{ json_encode($k) }})"
+                            class="p-1.5 text-amber-500 hover:bg-amber-50 rounded-lg transition"
+                            title="Lihat Rubrik Penilaian">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </button>
+                    <button type="button" 
                             onclick="openEditModal({{ json_encode($k) }})"
                             class="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition"
                             title="Edit Kriteria">
@@ -107,25 +113,56 @@
         <form action="{{ route('admin.periode.simpan-kriteria', $periode->id) }}" method="POST" class="p-6 space-y-4">
             @csrf
  
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Kode <span class="text-red-500">*</span></label>
-                    <input type="text" name="kode" placeholder="C1" maxlength="5"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Pilih Kriteria Preset <span class="text-red-500">*</span></label>
+                    <select id="preset_kriteria" onchange="applyPreset(this.value)"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-amber-50">
+                        <option value="">-- Pilih Kriteria (Preset C1-C5) --</option>
+                        <option value="C1">C1 - Ketepatan Waktu</option>
+                        <option value="C2">C2 - Kualitas Data</option>
+                        <option value="C3">C3 - Sikap</option>
+                        <option value="C4">C4 - Jumlah Kegiatan</option>
+                        <option value="C5">C5 - Nilai Administrasi</option>
+                        <option value="custom">-- Ketik Manual (Kustom) --</option>
+                    </select>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Kriteria <span class="text-red-500">*</span></label>
-                    <input type="text" name="nama" placeholder="Ketepatan Waktu"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kode <span class="text-red-500">*</span></label>
+                        <input type="text" name="kode" id="input_kode" placeholder="C1" maxlength="5" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama <span class="text-red-500">*</span></label>
+                        <input type="text" name="nama" id="input_nama" placeholder="Contoh: Kedisiplinan" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
                 </div>
             </div>
  
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
-                <input type="text" name="deskripsi" placeholder="Penjelasan singkat kriteria"
+                <input type="text" name="deskripsi" id="input_deskripsi" placeholder="Penjelasan singkat kriteria"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
  
+            <div id="pengurang-skor-wrapper" class="hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Pengurang Skor per Hari Terlambat <span class="text-red-500">*</span></label>
+                <div class="flex items-center gap-3">
+                    <input type="number" name="pengurang_skor" id="input_pengurang_skor" value="10" min="1" max="100"
+                        oninput="updateRubrikC1('input')"
+                        class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <span class="text-xs text-gray-500">poin / hari. (Default: 10)</span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Panduan Nilai (Rubrik) — <span class="text-xs text-gray-400">Akan muncul di halaman penilai</span></label>
+                <textarea name="rubrik" id="input_rubrik" rows="3" placeholder="Contoh: 90-100 = Sangat Baik, dst"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Input <span class="text-red-500">*</span></label>
@@ -224,6 +261,22 @@
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
 
+                <div id="edit-pengurang-skor-wrapper" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Pengurang Skor per Hari Terlambat <span class="text-red-500">*</span></label>
+                    <div class="flex items-center gap-3">
+                        <input type="number" name="pengurang_skor" id="edit_pengurang_skor" min="1" max="100"
+                            oninput="updateRubrikC1('edit')"
+                            class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <span class="text-xs text-gray-500">poin / hari</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Panduan Nilai (Rubrik)</label>
+                    <textarea name="rubrik" id="edit_rubrik" rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Input <span class="text-red-500">*</span></label>
@@ -276,18 +329,151 @@
         </div>
     </div>
  
+    {{-- Modal Lihat Rubrik --}}
+    <div id="modal-lihat-rubrik" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="bg-white rounded-xl shadow-xl border border-gray-200 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-amber-50">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-gray-900" id="rubrik-modal-title">Panduan Nilai</h3>
+                </div>
+                <button onclick="closeRubrikModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Isi Rubrik Penilaian:</p>
+                    <div id="rubrik-modal-content" class="text-sm text-gray-700 whitespace-pre-line leading-relaxed"></div>
+                </div>
+                <div class="mt-6">
+                    <button type="button" onclick="closeRubrikModal()"
+                        class="w-full py-2 bg-gray-800 text-white rounded-lg text-sm font-medium hover:bg-gray-900 transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 @push('scripts')
 <script>
 const tipeInfoMap = {
     'manual_ketua':    'Ketua Tim menginput nilai langsung di form penilaian (skala 1–100). Contoh: C2 (Kualitas Data), C3 (Sikap).',
     'manual_keuangan': 'Tim Keuangan menginput nilai langsung di form penilaian (skala 1–100). Contoh: C5 (Administrasi).',
-    'semi_otomatis':   'Ketua Tim menginput tanggal deadline dan tanggal pengumpulan dokumen per mitra. Sistem menghitung nilai otomatis: 100 − (hari telat × 10), minimal 0. Contoh: C1 (Ketepatan Waktu).',
+    'semi_otomatis':   'Ketua Tim menginput tanggal deadline dan tanggal pengumpulan dokumen per mitra. Sistem menghitung nilai otomatis: 100 – (hari telat × {poin}), minimal 0. Contoh: C1 (Ketepatan Waktu).',
     'otomatis':        'Nilai dihitung murni oleh sistem tanpa input apapun dari pengguna. Dihitung dari COUNT keikutsertaan mitra di kegiatan. Contoh: C4 (Jumlah Kegiatan).',
 };
 
+const kriteriaPresets = {
+    'C1': { 
+        nama: 'Ketepatan Waktu', 
+        tipe_input: 'semi_otomatis', 
+        tipe_kriteria: 'benefit', 
+        deskripsi: 'Tingkat kedisiplinan mitra dalam menyelesaikan dan menyerahkan dokumen hasil survei sesuai dengan tenggat waktu (deadline) yang telah ditetapkan.',
+        rubrik: 'Dihitung otomatis oleh sistem:\n• Tepat waktu/Lebih awal: 100\n• Terlambat: 100 - (hari_terlambat * 10)\n• Minimal skor: 0'
+    },
+    'C2': { 
+        nama: 'Kualitas Data', 
+        tipe_input: 'manual_ketua', 
+        tipe_kriteria: 'benefit', 
+        deskripsi: 'Tingkat akurasi, kelengkapan, dan kebenaran data hasil sensus/survei yang dikumpulkan oleh mitra di lapangan.',
+        rubrik: '• 90-100: Data sangat akurat, lengkap, dan bersih dari kesalahan.\n• 75-89: Data baik, terdapat 1-3 kesalahan minor yang tidak fatal.\n• 60-74: Data cukup, banyak kesalahan minor atau ada kesalahan fatal.\n• < 60: Data buruk, banyak kesalahan fatal dan tidak lengkap.'
+    },
+    'C3': { 
+        nama: 'Sikap', 
+        tipe_input: 'manual_ketua', 
+        tipe_kriteria: 'benefit', 
+        deskripsi: 'Evaluasi terhadap etika kerja, kemampuan komunikasi, dan tingkat kooperatif mitra saat berkoordinasi dengan Ketua Tim maupun responden.',
+        rubrik: '• 90-100: Sangat sopan, komunikatif, dan sangat mudah diajak koordinasi.\n• 75-89: Sopan dan kooperatif, namun respon terkadang lambat.\n• 60-74: Kurang komunikatif atau pernah mendapat keluhan dari responden.\n• < 60: Tidak sopan, sulit dihubungi, atau melanggar kode etik BPS.'
+    },
+    'C4': { 
+        nama: 'Jumlah Kegiatan', 
+        tipe_input: 'otomatis', 
+        tipe_kriteria: 'benefit', 
+        deskripsi: 'Total frekuensi keikutsertaan atau rekam jejak (jam terbang) mitra dalam berbagai kegiatan survei BPS pada periode berjalan.',
+        rubrik: 'Dihitung otomatis berdasarkan jumlah surat tugas/kegiatan yang diikuti mitra selama periode ini.'
+    },
+    'C5': { 
+        nama: 'Nilai Administrasi', 
+        tipe_input: 'manual_keuangan', 
+        tipe_kriteria: 'benefit', 
+        deskripsi: 'Tingkat kepatuhan dan kecepatan mitra dalam melengkapi dokumen administrasi pertanggungjawaban, seperti pengembalian BAST (Berita Acara Serah Terima).',
+        rubrik: '• 90-100: Administrasi lengkap dan diserahkan < 3 hari setelah kegiatan.\n• 75-89: Administrasi lengkap, diserahkan 4-7 hari setelah kegiatan.\n• 60-74: Administrasi kurang lengkap atau diserahkan > 7 hari.\n• < 60: Dokumen administrasi hilang atau tidak diserahkan.'
+    },
+};
+
+function applyPreset(code) {
+    const kodeInput = document.getElementById('input_kode');
+    const namaInput = document.getElementById('input_nama');
+    const descInput = document.getElementById('input_deskripsi');
+    const rubrikInput = document.getElementById('input_rubrik');
+    const tipeSelect = document.getElementById('tipe_input');
+
+    if (code === 'custom') {
+        kodeInput.value = '';
+        namaInput.value = '';
+        descInput.value = '';
+        rubrikInput.value = '';
+        kodeInput.readOnly = false;
+        namaInput.readOnly = false;
+        return;
+    }
+
+    const data = kriteriaPresets[code];
+    if (data) {
+        kodeInput.value = code;
+        namaInput.value = data.nama;
+        descInput.value = data.deskripsi;
+        rubrikInput.value = data.rubrik;
+        tipeSelect.value = data.tipe_input;
+        
+        if (code === 'C1') {
+            document.getElementById('input_pengurang_skor').value = 10;
+            updateRubrikC1('input');
+        }
+        
+        // Lock input agar tidak typo (kecuali kustom)
+        kodeInput.readOnly = true;
+        namaInput.readOnly = true;
+
+        handleTipeInput(data.tipe_input);
+    }
+}
+
+function updateRubrikC1(mode) {
+    const pengurang = document.getElementById(mode === 'input' ? 'input_pengurang_skor' : 'edit_pengurang_skor').value || 10;
+    const rubrikArea = document.getElementById(mode === 'input' ? 'input_rubrik' : 'edit_rubrik');
+    const kode = document.getElementById(mode === 'input' ? 'input_kode' : 'edit_kode').value;
+
+    // Hanya update otomatis jika kodenya C1
+    if (kode === 'C1') {
+        rubrikArea.value = `Dihitung otomatis oleh sistem:\n• Tepat waktu/Lebih awal: 100\n• Terlambat: 100 - (hari_terlambat * ${pengurang})\n• Minimal skor: 0`;
+        
+        // Update juga teks bantuan tipe input jika sedang dipilih semi_otomatis
+        const tipeInput = document.getElementById(mode === 'input' ? 'tipe_input' : 'edit_tipe_input').value;
+        if (tipeInput === 'semi_otomatis') {
+            if (mode === 'input') handleTipeInput('semi_otomatis');
+            else handleEditTipeInput('semi_otomatis');
+        }
+    }
+}
+
 function handleTipeInput(val) {
-    const info = document.getElementById('info-tipe');
-    info.textContent = tipeInfoMap[val] || '';
+    const infoElement = document.getElementById('info-tipe');
+    let text = tipeInfoMap[val] || '';
+
+    // Jika semi-otomatis, ganti {poin} dengan nilai asli dari input
+    if (val === 'semi_otomatis') {
+        const poin = document.getElementById('input_pengurang_skor').value || 10;
+        text = text.replace('{poin}', poin);
+    }
+    infoElement.textContent = text;
+
+    // Show/Hide Pengurang Skor (khusus semi-otomatis/C1)
+    document.getElementById('pengurang-skor-wrapper').classList.toggle('hidden', val !== 'semi_otomatis');
 
     const colorMap = {
         'manual_ketua':    'bg-blue-50 text-blue-800 border-blue-200',
@@ -295,7 +481,7 @@ function handleTipeInput(val) {
         'semi_otomatis':   'bg-amber-50 text-amber-800 border-amber-200',
         'otomatis':        'bg-green-50 text-green-800 border-green-200',
     };
-    info.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (colorMap[val] || 'bg-blue-50 text-blue-800 border-blue-200');
+    infoElement.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (colorMap[val] || 'bg-blue-50 text-blue-800 border-blue-200');
 }
 
 function toggleBobot(val) {
@@ -314,6 +500,8 @@ function openEditModal(kriteria) {
     document.getElementById('edit_kode').value = kriteria.kode;
     document.getElementById('edit_nama').value = kriteria.nama;
     document.getElementById('edit_deskripsi').value = kriteria.deskripsi || '';
+    document.getElementById('edit_rubrik').value = kriteria.rubrik || '';
+    document.getElementById('edit_pengurang_skor').value = kriteria.pengurang_skor || 10;
     document.getElementById('edit_tipe_input').value = kriteria.tipe_input;
     document.getElementById('edit_tipe_kriteria').value = kriteria.tipe_kriteria;
     document.getElementById('edit_masuk_ahp').value = kriteria.masuk_ahp ? "1" : "0";
@@ -331,19 +519,39 @@ function closeEditModal() {
 }
 
 function handleEditTipeInput(val) {
-    const info = document.getElementById('edit-info-tipe');
-    info.textContent = tipeInfoMap[val] || '';
+    const infoElement = document.getElementById('edit-info-tipe');
+    let text = tipeInfoMap[val] || '';
+
+    if (val === 'semi_otomatis') {
+        const poin = document.getElementById('edit_pengurang_skor').value || 10;
+        text = text.replace('{poin}', poin);
+    }
+    infoElement.textContent = text;
+
+    // Show/Hide Pengurang Skor (khusus semi-otomatis/C1)
+    document.getElementById('edit-pengurang-skor-wrapper').classList.toggle('hidden', val !== 'semi_otomatis');
+
     const colorMap = {
         'manual_ketua':    'bg-blue-50 text-blue-800 border-blue-200',
         'manual_keuangan': 'bg-yellow-50 text-yellow-800 border-yellow-200',
         'semi_otomatis':   'bg-amber-50 text-amber-800 border-amber-200',
         'otomatis':        'bg-green-50 text-green-800 border-green-200',
     };
-    info.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (colorMap[val] || 'bg-blue-50 text-blue-800 border-blue-200');
+    infoElement.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (colorMap[val] || 'bg-blue-50 text-blue-800 border-blue-200');
 }
 
 function toggleEditBobot(val) {
     document.getElementById('edit-bobot-tetap-wrapper').classList.toggle('hidden', val === '1');
+}
+
+function openRubrikModal(kriteria) {
+    document.getElementById('rubrik-modal-title').textContent = `Rubrik: ${kriteria.nama} (${kriteria.kode})`;
+    document.getElementById('rubrik-modal-content').textContent = kriteria.rubrik || 'Belum ada panduan nilai untuk kriteria ini.';
+    document.getElementById('modal-lihat-rubrik').classList.remove('hidden');
+}
+
+function closeRubrikModal() {
+    document.getElementById('modal-lihat-rubrik').classList.add('hidden');
 }
 </script>
 @endpush

@@ -100,9 +100,13 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0
+                                <div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-100 shadow-sm
                                     {{ $roleColors[$a->role] ?? 'bg-gray-100 text-gray-600' }}">
-                                    <span class="text-xs font-bold">{{ strtoupper(substr($a->nama, 0, 1)) }}</span>
+                                    @if($a->foto)
+                                        <img src="{{ asset('storage/' . $a->foto) }}" class="w-full h-full object-cover">
+                                    @else
+                                        <span class="text-xs font-bold">{{ strtoupper(substr($a->nama, 0, 1)) }}</span>
+                                    @endif
                                 </div>
                                 <div>
                                     <p class="text-sm font-medium text-gray-900 {{ !$a->status_aktif ? 'line-through text-gray-400' : '' }}">

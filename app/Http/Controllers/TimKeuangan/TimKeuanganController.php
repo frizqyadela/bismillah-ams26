@@ -110,8 +110,10 @@ class TimKeuanganController extends Controller
         $nilaiAda = PenilaianAdministrasi::where('id_periode', $periode->id)
                                          ->get();
  
+        $kriteria = \App\Models\Kriteria::where('id_periode', $periode->id)->get();
+        
         return view('tim-keuangan.penilaian', compact(
-            'periode', 'kandidat', 'nilaiAda', 'faseStatus', 'fase4', 'isLocked'
+            'periode', 'kandidat', 'nilaiAda', 'faseStatus', 'fase4', 'isLocked', 'kriteria'
         ));
     }
  

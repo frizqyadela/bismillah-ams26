@@ -9,6 +9,14 @@
 @extends($layout)
 @section('title', 'Profil Saya')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+<style>
+    .cropper-container { width: 100% !important; }
+    .cropper-view-box, .cropper-face { border-radius: 50%; }
+</style>
+@endpush
+
 @section('content')
 <div class="max-w-2xl mx-auto space-y-6">
 
@@ -40,52 +48,140 @@
     @endif
 
     {{-- Info Akun --}}
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6" 
+         x-data="{ 
+            deleteModalOpen: false,
+            cropModalOpen: false,
+            closeCropModal() {
+                this.cropModalOpen = false;
+                if(window.cropper) window.cropper.destroy();
+                document.getElementById('foto').value = '';
+            }
+         }"
+         @open-crop.window="cropModalOpen = true"
+         @close-crop.window="closeCropModal()">
+        
         <h2 class="text-base font-bold text-gray-900 mb-4">Informasi Akun</h2>
-        <div class="flex items-center gap-4 mb-5">
-            <div class="w-16 h-16 bg-[#002b6a] rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
-                {{ strtoupper(substr($user->nama, 0, 1)) }}
+        
+        <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-5" id="main-profile-form">
+            @csrf
+            @method('PATCH')
+
+            <div class="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-gray-100">
+                <div class="relative">
+                    <div class="w-24 h-24 rounded-full overflow-hidden border-4 border-gray-100 shadow-sm bg-blue-100 flex items-center justify-center text-blue-700 text-3xl font-bold" id="profile-preview-container">
+                        @if($user->foto)
+                            <img src="{{ asset('storage/' . $user->foto) }}" class="w-full h-full object-cover" id="profile-preview">
+                        @else
+                            <span id="initials-preview">{{ strtoupper(substr($user->nama, 0, 1)) }}</span>
+                            <img src="" class="w-full h-full object-cover hidden" id="profile-preview">
+                        @endif
+                    </div>
+                    
+                    {{-- Tombol Kamera (Langsung Buka File) --}}
+                    <label for="foto_input" class="absolute bottom-0 right-0 bg-blue-600 text-white p-2 rounded-full shadow-lg cursor-pointer hover:bg-blue-700 transition-all hover:scale-110 z-20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        {{-- Input file asli tanpa 'name' agar tidak dikirim mentah-mentah --}}
+                        <input type="file" id="foto_input" class="hidden" accept="image/*" onchange="previewImage(this)">
+                    </label>
+
+                    {{-- Input tersembunyi untuk menampung hasil crop (Base64) --}}
+                    <input type="hidden" name="foto_cropped" id="foto_cropped">
+
+                    {{-- Tombol Hapus (Kecil di samping jika ada foto) --}}
+                    @if($user->foto)
+                    <button type="button" @click="deleteModalOpen = true" class="absolute -top-1 -right-1 bg-red-500 text-white p-1.5 rounded-full shadow-md hover:bg-red-600 transition-all z-20">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    @endif
+                </div>
+
+                {{-- Modal Konfirmasi Hapus --}}
+                <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-[100] overflow-y-auto">
+                    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                        <div x-show="deleteModalOpen" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 transition-opacity" aria-hidden="true">
+                            <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+                        </div>
+                        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                        <div x-show="deleteModalOpen" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" class="inline-block align-middle bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm sm:w-full">
+                            <div class="bg-white px-6 pt-6 pb-4">
+                                <div class="sm:flex sm:items-start">
+                                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                                        <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                    </div>
+                                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                                        <h3 class="text-lg leading-6 font-bold text-gray-900">Hapus Foto Profil?</h3>
+                                        <div class="mt-2">
+                                            <p class="text-sm text-gray-500">Tindakan ini akan menghapus foto profil Anda secara permanen.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-4 sm:flex sm:flex-row-reverse gap-2">
+                                <button type="button" @click="document.getElementById('delete-foto-form').submit()" class="w-full inline-flex justify-center rounded-xl border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-bold text-white hover:bg-red-700 focus:outline-none sm:w-auto sm:text-sm transition-colors">
+                                    Ya, Hapus Foto
+                                </button>
+                                <button type="button" @click="deleteModalOpen = false" class="mt-3 w-full inline-flex justify-center rounded-xl border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm transition-colors">
+                                    Batal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Modal Cropping Foto --}}
+                <div x-show="cropModalOpen" x-cloak class="fixed inset-0 z-[110] overflow-y-auto">
+                    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                        <div class="fixed inset-0 bg-gray-900/80 backdrop-blur-md transition-opacity"></div>
+                        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                        <div class="inline-block align-middle bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                            <div class="bg-white px-6 pt-6 pb-4">
+                                <h3 class="text-lg leading-6 font-bold text-gray-900 mb-4 text-center">Atur Posisi Foto</h3>
+                                <div class="max-h-[60vh] overflow-hidden rounded-xl bg-gray-50 flex items-center justify-center">
+                                    <img id="cropper-image" src="" class="max-w-full block">
+                                </div>
+                                <p class="text-[10px] text-gray-500 mt-3 text-center italic">Geser dan sesuaikan agar foto Anda berada di tengah lingkaran.</p>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-4 flex flex-col sm:flex-row-reverse gap-2">
+                                <button type="button" id="crop-button" class="w-full inline-flex justify-center rounded-xl px-6 py-2.5 bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 focus:outline-none transition-all shadow-md">
+                                    Terapkan & Simpan
+                                </button>
+                                <button type="button" @click="closeCropModal()" class="w-full inline-flex justify-center rounded-xl border border-gray-300 px-6 py-2.5 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none transition-all">
+                                    Batal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center sm:text-left">
+                    <p class="text-sm font-bold text-gray-900">Foto Profil</p>
+                    <p class="text-xs text-gray-500 mb-2">Klik ikon kamera untuk mengunggah foto baru.</p>
+                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-100 text-blue-700">
+                        {{ str_replace('_', ' ', $user->role) }}
+                    </span>
+                </div>
             </div>
-            <div>
-                <p class="text-lg font-bold text-gray-900">{{ $user->nama }}</p>
-                <p class="text-sm text-gray-500">{{ $user->username }}</p>
-                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 mt-1 inline-block">
-                    {{ match($user->role) {
-                        'admin'        => 'Administrator',
-                        'ketua_tim'    => 'Ketua Tim',
-                        'tim_keuangan' => 'Tim Keuangan',
-                        'supervisor'   => 'Kepala BPS',
-                        default        => $user->role
-                    } }}
-                </span>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" name="nama" value="{{ old('nama', $user->nama) }}" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <input type="text" name="username" value="{{ old('username', $user->username) }}" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
             </div>
-        </div>
-        <div class="grid grid-cols-2 gap-4 text-sm border-t border-gray-100 pt-4">
-            <div>
-                <p class="text-xs text-gray-400">Nama Lengkap</p>
-                <p class="font-medium text-gray-900">{{ $user->nama }}</p>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition shadow-sm">
+                    Simpan Perubahan Profil
+                </button>
             </div>
-            <div>
-                <p class="text-xs text-gray-400">Username</p>
-                <p class="font-medium text-gray-900">{{ $user->username }}</p>
-            </div>
-            <div>
-                <p class="text-xs text-gray-400">Role</p>
-                <p class="font-medium text-gray-900">
-                    {{ match($user->role) {
-                        'admin'        => 'Administrator',
-                        'ketua_tim'    => 'Ketua Tim',
-                        'tim_keuangan' => 'Tim Keuangan',
-                        'supervisor'   => 'Kepala BPS',
-                        default        => $user->role
-                    } }}
-                </p>
-            </div>
-            <div>
-                <p class="text-xs text-gray-400">Bergabung</p>
-                <p class="font-medium text-gray-900">{{ $user->created_at->format('d M Y') }}</p>
-            </div>
-        </div>
+        </form>
     </div>
 
     {{-- Ganti Password --}}
@@ -156,12 +252,86 @@
 </div>
 
 @push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 <script>
+let cropper;
+
 function togglePass(inputId, iconId) {
     const input = document.getElementById(inputId);
     input.type = input.type === 'password' ? 'text' : 'password';
 }
+
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            const cropImage = document.getElementById('cropper-image');
+            cropImage.src = e.target.result;
+            
+            // Buka Modal via Event
+            window.dispatchEvent(new CustomEvent('open-crop'));
+
+            setTimeout(() => {
+                if(cropper) cropper.destroy();
+                cropper = new Cropper(cropImage, {
+                    aspectRatio: 1,
+                    viewMode: 1,
+                    autoCropArea: 1,
+                    dragMode: 'move',
+                    responsive: true,
+                    background: false
+                });
+            }, 250);
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+document.getElementById('crop-button').addEventListener('click', function() {
+    console.log('Tombol terapkan diklik');
+    if (!cropper) return;
+
+    try {
+        const canvas = cropper.getCroppedCanvas({
+            width: 500,
+            height: 500
+        });
+
+        // Ambil data base64
+        const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+        
+        // Simpan ke input hidden
+        document.getElementById('foto_cropped').value = dataURL;
+
+        // Tampilkan preview di halaman profil
+        const preview = document.getElementById('profile-preview');
+        const initials = document.getElementById('initials-preview');
+        
+        if(preview) {
+            preview.src = dataURL;
+            preview.classList.remove('hidden');
+        }
+        if(initials) initials.classList.add('hidden');
+
+        // Tutup Modal via Event
+        window.dispatchEvent(new CustomEvent('close-crop'));
+
+        cropper.destroy();
+        cropper = null;
+    } catch (error) {
+        console.error('Terjadi kesalahan saat cropping:', error);
+        alert('Maaf, gagal memproses gambar.');
+    }
+});
 </script>
 @endpush
+
+{{-- Form Tersembunyi untuk Hapus Foto --}}
+<form id="delete-foto-form" action="{{ route('profile.foto.destroy') }}" method="POST" class="hidden">
+    @csrf
+    @method('DELETE')
+</form>
 
 @endsection

@@ -110,7 +110,7 @@
                                 <span class="text-xs text-amber-600 font-medium">🔒 Terkunci</span>
                                 @elseif(!$fase2Tutup)
                                 <button type="button"
-                                    onclick="openModal({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ $namaBulan[$bulan] }} {{ $periode->tahun }}', '{{ route('ketua-tim.assign-bulk', $k->id) }}')"
+                                    onclick="openModal({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ $namaBulan[$bulan] }} {{ $periode->tahun }}', '{{ route('ketua-tim.assign-bulk', $k->id) }}', {{ $bulan }}, {{ $periode->tahun }})"
                                     class="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
                                     Assign Mitra
                                 </button>
@@ -308,10 +308,17 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-function openModal(kegiatanId, namaKegiatan, bulanTahun, url) {
+function openModal(kegiatanId, namaKegiatan, bulanTahun, url, bulan, tahun) {
     currentKegiatanId = kegiatanId;
     currentUrl = url;
     
+    // Tentukan tanggal minimum (tanggal 1 di bulan kegiatan)
+    const minDateStr = tahun + '-' + String(bulan).padStart(2, '0') + '-01';
+    
+    // Setel minDate untuk picker global dan semua baris
+    if(fpGlobal) fpGlobal.set('minDate', minDateStr);
+    Object.values(fpRows).forEach(fp => fp.set('minDate', minDateStr));
+
     const infoKegiatan = dataAssign[kegiatanId] || {};
     selectedMitra = new Set(Object.keys(infoKegiatan).map(Number));
 

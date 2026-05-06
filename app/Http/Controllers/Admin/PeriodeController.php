@@ -41,6 +41,13 @@ class PeriodeController extends Controller
     // ── Langkah 1: Form buat periode baru ───────────────────────
     public function create()
     {
+        // CEK: Apakah ada periode yang masih berstatus DRAFT?
+        $draftPeriode = Periode::where('status', 'draft')->first();
+        if ($draftPeriode) {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Gagal! Anda masih memiliki periode yang belum selesai dikonfigurasi ('.$draftPeriode->nama_periode.'). Selesaikan draft tersebut terlebih dahulu sebelum membuat periode baru.');
+        }
+
         $tahunBaru = date('Y');
         
         // Hitung batch untuk tahun ini
@@ -66,15 +73,18 @@ class PeriodeController extends Controller
     {
         $tahunSekarang = date('Y');
 
+        $existingCount = Periode::where('tahun', $request->tahun)->count();
+        $urutanSeharusnya = "AMS " . $request->tahun . ($existingCount > 0 ? "-" . ($existingCount + 1) : "");
+
         $request->validate([
             'tahun'        => 'required|integer|in:' . $tahunSekarang,
             'nama_periode' => [
                 'required', 
                 'string', 
                 'unique:periode,nama_periode',
-                function ($attribute, $value, $fail) use ($request) {
-                    if (!str_contains($value, (string)$request->tahun)) {
-                        $fail('Nama periode harus mengandung angka tahun yang sesuai (' . $request->tahun . ').');
+                function ($attribute, $value, $fail) use ($request, $urutanSeharusnya) {
+                    if ($value !== $urutanSeharusnya) {
+                        $fail('Nama periode tidak boleh melompat atau tidak sesuai urutan. Nama yang seharusnya adalah: ' . $urutanSeharusnya);
                     }
                 }
             ],
@@ -83,6 +93,12 @@ class PeriodeController extends Controller
             'nama_periode.unique' => 'Nama periode "'.$request->nama_periode.'" sudah ada di sistem.',
         ]);
  
+        // CEK KEMBALI: Pastikan tidak ada draft saat menyimpan (guard backend)
+        if (Periode::where('status', 'draft')->exists()) {
+            return redirect()->route('admin.periode.index')
+                             ->with('error', 'Gagal Simpan! Sistem mendeteksi ada draft periode lain yang sedang berjalan.');
+        }
+
         $periode = Periode::create([
             'tahun'        => $request->tahun,
             'nama_periode' => $request->nama_periode,
@@ -108,6 +124,8 @@ class PeriodeController extends Controller
                         'deskripsi'    => $k->deskripsi,
                         'tipe_input'   => $k->tipe_input,
                         'tipe_kriteria'=> $k->tipe_kriteria,
+                        'rubrik'       => $k->rubrik,
+                        'pengurang_skor'=> $k->pengurang_skor,
                         'masuk_ahp'    => $k->masuk_ahp,
                         'bobot_tetap'  => $k->bobot_tetap,
                         'urutan'       => $k->urutan,
@@ -172,6 +190,8 @@ class PeriodeController extends Controller
             'kode'          => strtoupper($request->kode),
             'nama'          => $request->nama,
             'deskripsi'     => $request->deskripsi,
+            'rubrik'        => $request->rubrik,
+            'pengurang_skor'=> $request->pengurang_skor ?? 10,
             'tipe_input'    => $request->tipe_input,
             'tipe_kriteria' => $request->tipe_kriteria,
             'masuk_ahp'     => $request->masuk_ahp,
@@ -216,6 +236,8 @@ class PeriodeController extends Controller
             'kode'          => strtoupper($request->kode),
             'nama'          => $request->nama,
             'deskripsi'     => $request->deskripsi,
+            'rubrik'        => $request->rubrik,
+            'pengurang_skor'=> $request->pengurang_skor ?? 10,
             'tipe_input'    => $request->tipe_input,
             'tipe_kriteria' => $request->tipe_kriteria,
             'masuk_ahp'     => $request->masuk_ahp,

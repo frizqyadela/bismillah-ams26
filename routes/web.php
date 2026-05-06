@@ -24,11 +24,12 @@ require __DIR__.'/auth.php';
 
 Route::get('/', function () {
     $totalMitra = \App\Models\Mitra::where('status_aktif', true)->count();
-    return view('landing', compact('totalMitra'));
+    $periodeAktif = \App\Models\Periode::where('status', 'aktif')->first();
+    return view('landing', compact('totalMitra', 'periodeAktif'));
 })->name('landing');
 
 // ── Admin ────────────────────────────────────────────────────
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin', 'prevent-back'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboard::class, 'index'])->name('dashboard');
 
     Route::get('/mitra/template', [MitraController::class, 'downloadTemplate'])->name('mitra.template');
@@ -59,15 +60,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/periode/{periode}', [PeriodeController::class, 'update'])->name('periode.update');
     Route::delete('/periode/{periode}', [PeriodeController::class, 'destroy'])->name('periode.destroy');
     Route::get('/kriteria', [KriteriaController::class, 'index'])->name('kriteria.index');
+    Route::patch('/kriteria/{id}/update-rubrik', [KriteriaController::class, 'updateRubrik'])->name('kriteria.update-rubrik');
     Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
     Route::get('/riwayat/{periode}/cetak', [LaporanController::class, 'cetakRiwayat'])->name('riwayat.cetak');
     Route::post('/periode/{periode}/reset-data', [PeriodeController::class, 'resetData'])->name('periode.reset-data');
     Route::get('/monitoring/nilai', [MonitoringController::class, 'nilai'])->name('monitoring.nilai');
     Route::post('/smart/hitung', [SmartController::class, 'hitung'])->name('smart.hitung');
-    // Route untuk download proses SMART
     Route::get('/smart/download', [SmartController::class, 'downloadProsesSmart'])->name('smart.download');
     Route::get('/smart/proses', [SmartController::class, 'proses'])->name('smart.proses');
     Route::get('/ranking', [LaporanController::class, 'index'])->name('ranking.index');
+    Route::get('/smart/sensitivitas', [SmartController::class, 'sensitivitas'])->name('smart.sensitivitas');
     Route::post('/periode/{periode}/tutup', [PeriodeController::class, 'tutup'])->name('periode.tutup');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/arsip/{periode}', [LaporanController::class, 'arsip'])->name('laporan.arsip');
@@ -81,7 +83,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 });
 
 // ── Ketua Tim ────────────────────────────────────────────────
-Route::middleware(['auth', 'role:ketua_tim'])->prefix('ketua-tim')->name('ketua-tim.')->group(function () {
+Route::middleware(['auth', 'role:ketua_tim', 'prevent-back'])->prefix('ketua-tim')->name('ketua-tim.')->group(function () {
     Route::get('/dashboard', [KetuaTimController::class, 'dashboard'])->name('dashboard');
     Route::get('/kegiatan', [KetuaTimController::class, 'kegiatan'])->name('kegiatan');
     Route::post('/kegiatan/{kegiatan}/tandai', [KetuaTimController::class, 'tandaiMitra'])->name('tandai-mitra');
@@ -99,7 +101,7 @@ Route::middleware(['auth', 'role:ketua_tim'])->prefix('ketua-tim')->name('ketua-
 });
 
 // ── Tim Keuangan ─────────────────────────────────────────────
-Route::middleware(['auth', 'role:tim_keuangan'])->prefix('tim-keuangan')->name('tim-keuangan.')->group(function () {
+Route::middleware(['auth', 'role:tim_keuangan', 'prevent-back'])->prefix('tim-keuangan')->name('tim-keuangan.')->group(function () {
     Route::get('/dashboard', [TimKeuanganController::class, 'dashboard'])->name('dashboard');
     Route::get('/penilaian', [TimKeuanganController::class, 'penilaian'])->name('penilaian');
     Route::post('/penilaian', [TimKeuanganController::class, 'simpanC5'])->name('simpan-c5');
@@ -108,17 +110,20 @@ Route::middleware(['auth', 'role:tim_keuangan'])->prefix('tim-keuangan')->name('
 });
 
 // ── Supervisor ───────────────────────────────────────────────
-Route::middleware(['auth', 'role:supervisor'])->prefix('supervisor')->name('supervisor.')->group(function () {
+Route::middleware(['auth', 'role:supervisor', 'prevent-back'])->prefix('supervisor')->name('supervisor.')->group(function () {
     Route::get('/dashboard', [SupervisorController::class, 'dashboard'])->name('dashboard');
     Route::get('/ranking', [SupervisorController::class, 'ranking'])->name('ranking');
     Route::post('/konfirmasi', [SupervisorController::class, 'konfirmasi'])->name('konfirmasi');
     Route::post('/override', [SupervisorController::class, 'override'])->name('override');
     Route::get('/riwayat', [SupervisorController::class, 'riwayat'])->name('riwayat');
     Route::get('/riwayat/{periode}/cetak', [SupervisorController::class, 'cetakRiwayat'])->name('riwayat.cetak');
+    Route::get('/sensitivitas', [SupervisorController::class, 'sensitivitas'])->name('sensitivitas');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/foto', [ProfileController::class, 'destroyFoto'])->name('profile.foto.destroy');
     Route::put('/profile/ganti-password', [ProfileController::class, 'gantiPassword'])->name('profile.ganti-password');
 
     // --- Route untuk menandai notifikasi sudah dibaca ---

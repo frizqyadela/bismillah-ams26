@@ -431,8 +431,8 @@
             <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col">
                 <div class="flex items-center justify-between mb-5 flex-shrink-0">
                     <div>
-                        <h3 class="font-bold text-gray-900">Tren Nilai Rata-rata per Periode</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Perkembangan kualitas mitra lintas tahun</p>
+                        <h3 class="font-bold text-gray-900">Tren Nilai Rata-rata SMART</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Perkembangan kualitas mitra antar periode</p>
                     </div>
                     <span class="px-3 py-1 bg-teal-50 border border-teal-200 text-teal-700 text-xs font-bold uppercase tracking-wider rounded-full">Tren</span>
                 </div>
@@ -588,32 +588,21 @@ new Chart(document.getElementById('chartRadar'), {
 new Chart(document.getElementById('chartTren'), {
     type: 'line',
     data: {
-        labels: {!! json_encode($biTren->pluck('tahun')) !!},
+        labels: {!! json_encode($biTren->pluck('nama')) !!},
         datasets: [
             {
-                label: 'Rata-rata C1',
-                data: {!! json_encode($biTren->pluck('c1_avg')) !!},
-                borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)',
-                borderWidth: 3, tension: 0.4, pointRadius: 4, fill: true,
-            },
-            {
-                label: 'Rata-rata C2',
-                data: {!! json_encode($biTren->pluck('c2_avg')) !!},
-                borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)',
-                borderWidth: 3, tension: 0.4, pointRadius: 4, fill: true,
-            },
-            {
-                label: 'Rata-rata C3',
-                data: {!! json_encode($biTren->pluck('c3_avg')) !!},
-                borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,0.1)',
-                borderWidth: 3, tension: 0.4, pointRadius: 4, fill: true,
-            },
-            {
-                label: 'Rata-rata C5',
-                data: {!! json_encode($biTren->pluck('c5_avg')) !!},
-                borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)',
-                borderWidth: 3, tension: 0.4, pointRadius: 4, fill: true,
-            },
+                label: 'Rata-rata Nilai SMART',
+                data: {!! json_encode($biTren->pluck('smart_avg')) !!},
+                borderColor: '#3b82f6', 
+                backgroundColor: 'rgba(59,130,246,0.1)',
+                borderWidth: 4, 
+                tension: 0.3, 
+                pointRadius: 6, 
+                pointBackgroundColor: '#3b82f6',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                fill: true,
+            }
         ]
     },
     options: {

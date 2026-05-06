@@ -34,7 +34,7 @@
         <div class="p-6 border-b border-gray-200">
             <h2 class="text-lg font-bold text-gray-900">Langkah 4 — Atur Jadwal Sub-Periode</h2>
             <p class="text-sm text-gray-500 mt-1">
-                Atur jadwal untuk periode <span class="font-semibold text-blue-700">AMS {{ $periode->tahun }}</span>.
+                Atur jadwal untuk periode <span class="font-semibold text-blue-700">{{ $periode->nama_periode }}</span>.
                 Sistem akan buka/tutup fase otomatis sesuai tanggal.
             </p>
         </div>
@@ -155,7 +155,7 @@
                 </a>
                 <button type="submit" @if($smartDihitung ?? false) disabled @endif
                     class="flex-1 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
-                    Aktifkan Periode AMS {{ $periode->tahun }} 🎉
+                    Aktifkan Periode {{ $periode->nama_periode }} 🎉
                 </button>
             </div>
         </form>

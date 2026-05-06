@@ -147,19 +147,22 @@
                 
                 {{-- Tombol lanjutkan setup jika draft --}}
                 @if($p->status === 'draft')
-                    @if($p->kriteria_count === 0)
+                    {{-- Tombol Utama: Selalu Kelola Kriteria --}}
                     <a href="{{ route('admin.periode.kriteria', $p->id) }}"
-                       class="px-3 py-1.5 text-sm bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">
-                        Lanjutkan Setup
+                       class="px-3 py-1.5 text-sm bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        Kelola Kriteria
                     </a>
-                    @elseif(!$ahpValid)
+
+                    {{-- Tombol Sekunder: Muncul jika kriteria sudah cukup --}}
+                    @if($p->kriteria_count >= 2 && !$ahpValid)
                     <a href="{{ route('admin.periode.ahp', $p->id) }}"
-                       class="px-3 py-1.5 text-sm bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition">
+                       class="px-3 py-1.5 text-sm border border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition">
                         Isi AHP
                     </a>
-                    @elseif(!$faseDone)
+                    @elseif($ahpValid && !$faseDone)
                     <a href="{{ route('admin.periode.jadwal', $p->id) }}"
-                       class="px-3 py-1.5 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                       class="px-3 py-1.5 text-sm border border-blue-500 text-blue-600 rounded-lg hover:bg-blue-50 transition">
                         Atur Jadwal
                     </a>
                     @endif
@@ -207,28 +210,56 @@
         {{-- Progress setup --}}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="flex items-center gap-2 p-3 rounded-lg {{ $p->kriteria_count > 0 ? 'bg-green-50' : 'bg-gray-50' }}">
-                <span class="text-lg">{{ $p->kriteria_count > 0 ? '✅' : '⬜' }}</span>
+                <span class="text-lg">
+                    @if($p->kriteria_count > 0)
+                        {{ $p->status === 'selesai' ? '✔️' : ($p->status === 'aktif' ? '🟢' : '✅') }}
+                    @else
+                        ⬜
+                    @endif
+                </span>
                 <div>
                     <p class="text-xs font-medium text-gray-700">Kriteria</p>
                     <p class="text-xs text-gray-500">{{ $p->kriteria_count }} kriteria</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 p-3 rounded-lg {{ $ahpValid ? 'bg-green-50' : 'bg-gray-50' }}">
-                <span class="text-lg">{{ $ahpValid ? '✅' : '⬜' }}</span>
+                <span class="text-lg">
+                    @if($ahpValid)
+                        {{ $p->status === 'selesai' ? '✔️' : ($p->status === 'aktif' ? '🟢' : '✅') }}
+                    @else
+                        ⬜
+                    @endif
+                </span>
                 <div>
                     <p class="text-xs font-medium text-gray-700">Bobot AHP</p>
                     <p class="text-xs text-gray-500">{{ $ahpValid ? 'Valid' : 'Belum' }}</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 p-3 rounded-lg {{ $faseDone ? 'bg-green-50' : 'bg-gray-50' }}">
-                <span class="text-lg">{{ $faseDone ? '✅' : '⬜' }}</span>
+                <span class="text-lg">
+                    @if($faseDone)
+                        {{ $p->status === 'selesai' ? '✔️' : ($p->status === 'aktif' ? '🟢' : '✅') }}
+                    @else
+                        ⬜
+                    @endif
+                </span>
                 <div>
                     <p class="text-xs font-medium text-gray-700">Jadwal Fase</p>
                     <p class="text-xs text-gray-500">{{ $faseDone ? 'Sudah diatur' : 'Belum' }}</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 p-3 rounded-lg {{ $p->status !== 'draft' ? 'bg-green-50' : 'bg-gray-50' }}">
-                <span class="text-lg">{{ $p->status !== 'draft' ? '✅' : '⬜' }}</span>
+                <span class="text-lg">
+                    @if($p->status === 'selesai')
+                        ✔️
+                    @elseif($p->status === 'aktif')
+                        🟢
+                    @elseif($p->status === 'draft')
+                        ⬜
+                    @else
+                        ✅
+                    @endif
+                </span>
                 <div>
                     <p class="text-xs font-medium text-gray-700">Status</p>
                     <p class="text-xs text-gray-500">{{ ucfirst($p->status) }}</p>

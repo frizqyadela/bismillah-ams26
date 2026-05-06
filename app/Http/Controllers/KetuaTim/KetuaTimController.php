@@ -15,6 +15,7 @@ use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\HasilSmart;
+use App\Models\Kriteria;
 use Carbon\Carbon;
 use App\Exports\NilaiKandidatTimExport;
 use Maatwebsite\Excel\Facades\Excel;
@@ -527,13 +528,11 @@ class KetuaTimController extends Controller
                                 ->get()
                                 ->keyBy('id_mitra');
 
-        $dikunci = Usulan::where('id_periode', $periode->id)
-                        ->where('id_tim', $tim->id)
-                        ->where('dikunci', 1)
-                        ->exists();
-
+        $kriteria = Kriteria::where('id_periode', $periode->id)->get();
+        $dikunci  = HasilSmart::where('id_periode', $periode->id)->exists();
+        
         return view('ketua-tim.nilai', compact(
-            'tim', 'periode', 'fase4', 'faseStatus', 'kandidat', 'nilaiAda', 'dikunci'
+            'tim', 'periode', 'fase4', 'faseStatus', 'kandidat', 'nilaiAda', 'dikunci', 'kriteria'
         ));
     }
  
@@ -632,7 +631,10 @@ class KetuaTimController extends Controller
             ->get()
             ->groupBy('id_kegiatan');
 
-        return view('ketua-tim.pengumpulan', compact('tim', 'periode', 'kegiatan', 'kegiatanMitraMap', 'fase2Tutup'));
+        $kriteriaC1 = Kriteria::where('id_periode', $periode->id)->where('kode', 'C1')->first();
+        $pengurangSkor = $kriteriaC1->pengurang_skor ?? 10;
+
+        return view('ketua-tim.pengumpulan', compact('tim', 'periode', 'kegiatan', 'kegiatanMitraMap', 'fase2Tutup', 'pengurangSkor'));
     }
 
     public function simpanPengumpulan(Request $request)
@@ -711,6 +713,26 @@ class KetuaTimController extends Controller
                 return back()->with('error', "Gagal! $namaM sudah mengumpulkan dokumen.");
             }
         }
+
+        // --- VALIDASI TANGGAL DEADLINE ---
+        $bulanAngka = [
+            'Januari' => 1, 'Februari' => 2, 'Maret' => 3, 'April' => 4, 'Mei' => 5, 'Juni' => 6,
+            'Juli' => 7, 'Agustus' => 8, 'September' => 9, 'Oktober' => 10, 'November' => 11, 'Desember' => 12
+        ];
+        $targetBulan = $bulanAngka[$kegiatan->bulan] ?? 1;
+        $targetTahun = $kegiatan->tahun_kegiatan;
+        $minDate = \Carbon\Carbon::create($targetTahun, $targetBulan, 1, 0, 0, 0);
+
+        foreach ($deadlines as $idMitra => $dl) {
+            if ($dl && in_array($idMitra, $mitraIds)) {
+                $deadlineDate = \Carbon\Carbon::parse($dl);
+                if ($deadlineDate->lt($minDate)) {
+                    $namaM = Mitra::find($idMitra)->nama ?? 'Mitra';
+                    return back()->with('error', "Tanggal deadline untuk $namaM tidak valid. Kegiatan ini dilaksanakan pada {$kegiatan->bulan} {$kegiatan->tahun_kegiatan}, sehingga deadline tidak boleh sebelum bulan tersebut.");
+                }
+            }
+        }
+        // ---------------------------------
 
         if (!empty($toDelete)) {
             DetailKegiatanMitra::where('id_kegiatan', $kegiatan->id)->where('id_tim', $tim->id)->whereIn('id_mitra', $toDelete)->delete();

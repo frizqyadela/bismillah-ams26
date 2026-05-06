@@ -7,7 +7,7 @@ class Kriteria extends Model
 {
     protected $table = 'kriteria';
     protected $fillable = [
-        'id_periode', 'kode', 'nama', 'deskripsi',
+        'id_periode', 'kode', 'nama', 'deskripsi', 'rubrik', 'pengurang_skor',
         'tipe_input', 'tipe_kriteria', 'masuk_ahp', 'bobot_tetap', 'urutan', 'status_aktif'
     ];
 

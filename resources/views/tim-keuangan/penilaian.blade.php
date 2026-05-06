@@ -150,14 +150,8 @@
         </button>
         
         <div id="panduan-content" class="mt-4 space-y-4">
-            <div class="p-3 bg-gray-50 rounded-lg text-xs leading-relaxed text-gray-600 border-l-4 border-blue-500">
-                <ul class="space-y-2">
-                    <li>• <strong>90–100:</strong> Semua dokumen dikembalikan tepat waktu dan lengkap, tidak ada revisi</li>
-                    <li>• <strong>75–89:</strong> Dokumen lengkap, keterlambatan maksimal 3 hari dari deadline</li>
-                    <li>• <strong>60–74:</strong> Dokumen lengkap namun terlambat 4–7 hari, atau ada sedikit kekurangan</li>
-                    <li>• <strong>45–59:</strong> Dokumen tidak lengkap atau terlambat lebih dari 1 minggu</li>
-                    <li>• <strong>1–44:</strong> Dokumen tidak dikembalikan atau sangat tidak lengkap</li>
-                </ul>
+            <div class="p-4 bg-gray-50 rounded-lg text-sm leading-relaxed text-gray-700 border-l-4 border-blue-500 whitespace-pre-line font-medium">
+                {!! $kriteria->where('kode', 'C5')->first()->rubrik ?? 'Belum ada panduan penilaian.' !!}
             </div>
 
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">

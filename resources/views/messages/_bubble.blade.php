@@ -4,7 +4,16 @@
 <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }} mb-4 msg-bubble" data-msg-id="{{ $msg->id }}">
     <div class="max-w-[75%]">
         <div class="px-4 py-2 rounded-2xl text-sm shadow-sm {{ $isMe ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-gray-100 text-gray-800 rounded-tl-none' }}">
-            {!! nl2br(e($msg->content)) !!}
+            @if($msg->image)
+                <div class="mb-2 -mx-1">
+                    <a href="{{ asset('storage/' . $msg->image) }}" target="_blank">
+                        <img src="{{ asset('storage/' . $msg->image) }}" alt="Image" class="rounded-lg max-w-full h-auto cursor-pointer hover:opacity-90 transition shadow-sm">
+                    </a>
+                </div>
+            @endif
+            @if($msg->content)
+                {!! nl2br(e($msg->content)) !!}
+            @endif
         </div>
         <p class="text-[10px] text-gray-400 mt-1 {{ $isMe ? 'text-right' : 'text-left' }}">
             {{ $msg->created_at->format('H:i') }}

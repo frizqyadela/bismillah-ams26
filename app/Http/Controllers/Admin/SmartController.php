@@ -78,6 +78,7 @@ class SmartController extends Controller
                 'nama'       => $u->mitra->nama,
                 'kode_mitra' => $u->mitra->kode_mitra ?? '-',
                 'nama_tim'   => $u->tim->nama_tim ?? '-', 
+                'tahun_bergabung' => $u->mitra->tahun_bergabung ?? date('Y'),
             ];
 
             $kmGroup = $allKms->get($u->id_mitra) ?? collect();
@@ -147,7 +148,24 @@ class SmartController extends Controller
             ];
         }
 
-        uasort($hasil, fn($a, $b) => $b['nilai_akhir'] <=> $a['nilai_akhir']);
+        uasort($hasil, function($a, $b) {
+            // 1. Urutkan berdasarkan nilai akhir (tertinggi)
+            if (abs($b['nilai_akhir'] - $a['nilai_akhir']) > 0.000001) {
+                return $b['nilai_akhir'] <=> $a['nilai_akhir'];
+            }
+            
+            // 2. TIE-BREAKER 1: Jika nilai akhir sama, gunakan C4 (Jumlah Kegiatan) terbanyak
+            $c4a = $a['raw']['C4'] ?? 0;
+            $c4b = $b['raw']['C4'] ?? 0;
+            if ($c4a != $c4b) {
+                return $c4b <=> $c4a;
+            }
+
+            // 3. TIE-BREAKER 2: Jika masih sama, gunakan Tahun Bergabung (Paling Lama/Senior)
+            $tahunA = $a['raw']['tahun_bergabung'] ?? 9999;
+            $tahunB = $b['raw']['tahun_bergabung'] ?? 9999;
+            return $tahunA <=> $tahunB; // Makin kecil tahunnya, makin senior
+        });
 
         $ranking = 1;
         foreach ($hasil as $idMitra => $h) {
@@ -280,5 +298,56 @@ class SmartController extends Controller
         $proses['sudahKonfirmasi'] = $sudahKonfirmasi;
 
         return view('admin.ranking.proses', $proses);
+    }
+    /**
+     * Fitur Analisis Sensitivitas (Simulasi Ranking)
+     * Bisa diakses oleh Admin & Supervisor
+     */
+    public function sensitivitas()
+    {
+        $periode = Periode::where('status', 'aktif')->first();
+        if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
+
+        $kriteria = Kriteria::where('id_periode', $periode->id)
+                            ->where('status_aktif', true)
+                            ->orderBy('urutan')->get();
+
+        // Ambil hasil SMART terakhir sebagai basis data awal
+        $hasil = HasilSmart::with('mitra')
+                           ->where('id_periode', $periode->id)
+                           ->orderBy('ranking')
+                           ->get();
+
+        if ($hasil->isEmpty()) {
+            return back()->with('error', 'Hasil SMART belum dihitung. Lakukan perhitungan dulu sebelum simulasi.');
+        }
+
+        // Ambil bobot saat ini (dari AHP atau Bobot Tetap)
+        $bobotMap = [];
+        foreach ($kriteria as $k) {
+            if ($k->masuk_ahp) {
+                $ahk = \App\Models\AhpHasilKriteria::where('id_periode', $periode->id)
+                                                ->where('id_kriteria', $k->id)->first();
+                $bobotMap[$k->kode] = $ahk ? (float) $ahk->bobot : 0;
+            } else {
+                $bobotMap[$k->kode] = (float) ($k->bobot_tetap ?? 0);
+            }
+        }
+
+        // Siapkan data raw mitra untuk diolah di JS
+        $mitraData = $hasil->map(function($h) {
+            return [
+                'id_mitra'   => $h->id_mitra,
+                'nama'       => $h->mitra->nama,
+                'kode_mitra' => $h->mitra->kode_mitra,
+                'raw'        => json_decode($h->detail_raw, true),
+                'utility'    => json_decode($h->detail_utility, true), 
+                'ranking_asli' => $h->ranking,
+                'nilai_asli'   => (float) $h->nilai_akhir,
+                'tahun_bergabung' => $h->mitra->tahun_bergabung ?? 2024,
+            ];
+        });
+
+        return view('admin.smart.sensitivitas', compact('periode', 'kriteria', 'bobotMap', 'mitraData'));
     }
 }

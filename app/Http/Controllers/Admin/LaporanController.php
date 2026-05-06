@@ -32,7 +32,6 @@ class LaporanController extends Controller
         }
 
         return Periode::where('status', 'aktif')
-                      ->orWhere('status', 'selesai')
                       ->orderBy('tahun', 'desc')
                       ->orderBy('id', 'desc')
                       ->first();

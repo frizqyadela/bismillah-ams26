@@ -77,13 +77,20 @@ class MessageController extends Controller
     {
         $request->validate([
             'receiver_id' => 'required|exists:users,id',
-            'content'     => 'required|string|max:5000',
+            'content'     => 'required_without:image|nullable|string|max:5000',
+            'image'       => 'nullable|image|max:5120', // Max 5MB
         ]);
+
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('chat_images', 'public');
+        }
 
         $message = Message::create([
             'sender_id'   => Auth::id(),
             'receiver_id' => $request->receiver_id,
-            'content'     => $request->content,
+            'content'     => $request->content ?? '',
+            'image'       => $imagePath,
         ]);
 
         if ($request->expectsJson()) {

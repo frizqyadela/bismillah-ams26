@@ -69,11 +69,11 @@
             </a>
 
             <p class="menu-section">Konfigurasi</p>
-            <a href="{{ route('admin.periode.index') }}" class="menu-item {{ request()->routeIs('admin.periode*') ? 'active' : '' }}">
+            <a href="{{ route('admin.periode.index') }}" class="menu-item {{ request()->routeIs('admin.periode*') && !request()->routeIs('admin.periode.proses-ahp') && !request()->routeIs('admin.periode.ahp') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
                 <span>Periode Penilaian</span>
             </a>
-            <a href="{{ route('admin.kriteria.index') }}" class="menu-item {{ request()->routeIs('admin.kriteria*') ? 'active' : '' }}">
+            <a href="{{ route('admin.kriteria.index') }}" class="menu-item {{ request()->routeIs('admin.kriteria*') || request()->routeIs('admin.periode.proses-ahp') || request()->routeIs('admin.periode.ahp') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
                 <span>Kriteria</span>
             </a>
@@ -89,12 +89,17 @@
                 <span>Proses SMART</span>
             </a>
 
+            <a href="{{ route('admin.smart.sensitivitas') }}" class="menu-item {{ request()->routeIs('admin.smart.sensitivitas') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+                <span>Simulasi Ranking</span>
+            </a>
+
             <p class="menu-section">Hasil</p>
-            <a href="{{ route('admin.ranking.index') }}" class="menu-item {{ request()->routeIs('admin.ranking*') || request()->routeIs('admin.laporan*') ? 'active' : '' }}">
+            <a href="{{ route('admin.ranking.index') }}" class="menu-item {{ request()->routeIs('admin.ranking*') || (request()->routeIs('admin.laporan*') && !request()->routeIs('admin.laporan.arsip')) ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
                 <span>Ranking & Laporan</span>
             </a>
-            <a href="{{ route('admin.riwayat.index') }}" class="menu-item {{ request()->routeIs('admin.riwayat*') ? 'active' : '' }}">
+            <a href="{{ route('admin.riwayat.index') }}" class="menu-item {{ request()->routeIs('admin.riwayat*') || request()->routeIs('admin.laporan.arsip') ? 'active' : '' }}">
                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
                 <span>Riwayat Pemilihan</span>
             </a>
@@ -103,8 +108,12 @@
 
         <div class="p-3 border-t border-slate-700">
             <div class="flex items-center gap-3 px-2 py-2 mb-2">
-                <div class="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                    {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                <div class="w-9 h-9 bg-blue-500 rounded-full overflow-hidden flex items-center justify-center text-white text-sm font-bold flex-shrink-0 border border-slate-600 shadow-sm">
+                    @if(Auth::user()->foto)
+                        <img src="{{ asset('storage/' . Auth::user()->foto) }}" class="w-full h-full object-cover">
+                    @else
+                        {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                    @endif
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-white text-sm font-semibold truncate">{{ Auth::user()->nama }}</p>
@@ -181,27 +190,23 @@
 
                 {{-- Profil Menu --}}
                 <div class="relative" x-data="{ open: false }">
-                    <button @click="open = !open" class="flex items-center gap-2 hover:opacity-80 transition">
-                        <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm">
-                            {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                    <button @click="open = !open" class="flex items-center gap-2 focus:outline-none focus:ring-0 focus:ring-offset-0 active:scale-95 transition-transform">
+                        <div class="w-8 h-8 bg-blue-600 rounded-full overflow-hidden flex items-center justify-center text-white text-sm font-bold shadow-sm border border-blue-700">
+                            @if(Auth::user()->foto)
+                                <img src="{{ asset('storage/' . Auth::user()->foto) }}" class="w-full h-full object-cover">
+                            @else
+                                {{ strtoupper(substr(Auth::user()->nama, 0, 1)) }}
+                            @endif
                         </div>
                         <span class="hidden sm:block text-sm font-medium text-gray-700">{{ Auth::user()->nama }}</span>
                         <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </button>
                     <div x-show="open" @click.outside="open = false" x-transition.opacity
                          class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50" style="display:none;">
-                        <a href="{{ route('profile.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition">
+                        <a href="{{ route('profile.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition rounded-lg">
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
                             Profil Saya
                         </a>
-                        <div class="border-t border-gray-100 my-1"></div>
-                        <form action="{{ route('logout') }}" method="POST">
-                            @csrf
-                            <button type="submit" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-                                Keluar
-                            </button>
-                        </form>
                     </div>
                 </div>
             </div>

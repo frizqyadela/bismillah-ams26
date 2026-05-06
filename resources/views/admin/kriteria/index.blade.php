@@ -26,15 +26,15 @@
             @endif
 
             @if($smartDihitung ?? false)
-            <button type="button" disabled
-                title="Bobot tidak dapat diubah karena perhitungan SMART sudah dilakukan"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200">
+            <button type="button" 
+                onclick="amsToast({message:'Bobot AHP tidak dapat diubah karena perhitungan SMART sudah dilakukan untuk menjaga integritas data ranking.', type:'warning'})"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium border border-gray-200 hover:bg-gray-200 transition">
                 🔒 Ubah Bobot AHP
             </button>
             @elseif($penilaianDimulai)
-            <button type="button" disabled
-                title="Bobot tidak dapat diubah karena fase pengusulan/penilaian sudah dimulai"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed border border-gray-200">
+            <button type="button"
+                onclick="amsToast({message:'Bobot AHP tidak dapat diubah karena Fase Pengusulan atau Penilaian sedang berlangsung.', type:'warning'})"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium border border-gray-200 hover:bg-gray-200 transition">
                 🔒 Ubah Bobot AHP
             </button>
             @else
@@ -118,6 +118,7 @@
                         <th class="text-left px-3 py-3 text-xs font-semibold text-gray-500 uppercase w-20">Metode</th>
                         <th class="text-right px-3 py-3 text-xs font-semibold text-gray-500 uppercase w-20">Bobot</th>
                         <th class="px-3 py-3 text-xs font-semibold text-gray-500 uppercase w-28">Proporsi</th>
+                        <th class="px-3 py-3 text-xs font-semibold text-gray-500 uppercase w-16 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -182,6 +183,14 @@
                             </div>
                             @endif
                         </td>
+                        <td class="px-3 py-4 text-center">
+                            <button type="button" 
+                                    onclick="openRubrikModal({{ json_encode($k) }})"
+                                    class="p-1.5 text-amber-500 hover:bg-amber-50 rounded-lg transition"
+                                    title="Lihat Rubrik Penilaian">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </button>
+                        </td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -244,9 +253,50 @@
         </div>
     </div>
     @endif
+    
 </div>
-    @push('scripts')
-    <script>
+
+{{-- Modal Lihat Rubrik --}}
+<div id="modal-lihat-rubrik" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-gray-200 w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-amber-50">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                </div>
+                <h3 class="font-bold text-gray-900" id="rubrik-modal-title">Panduan Nilai</h3>
+            </div>
+            <button onclick="closeRubrikModal()" class="text-gray-400 hover:text-gray-600 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="p-6">
+            {{-- Mode View --}}
+            <div id="rubrik-view-mode">
+                <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                    <div class="flex justify-between items-center mb-2">
+                        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Isi Rubrik Penilaian:</p>
+                        <span id="rubrik-pengurang-label" class="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded border border-red-100 font-bold"></span>
+                    </div>
+                    <div id="rubrik-modal-content" class="text-sm text-gray-700 whitespace-pre-line leading-relaxed min-h-[100px]"></div>
+                </div>
+                <div class="mt-6 flex gap-3">
+                    <button type="button" onclick="closeRubrikModal()"
+                        class="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    let currentKriteria = null;
+
     function toggleDetail() {
         const detail  = document.getElementById('detail-ahp');
         const chevron = document.getElementById('icon-chevron');
@@ -262,6 +312,29 @@
             btn.textContent = 'Tampilkan Detail Perhitungan AHP';
         }
     }
-    </script>
-    @endpush
+
+    function openRubrikModal(kriteria) {
+        currentKriteria = kriteria;
+        document.getElementById('rubrik-modal-title').textContent = `Rubrik: ${kriteria.nama} (${kriteria.kode})`;
+        document.getElementById('rubrik-modal-content').textContent = kriteria.rubrik || 'Belum ada panduan nilai untuk kriteria ini.';
+        
+        const pengurangLabel = document.getElementById('rubrik-pengurang-label');
+        if (kriteria.kode === 'C1') {
+            pengurangLabel.textContent = `-${kriteria.pengurang_skor} poin/hari`;
+            pengurangLabel.classList.remove('hidden');
+        } else {
+            pengurangLabel.classList.add('hidden');
+        }
+
+
+        document.getElementById('modal-lihat-rubrik').classList.remove('hidden');
+    }
+
+    function closeRubrikModal() {
+        document.getElementById('modal-lihat-rubrik').classList.add('hidden');
+    }
+
+
+</script>
+@endpush
 @endsection

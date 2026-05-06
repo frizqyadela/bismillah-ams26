@@ -8,6 +8,10 @@
     $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
     // Deteksi mode Read Only: Aktif jika fase 4 sudah lewat atau SMART sudah dihitung
     $isReadOnly = ($faseStatus === 'selesai' || $smartDihitung);
+    
+    // Ambil angka pengurang skor C1 untuk rincian rumus
+    $kriteriaC1 = $kriteria->where('kode', 'C1')->first();
+    $pengurangSkor = $kriteriaC1->pengurang_skor ?? 10;
 @endphp
 
 @if(!$tim || !$periode)
@@ -144,8 +148,8 @@
                                 </button>
                             </div>
                             <div class="text-xs text-green-600 font-normal">(otomatis)</div>
-                            <div id="tt-c1" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
-                                Dihitung otomatis dari deadline vs tanggal pengumpulan. Rumus: 100 − (hari telat × 10), minimal 0. Isi data di halaman "Ketepatan Waktu".
+                            <div id="tt-c1" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
+                                {!! $kriteria->where('kode', 'C1')->first()->rubrik ?? 'Dihitung otomatis.' !!}
                             </div>
                         </th>
 
@@ -159,8 +163,8 @@
                                 </button>
                             </div>
                             <div class="text-xs text-gray-400 font-normal">(1–100)</div>
-                            <div id="tt-c2" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
-                                Tingkat akurasi, kelengkapan, dan kebenaran data hasil sensus/survei yang dikumpulkan mitra
+                            <div id="tt-c2" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
+                                {!! $kriteria->where('kode', 'C2')->first()->rubrik ?? 'Input nilai 1-100' !!}
                             </div>
                         </th>
 
@@ -174,8 +178,8 @@
                                 </button>
                             </div>
                             <div class="text-xs text-gray-400 font-normal">(1–100)</div>
-                            <div id="tt-c3" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
-                                Evaluasi terhadap etika kerja, kemampuan komunikasi, dan tingkat kooperatif mitra saat berkoordinasi
+                            <div id="tt-c3" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
+                                {!! $kriteria->where('kode', 'C3')->first()->rubrik ?? 'Input nilai 1-100' !!}
                             </div>
                         </th>
 
@@ -319,26 +323,14 @@
         <svg id="icon-panduan" class="w-5 h-5 text-gray-400 transition-transform rotate-[-90deg]" fill="currentColor" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
     </button>
     <div id="panduan-content" class="hidden border-t border-gray-200 p-5 space-y-4">
-        <div class="bg-gray-50 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-2">C2 — Kualitas Data:</h3>
-            <ul class="space-y-1 text-sm text-gray-700">
-                <li>• 90–100: Data sangat akurat, lengkap, tidak ada kesalahan</li>
-                <li>• 75–89: Data akurat, kesalahan minor yang mudah diperbaiki</li>
-                <li>• 60–74: Data cukup akurat, beberapa kesalahan perlu koreksi</li>
-                <li>• 45–59: Data kurang akurat, banyak kesalahan</li>
-                <li>• &lt;45: Data tidak akurat, perlu pengumpulan ulang</li>
-            </ul>
+        @foreach($kriteria->whereIn('tipe_input', ['manual_ketua', 'semi_otomatis'])->sortBy('urutan') as $k)
+        <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
+            <h3 class="font-bold text-[#002b6a] mb-2">{{ $k->kode }} — {{ $k->nama }}:</h3>
+            <div class="text-sm text-gray-700 whitespace-pre-line">
+                {!! $k->rubrik ?? 'Belum ada panduan khusus untuk kriteria ini.' !!}
+            </div>
         </div>
-        <div class="bg-gray-50 rounded-lg p-4">
-            <h3 class="font-bold text-gray-900 mb-2">C3 — Sikap:</h3>
-            <ul class="space-y-1 text-sm text-gray-700">
-                <li>• 90–100: Sangat kooperatif, komunikasi excellent, proaktif</li>
-                <li>• 75–89: Kooperatif, komunikasi baik, responsif</li>
-                <li>• 60–74: Cukup kooperatif, komunikasi memadai</li>
-                <li>• 45–59: Kurang kooperatif, perlu dorongan</li>
-                <li>• &lt;45: Tidak kooperatif, sulit dihubungi</li>
-            </ul>
-        </div>
+        @endforeach
     </div>
 </div>
 
@@ -376,7 +368,7 @@ if(isset($kandidat) && !$kandidat->isEmpty()) {
             </button>
         </div>
         <div class="p-4 bg-blue-50 border-b border-blue-100 text-xs text-blue-800">
-            Rumus: <strong>100 - (Hari Terlambat × 10)</strong>. Batas minimal adalah 0. Nilai akhir C1 adalah rata-rata dari seluruh kegiatan di bawah ini.
+            Rumus: <strong>100 - (Hari Terlambat × {{ $pengurangSkor }})</strong>. Batas minimal adalah 0. Nilai akhir C1 adalah rata-rata dari seluruh kegiatan di bawah ini.
         </div>
         <div id="c1-list" class="p-4 space-y-3 max-h-72 overflow-y-auto"></div>
         <div class="p-4 border-t border-gray-200">

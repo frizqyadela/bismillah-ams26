@@ -67,7 +67,7 @@
             </div>
             <div class="bg-white rounded-lg p-3 border border-blue-200">
                 <div class="font-semibold text-orange-700 mb-1">⚠️ Terlambat N hari</div>
-                <div class="font-mono text-lg font-bold">= 100 − (N × 10)</div>
+                <div class="font-mono text-lg font-bold">= 100 − (N × {{ $pengurangSkor }})</div>
                 <div class="text-xs text-gray-500 mt-1">minimal 0</div>
             </div>
             <div class="bg-white rounded-lg p-3 border border-blue-200">
@@ -177,7 +177,8 @@
                                         <input type="date"
                                             name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
                                             value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
-                                            class="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $terkunci ? 'bg-gray-100 cursor-not-allowed text-center' : 'bg-white text-left' }}"
+                                            data-min-date="{{ \Carbon\Carbon::create($periode->tahun, $k->bulan, 1)->format('Y-m-d') }}"
+                                            class="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $terkunci ? 'bg-gray-100 cursor-not-allowed text-center' : 'bg-white text-left' }} date-picker"
                                             {{ $terkunci ? 'disabled' : '' }}
                                             onchange="updateC1Preview({{ $km->id }}, this)">
                                         
@@ -301,6 +302,7 @@ document.querySelectorAll('input[type="date"]').forEach(function(el) {
         defaultDate: savedVal || null,
         locale: 'id',
         allowInput: true,
+        minDate: el.getAttribute('data-min-date') || null,
         onChange: function(selectedDates, dateStr) {
             if (kmId !== null) updateC1Preview(kmId, el);
         }

@@ -50,4 +50,22 @@ class KriteriaController extends Controller
             'periode', 'kriteria', 'hasilKriteria', 'hasilPeriode', 'penilaianDimulai', 'ahpValid', 'smartDihitung'
         ));
     }
+
+    public function updateRubrik(\Illuminate\Http\Request $request, $id)
+    {
+        $request->validate([
+            'rubrik' => 'required|string',
+            'pengurang_skor' => 'required|numeric|min:0'
+        ]);
+
+        $kriteria = Kriteria::findOrFail($id);
+        $kriteria->rubrik = $request->rubrik;
+        $kriteria->pengurang_skor = $request->pengurang_skor;
+        $kriteria->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rubrik berhasil diperbarui'
+        ]);
+    }
 }

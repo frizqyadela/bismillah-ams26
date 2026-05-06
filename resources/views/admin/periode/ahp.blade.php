@@ -61,7 +61,7 @@
             @endforeach
         </div>
         <div class="mt-4 flex justify-between items-center">
-            <p class="text-sm text-green-700">Ingin mengubah bobot? Isi ulang form di bawah.</p>
+            <p class="text-sm text-green-700">Ingin mengubah bobot? Klik tombol "Hitung Kembali Skala Saaty" di samping</p>
             <div class="flex items-center gap-2">
                 {{-- TOMBOL HITUNG KEMBALI --}}
                 <button type="button" 

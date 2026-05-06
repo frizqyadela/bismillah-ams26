@@ -39,138 +39,266 @@
 <body class="bg-white">
 
 {{-- ═══════ NAVBAR ═══════ --}}
-<nav class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            {{-- Tambahan: Logo UNAND di samping BPS --}}
-            <div class="flex items-center -space-x-2">
-                <img src="{{ asset('images/logo_bps.png') }}" alt="Logo BPS" class="w-10 h-10 object-contain relative z-10">
-                <img src="{{ asset('images/logo_unand.png') }}" alt="Logo UNAND" class="w-9 h-9 object-contain" onerror="this.style.display='none'">
-            </div>
+<nav id="navbar" class="fixed w-full z-50 transition-all duration-500 px-4 pt-4">
+    <div class="max-w-7xl mx-auto bg-white/70 backdrop-blur-xl border border-white/20 shadow-lg rounded-2xl px-6 py-3 flex items-center justify-between">
+        {{-- Logo --}}
+        <a href="#" class="flex items-center gap-3 group">
+            <img src="{{ asset('images/logo_bps.png') }}" 
+                 alt="Logo BPS" 
+                 class="w-12 h-auto object-contain group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
             <div>
-                <p class="font-bold text-gray-900 text-sm leading-tight">BPS Kota Padang</p>
-                <p class="text-gray-400 text-xs">Sistem AMS</p>
+                <span class="block text-sm font-black text-blue-900 tracking-tight leading-none uppercase">BPS Kota Padang</span>
+                <span class="block text-[10px] font-bold text-blue-500/70 tracking-widest uppercase mt-0.5">Sistem AMS</span>
             </div>
+        </a>
+
+        {{-- Desktop Menu --}}
+        <div class="hidden lg:flex items-center gap-8">
+            <a href="#tentang" class="nav-link text-sm font-bold text-blue-900/60 hover:text-[#002b6a] transition relative py-1">Tentang</a>
+            <a href="#fitur" class="nav-link text-sm font-bold text-blue-900/60 hover:text-[#002b6a] transition relative py-1">Fitur</a>
+            <a href="#alur" class="nav-link text-sm font-bold text-blue-900/60 hover:text-[#002b6a] transition relative py-1">Alur Sistem</a>
+            <a href="#kriteria" class="nav-link text-sm font-bold text-blue-900/60 hover:text-[#002b6a] transition relative py-1">Kriteria</a>
         </div>
-        <div class="hidden md:flex items-center gap-6 text-sm text-gray-600">
-            <a href="#tentang" class="nav-link hover:text-blue-700">Tentang</a>
-            <a href="#fitur" class="nav-link hover:text-blue-700">Fitur</a>
-            <a href="#alur" class="nav-link hover:text-blue-700">Alur Sistem</a>
-            <a href="#kriteria" class="nav-link hover:text-blue-700">Kriteria</a>
-        </div>
-        <div class="flex items-center gap-2">
-            <a href="{{ route('publik.hasil') }}"
-               class="px-4 py-2 text-sm text-blue-700 border border-blue-300 rounded-lg hover:bg-blue-50 transition font-medium">
+
+        {{-- Buttons --}}
+        <div class="flex items-center gap-3">
+            <a href="{{ route('publik.hasil') }}" 
+               class="hidden sm:flex items-center gap-2 px-5 py-2.5 bg-blue-50 text-blue-700 text-xs font-black rounded-xl border border-blue-100 hover:bg-blue-100 transition-all active:scale-95">
                 🏆 Hasil AMS
             </a>
-            <a href="{{ route('login') }}"
-               class="px-4 py-2 text-sm text-white rounded-lg font-medium transition"
-               style="background:#002b6a">
+            
+            <a href="{{ route('login') }}" 
+               class="px-6 py-2.5 bg-[#002b6a] text-white text-xs font-black rounded-xl hover:bg-[#001f4f] transition-all shadow-lg shadow-blue-900/20 active:scale-95">
                 Masuk
             </a>
         </div>
     </div>
 </nav>
 
+<style>
+    .nav-link {
+        color: rgba(30, 58, 138, 0.6); /* Blue-900 with opacity */
+        transition: all 0.3s ease;
+    }
+
+    .nav-link:hover, .nav-link:active {
+        color: #002b6a !important;
+    }
+
+    .nav-link::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 0;
+        height: 2px;
+        background: #002b6a;
+        transition: width 0.3s ease;
+        border-radius: 2px;
+    }
+    .nav-link:hover::after {
+        width: 100%;
+    }
+    
+    /* Navbar Scroll Effect */
+    .nav-scrolled {
+        padding-top: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+    .nav-scrolled > div {
+        border-radius: 0 !important;
+        background: rgba(255, 255, 255, 0.9) !important;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+        max-width: 100% !important;
+    }
+</style>
+
+<script>
+    window.addEventListener('scroll', function() {
+        const nav = document.getElementById('navbar');
+        if (window.scrollY > 50) {
+            nav.classList.add('nav-scrolled');
+        } else {
+            nav.classList.remove('nav-scrolled');
+        }
+    });
+</script>
+
 {{-- ═══════ HERO ═══════ --}}
-<section class="hero-bg min-h-screen flex items-center pt-16 relative overflow-hidden">
-    <div class="absolute inset-0 opacity-10">
-        <div class="absolute top-20 left-10 w-64 h-64 border-4 border-white rounded-full"></div>
-        <div class="absolute bottom-10 right-20 w-96 h-96 border-4 border-white rounded-full"></div>
-        <div class="absolute top-1/2 right-1/4 w-32 h-32 border-4 border-white"></div>
+<section class="hero-bg min-h-screen flex items-center pt-24 relative overflow-hidden">
+    {{-- Animated Background Shapes --}}
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-[-10%] left-[-5%] w-[40%] h-[40%] bg-blue-400/20 rounded-full blur-[120px] animate-pulse"></div>
+        <div class="absolute bottom-[-10%] right-[-5%] w-[40%] h-[40%] bg-blue-600/20 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s"></div>
+        <div class="absolute top-[20%] right-[10%] w-64 h-64 border border-white/10 rounded-full rotate-12 animate-[spin_20s_linear_infinite]"></div>
+        <div class="absolute bottom-[20%] left-[10%] w-48 h-48 border border-white/5 rounded-lg -rotate-12 animate-[spin_15s_linear_infinite]"></div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 py-20 relative z-10">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+
+    <div class="max-w-6xl mx-auto px-4 py-16 relative z-10 w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            {{-- Content Left --}}
             <div class="text-white fade-up delay-1">
-                <div class="inline-flex items-center gap-2 px-4 py-2 bg-white/20 rounded-full text-sm text-blue-100 mb-6 backdrop-blur-sm">
-                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-                    Sistem Aktif — AMS {{ date('Y') }}
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 border border-white/20 rounded-full text-xs font-bold text-blue-100 mb-8 backdrop-blur-md">
+                    <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-yellow-500"></span>
+                    </span>
+                    SISTEM AKTIF
                 </div>
-                <h1 class="text-4xl lg:text-5xl font-bold leading-tight mb-4">
-                    Anugrah Mitra<br>
-                    <span class="text-yellow-300">Statistik</span>
+                
+                <h1 class="text-5xl lg:text-7xl font-extrabold leading-[1.1] mb-6 tracking-tight">
+                    <span class="text-white">Anugerah Mitra</span><br>
+                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 via-orange-400 to-yellow-400 animate-gradient-x">
+                        Statistik
+                    </span>
                 </h1>
-                <p class="text-blue-100 text-lg mb-3">Badan Pusat Statistik Kota Padang</p>
-                <p class="text-blue-200 text-base leading-relaxed mb-8 max-w-lg">
-                    Sistem Pendukung Keputusan berbasis metode <strong class="text-white">AHP</strong> dan <strong class="text-white">SMART</strong> untuk pemilihan mitra statistik teladan terbaik secara objektif, transparan, dan akuntabel.
+                
+                <p class="text-blue-100 text-xl font-medium mb-4 italic opacity-90">Badan Pusat Statistik Kota Padang</p>
+                
+                <p class="text-blue-200/80 text-lg leading-relaxed mb-10 max-w-lg border-l-2 border-yellow-400/50 pl-6">
+                    Mewujudkan pemilihan mitra teladan yang <span class="text-white font-bold underline decoration-yellow-400/50 underline-offset-4">Objektif</span> dan <span class="text-white font-bold underline decoration-yellow-400/50 underline-offset-4">Transparan</span> melalui integrasi metode ilmiah AHP & SMART.
                 </p>
-                <div class="flex flex-wrap gap-3">
+
+                <div class="flex flex-wrap gap-4">
                     <a href="{{ route('publik.hasil') }}"
-                       class="inline-flex items-center gap-2 px-6 py-3 bg-yellow-400 text-yellow-900 rounded-xl font-bold hover:bg-yellow-300 transition shadow-lg">
-                        🏆 Lihat Hasil AMS {{ date('Y') }}
+                       class="group relative inline-flex items-center gap-3 px-8 py-4 bg-yellow-400 text-yellow-950 rounded-2xl font-bold hover:bg-yellow-300 transition-all shadow-[0_0_20px_rgba(250,204,21,0.3)] hover:scale-105 active:scale-95 overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
+                        <span class="text-xl">🏆</span>
+                        Lihat Hasil AMS
                     </a>
                     <a href="#tentang"
-                       class="inline-flex items-center gap-2 px-6 py-3 bg-white/20 text-white rounded-xl font-medium hover:bg-white/30 transition backdrop-blur-sm">
+                       class="inline-flex items-center gap-2 px-8 py-4 bg-white/5 border border-white/20 text-white rounded-2xl font-semibold hover:bg-white/10 transition-all backdrop-blur-md hover:border-white/40">
                         Pelajari Sistem
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+                        <svg class="w-5 h-5 group-hover:translate-y-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </a>
                 </div>
             </div>
-            <div class="hidden lg:flex justify-center fade-up delay-2">
-                <div class="relative w-[420px] h-[380px]">
 
-                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-white/5 border border-white/10"></div>
-                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-52 h-52 rounded-full bg-white/5 border border-white/10"></div>
-
-                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                        <svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect x="60" y="140" width="40" height="55" rx="4" fill="#FFD700" opacity="0.9"/>
-                            <rect x="25" y="158" width="38" height="37" rx="4" fill="#C0C0C0" opacity="0.85"/>
-                            <rect x="97" y="163" width="38" height="32" rx="4" fill="#CD7F32" opacity="0.85"/>
-                            <text x="80" y="172" text-anchor="middle" fill="white" font-size="16" font-weight="bold">1</text>
-                            <text x="44" y="182" text-anchor="middle" fill="white" font-size="14" font-weight="bold">2</text>
-                            <text x="116" y="184" text-anchor="middle" fill="white" font-size="14" font-weight="bold">3</text>
-                            <circle cx="80" cy="105" r="16" fill="#FFF3CD"/>
-                            <path d="M55 140 Q80 125 105 140" fill="#4CAF50" opacity="0.9"/>
-                            <polygon points="80,62 83,72 94,72 85,78 88,89 80,83 72,89 75,78 66,72 77,72" fill="#FFD700"/>
-                            <circle cx="44" cy="118" r="13" fill="#FFE4B5"/>
-                            <path d="M24 155 Q44 142 64 155" fill="#5C85D6" opacity="0.85"/>
-                            <circle cx="116" cy="122" r="13" fill="#FFE4B5"/>
-                            <path d="M96 158 Q116 145 136 158" fill="#E57373" opacity="0.85"/>
-                            <circle cx="80" cy="82" r="6" fill="#FFD700" opacity="0.6"/>
+            {{-- Visual Right: Sophisticated Statistics Dashboard --}}
+            <div class="hidden lg:block relative fade-up delay-2">
+                <div class="relative w-full aspect-square max-w-[500px] mx-auto">
+                    {{-- Decorative Data Nodes Background --}}
+                    <div class="absolute inset-0 z-0 opacity-20">
+                        <svg class="w-full h-full" viewBox="0 0 400 400">
+                            <circle cx="200" cy="200" r="180" stroke="white" stroke-width="0.5" fill="none" stroke-dasharray="4 8" />
+                            <circle cx="200" cy="200" r="120" stroke="white" stroke-width="0.5" fill="none" stroke-dasharray="2 4" />
+                            <line x1="200" y1="20" x2="200" y2="380" stroke="white" stroke-width="0.5" />
+                            <line x1="20" y1="200" x2="380" y2="200" stroke="white" stroke-width="0.5" />
                         </svg>
                     </div>
 
-                    <div class="absolute top-2 right-0 bg-white rounded-2xl shadow-2xl px-4 py-3 min-w-[130px]">
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="text-yellow-400 text-lg">🏆</span>
-                            <span class="text-xs font-bold text-gray-700">Mitra Teladan</span>
+                    {{-- Main Analytics Card --}}
+                    <div class="relative z-10 bg-white/5 backdrop-blur-2xl border border-white/20 rounded-[32px] p-8 shadow-2xl overflow-hidden animate-[float_6s_ease-in-out_infinite]">
+                        <div class="flex items-center justify-between mb-8">
+                            <div>
+                                <h4 class="text-white font-bold text-lg">Real-time Analysis</h4>
+                                <p class="text-blue-300 text-[10px] uppercase tracking-widest font-bold">Engine: AHP + SMART</p>
+                            </div>
+                            <div class="flex gap-1">
+                                <div class="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping"></div>
+                                <div class="w-1.5 h-1.5 rounded-full bg-green-400"></div>
+                            </div>
                         </div>
-                        <p class="text-2xl font-bold text-[#002b6a]">Top 5</p>
-                        <p class="text-xs text-gray-400">Terpilih AMS {{ date('Y') }}</p>
-                    </div>
 
-                    <div class="absolute top-16 -left-2 bg-white rounded-2xl shadow-2xl px-4 py-3">
-                        <p class="text-xs text-gray-400 mb-1">Metode Bobot</p>
-                        <p class="text-xl font-bold text-[#002b6a]">AHP</p>
-                        <div class="flex gap-1 mt-1">
-                            <div class="w-6 h-2 bg-[#002b6a] rounded-full"></div>
-                            <div class="w-4 h-2 bg-blue-300 rounded-full"></div>
-                            <div class="w-3 h-2 bg-blue-200 rounded-full"></div>
+                        {{-- Radar / Spider Web Chart Simulation --}}
+                        <div class="relative h-48 flex items-center justify-center mb-8">
+                            <svg class="w-40 h-40 transform -rotate-90">
+                                {{-- Pentagons --}}
+                                <polygon points="80,10 146,58 121,135 39,135 14,58" fill="none" stroke="white" stroke-width="0.5" opacity="0.3" transform="translate(20,20) scale(1)" />
+                                <polygon points="80,10 146,58 121,135 39,135 14,58" fill="none" stroke="white" stroke-width="0.5" opacity="0.2" transform="translate(50,50) scale(0.6)" />
+                                {{-- Data Shape --}}
+                                <polygon points="80,25 130,65 110,120 50,110 30,70" fill="url(#grad1)" fill-opacity="0.6" stroke="#fbbf24" stroke-width="2" transform="translate(20,20)">
+                                    <animate attributeName="points" dur="4s" repeatCount="infinite"
+                                        values="80,25 130,65 110,120 50,110 30,70; 80,15 140,50 115,130 45,120 20,60; 80,25 130,65 110,120 50,110 30,70" />
+                                </polygon>
+                                <defs>
+                                    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:1" />
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            {{-- Labels --}}
+                            <span class="absolute top-0 text-[9px] text-white/60 font-bold uppercase">Ketepatan</span>
+                            <span class="absolute bottom-0 text-[9px] text-white/60 font-bold uppercase">Sikap</span>
+                            <span class="absolute right-0 text-[9px] text-white/60 font-bold uppercase">Kualitas</span>
+                            <span class="absolute left-0 text-[9px] text-white/60 font-bold uppercase">Disiplin</span>
+                        </div>
+
+                        {{-- Stats Grid --}}
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-white/5 rounded-2xl p-4 border border-white/10 group hover:bg-white/10 transition">
+                                <p class="text-blue-200 text-[10px] mb-1 font-bold">PERIODE AKTIF</p>
+                                <div class="flex items-end gap-1">
+                                    <span class="text-xl font-black text-white">AMS 2026</span>
+                                </div>
+                            </div>
+                            <div class="bg-white/5 rounded-2xl p-4 border border-white/10 group hover:bg-white/10 transition">
+                                <p class="text-blue-200 text-[10px] mb-1 font-bold">STATUS AHP</p>
+                                <div class="flex items-end gap-1">
+                                    <span class="text-xl font-black text-green-400 uppercase">Konsisten</span>
+                                    <span class="text-green-500 mb-0.5 ml-1">✓</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="absolute bottom-4 -left-2 bg-white rounded-2xl shadow-2xl px-4 py-3">
-                        <p class="text-xs text-gray-400 mb-1">Metode Ranking</p>
-                        <p class="text-xl font-bold text-green-600">SMART</p>
-                        <div class="flex items-end gap-1 mt-1">
-                            <div class="w-2 h-3 bg-green-300 rounded-sm"></div>
-                            <div class="w-2 h-5 bg-green-400 rounded-sm"></div>
-                            <div class="w-2 h-7 bg-green-600 rounded-sm"></div>
+                    {{-- Floating Side Widget: Ranking --}}
+                    <div class="absolute -right-8 top-1/4 z-20 bg-[#001f4f]/80 backdrop-blur-xl border border-white/20 p-5 rounded-3xl shadow-2xl w-48 animate-[float_8s_ease-in-out_infinite_1s]">
+                        <h5 class="text-white text-xs font-bold mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 bg-yellow-400 rounded-full"></span>
+                            Live Ranking
+                        </h5>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-6 h-6 rounded-lg bg-yellow-400/20 flex items-center justify-center text-[10px] text-yellow-400 font-bold">1</div>
+                                <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                                    <div class="h-full bg-yellow-400 w-[95%]"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-[10px] text-white/50 font-bold">2</div>
+                                <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                                    <div class="h-full bg-blue-400 w-[88%]"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-[10px] text-white/50 font-bold">3</div>
+                                <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                                    <div class="h-full bg-blue-400 w-[82%]"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="absolute bottom-8 right-0 bg-white rounded-2xl shadow-2xl px-4 py-3">
-                        <p class="text-xs text-gray-400 mb-1">Total Mitra</p>
-                        <p class="text-2xl font-bold text-[#002b6a]">{{ $totalMitra ?? '199' }}</p>
-                        <p class="text-xs text-green-500 font-medium">● Aktif</p>
+                    {{-- Floating Side Widget: Status --}}
+                    <div class="absolute -left-12 bottom-10 z-20 bg-white border border-gray-100 p-5 rounded-3xl shadow-2xl w-44 animate-[float_7s_ease-in-out_infinite_0.5s]">
+                        <p class="text-gray-400 text-[10px] font-bold uppercase mb-1">Total Mitra Terdata</p>
+                        <h4 class="text-2xl font-black text-[#002b6a]">{{ $totalMitra }}</h4>
+                        <div class="mt-2 h-10 flex items-end gap-1">
+                            <div class="w-2 h-4 bg-blue-100 rounded-sm"></div>
+                            <div class="w-2 h-6 bg-blue-200 rounded-sm"></div>
+                            <div class="w-2 h-8 bg-blue-400 rounded-sm"></div>
+                            <div class="w-2 h-5 bg-blue-300 rounded-sm"></div>
+                            <div class="w-2 h-7 bg-blue-600 rounded-sm animate-pulse"></div>
+                        </div>
                     </div>
-
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+<style>
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-20px); }
+    }
+    @keyframes progress {
+        from { width: 0; }
+    }
+</style>
 
 {{-- ═══════ STATS ═══════ --}}
 <section class="bg-[#002b6a] py-10">
@@ -239,10 +367,10 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             @php
             $fitur = [
-                ['icon'=>'📊', 'judul'=>'Perhitungan AHP', 'role'=>'Admin', 'desc'=>'Pembobotan kriteria menggunakan Analytic Hierarchy Process dengan uji konsistensi CR ≤ 0.10'],
+                ['icon'=>'📊', 'judul'=>'Perhitungan AHP', 'role'=>'Admin & Sistem', 'desc'=>'Pembobotan kriteria menggunakan Analytic Hierarchy Process dengan uji konsistensi CR ≤ 0.10'],
                 ['icon'=>'🎯', 'judul'=>'Metode SMART', 'role'=>'Sistem', 'desc'=>'Simple Multi Attribute Rating Technique untuk perankingan kandidat secara matematis'],
                 ['icon'=>'👥', 'judul'=>'Multi Pengguna', 'role'=>'Multi-Role', 'desc'=>'4 role pengguna: Admin, Ketua Tim, Tim Keuangan, dan Kepala BPS dengan akses berbeda'],
-                ['icon'=>'📋', 'judul'=>'Pengelolaan Nilai', 'role'=>'Ketua Tim', 'desc'=>'C1 dihitung otomatis sistem, C2/C3 diinput ketua tim, C4 otomatis, C5 diinput tim keuangan'],
+                ['icon'=>'📋', 'judul'=>'Pengelolaan Nilai', 'role'=>'Ketua Tim & Keuangan', 'desc'=>'C1 dihitung otomatis sistem, C2/C3 diinput ketua tim, C4 otomatis, C5 diinput tim keuangan'],
                 ['icon'=>'🏆', 'judul'=>'Konfirmasi Kepala BPS', 'role'=>'Kepala BPS', 'desc'=>'Kepala BPS dapat meninjau dan mengkonfirmasi Top 5 ranking'],
                 ['icon'=>'📈', 'judul'=>'Laporan & Ekspor', 'role'=>'Admin', 'desc'=>'Ekspor laporan dalam format Excel dan PDF lengkap dengan kop surat resmi BPS'],
             ];
@@ -311,7 +439,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             @php
             $kriteria = [
-                ['kode'=>'C1', 'nama'=>'Ketepatan Waktu', 'desc'=>'Dihitung otomatis sistem dari selisih tanggal pengumpulan dokumen vs deadline. Tepat waktu = 100, telat 1 hari = -10', 'metode'=>'Semi-otomatis', 'warna'=>'border-blue-300 bg-blue-50'],
+                ['kode'=>'C1', 'nama'=>'Ketepatan Waktu', 'desc'=>'Dihitung otomatis dari selisih tanggal pengumpulan dokumen vs deadline. Skor berkurang secara otomatis setiap hari keterlambatan.', 'metode'=>'Semi-otomatis', 'warna'=>'border-blue-300 bg-blue-50'],
                 ['kode'=>'C2', 'nama'=>'Kualitas Data', 'desc'=>'Akurasi dan kelengkapan data hasil survei yang dikumpulkan', 'metode'=>'Manual', 'warna'=>'border-green-300 bg-green-50'],
                 ['kode'=>'C3', 'nama'=>'Sikap', 'desc'=>'Etika kerja, komunikasi, dan kooperatif selama kegiatan', 'metode'=>'Manual', 'warna'=>'border-purple-300 bg-purple-50'],
                 ['kode'=>'C4', 'nama'=>'Jumlah Kegiatan', 'desc'=>'Total kegiatan survei yang diikuti mitra dalam periode', 'metode'=>'Otomatis', 'warna'=>'border-orange-300 bg-orange-50'],
@@ -352,6 +480,56 @@
     </div>
 </section>
 
+{{-- ═══════ LOKASI & KONTAK ═══════ --}}
+<section id="kontak" class="py-20 bg-white border-t border-gray-100">
+    <div class="max-w-6xl mx-auto px-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            {{-- Kolom Kiri: Peta --}}
+            <div class="rounded-3xl overflow-hidden shadow-2xl border-8 border-gray-50 h-[400px] fade-up relative z-10 order-2 lg:order-1">
+                <iframe 
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4501.356233578011!2d100.38766813338556!3d-0.882447216891708!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2fd4c779f159b009%3A0xf460fd72c079182d!2sBadan%20Pusat%20Statistik%20Kota%20Padang!5e0!3m2!1sid!2sid!4v1777780194127!5m2!1sid!2sid" 
+                    width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+                </iframe>
+            </div>
+
+            {{-- Kolom Kanan: Teks --}}
+            <div class="fade-up order-1 lg:order-2">
+                <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center lg:text-left">Lokasi & Kontak Kami</h2>
+                <div class="space-y-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 text-base">Alamat Kantor</h4>
+                            <p class="text-gray-500 text-sm leading-relaxed">Jl. By Pass No.KM 13, Kel. Sungai Sapih, Kec. Kuranji, Kota Padang, Sumatera Barat 25159</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 text-base">Email & Telepon</h4>
+                            <p class="text-gray-500 text-sm">Email: bps1371@bps.go.id</p>
+                            <p class="text-gray-500 text-sm">Telp: (0751) 484323</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 text-base">Jam Layanan</h4>
+                            <p class="text-gray-500 text-sm">Senin - Jumat: 08.00 - 16.00 WIB</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 {{-- ═══════ CTA ═══════ --}}
 <section class="py-16" style="background: linear-gradient(135deg, #002b6a, #2E75B6)">
     <div class="max-w-3xl mx-auto px-4 text-center text-white">
@@ -378,7 +556,6 @@
             <div>
                 <div class="flex items-center gap-3 mb-4">
                     <img src="{{ asset('images/logo_bps.png') }}" alt="BPS" class="w-10 h-10 object-contain">
-                    <img src="{{ asset('images/logo_unand.png') }}" alt="UNAND" class="w-9 h-9 object-contain" onerror="this.style.display='none'">
                     <h3 class="text-white font-bold text-lg">BPS Kota Padang</h3>
                 </div>
                 <p class="text-sm max-w-sm leading-relaxed">

@@ -2,6 +2,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Kriteria;
 
 class DetailKegiatanMitra extends Model
 {
@@ -60,7 +61,17 @@ class DetailKegiatanMitra extends Model
         }
 
         $hariTelat = abs($selisih);
-        $nilai = 100 - ($hariTelat * 10);
+        
+        // Cari kriteria C1 untuk mendapatkan angka pengurang skor
+        $pengurang = 10; // default
+        $kriteriaC1 = Kriteria::where('id_periode', $this->kegiatan?->id_periode)
+                             ->where('kode', 'C1')
+                             ->first();
+        if ($kriteriaC1) {
+            $pengurang = $kriteriaC1->pengurang_skor;
+        }
+
+        $nilai = 100 - ($hariTelat * $pengurang);
         return max(0.0, (float) $nilai);
     }
 }

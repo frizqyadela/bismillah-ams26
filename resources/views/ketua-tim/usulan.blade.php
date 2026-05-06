@@ -131,21 +131,17 @@
                 
                 {{-- Bagian Klik Mitra dengan Logika Peringatan --}}
                 <div class="flex items-center gap-4 px-6 py-4 transition relative
-                    {{ $sudahUsul ? 'bg-blue-50' . (!$isReadOnly ? ' cursor-pointer hover:bg-blue-100' : '') : (!$pernahMenangMitra && count($usulanAda) < 5 && !$isReadOnly ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
+                    {{ $sudahUsul ? 'bg-blue-50' . (!$isReadOnly ? ' cursor-pointer hover:bg-blue-100' : '') : (count($usulanAda) < 5 && !$isReadOnly ? 'hover:bg-gray-50 cursor-pointer' : '') }}"
                     
                     @if(!$isReadOnly)
-                        @if($sudahUsul || (!$pernahMenangMitra && count($usulanAda) < 5))
+                        @if($sudahUsul || count($usulanAda) < 5)
                             onclick="handlePilihMitra('{{ $m->id }}', '{{ $idx + 1 }}', '{{ $sudahUsul ? 1 : 0 }}', '{{ addslashes($m->nama) }}')"
                         @endif
                     @endif
                 >
                     {{-- Checkbox --}}
                     <div class="flex-shrink-0">
-                        @if($pernahMenangMitra)
-                        <div class="w-6 h-6 rounded-full border-2 border-gray-200 flex items-center justify-center">
-                            <svg class="w-3 h-3 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
-                        </div>
-                        @elseif($sudahUsul)
+                        @if($sudahUsul)
                         <div class="w-6 h-6 rounded-full bg-blue-600 border-2 border-blue-600 flex items-center justify-center">
                             <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                         </div>
@@ -215,7 +211,7 @@
                         <form id="form-hapus-{{ $m->id }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id ?? 0) }}" method="POST" style="display:none">
                             @csrf @method('DELETE')
                         </form>
-                        @elseif(!$pernahMenangMitra && count($usulanAda) < 5)
+                        @elseif(count($usulanAda) < 5)
                         <form id="form-usul-{{ $m->id }}" action="{{ route('ketua-tim.simpan-usulan') }}" method="POST" style="display:none">
                             @csrf
                             <input type="hidden" name="id_mitra" value="{{ $m->id }}">
