@@ -8,7 +8,7 @@ class DetailKegiatanMitra extends Model
 {
     protected $table = 'detail_kegiatan_mitra';
     protected $fillable = [
-        'id_kegiatan', 'id_mitra', 'id_tim', 'id_ketua',
+        'id_kegiatan', 'id_mitra', 'id_tim',
         'tanggal_deadline', 'tanggal_pengumpulan',
     ];
 
@@ -35,9 +35,15 @@ class DetailKegiatanMitra extends Model
         return $this->belongsTo(Tim::class, 'id_tim');
     }
 
-    public function ketua()
+    /**
+     * Relasi dinamis untuk mendapatkan Ketua Tim pada saat kegiatan berlangsung.
+     * Mengambil dari tabel pimpinan_tim berdasarkan id_tim dan id_periode kegiatan.
+     */
+    public function getKetuaAttribute()
     {
-        return $this->belongsTo(User::class, 'id_ketua');
+        return $this->tim?->pimpinan()
+                    ->where('id_periode', $this->kegiatan?->id_periode)
+                    ->first()?->user;
     }
 
     /**

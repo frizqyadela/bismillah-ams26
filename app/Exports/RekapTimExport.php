@@ -23,12 +23,20 @@ class RekapTimExport implements FromCollection, WithHeadings, WithStyles, WithTi
  
     public function collection()
     {
-        $timList = Tim::with('ketua')->get();
+        // Gunakan relasi pimpinan yang difilter berdasarkan periode yang sedang diekspor
+        $timList = Tim::with(['pimpinan' => function($q) {
+            $q->where('id_periode', $this->idPeriode);
+        }, 'pimpinan.user'])->get();
+
         return $timList->map(function($t, $idx) {
             $usulan      = Usulan::where('id_periode',$this->idPeriode)->where('id_tim',$t->id)->count();
             $nilaiTerisi = PenilaianTeknis::where('id_periode',$this->idPeriode)->where('id_tim',$t->id)->count();
+            
+            // Ambil nama ketua dari relasi pimpinan periode tersebut
+            $namaKetua   = $t->pimpinan->first()?->user?->nama ?? '-';
+            
             $status      = $usulan == 5 && $nilaiTerisi == 5 ? 'Selesai' : ($usulan > 0 ? 'Sebagian' : 'Belum');
-            return [$idx+1, $t->nama_tim, $t->ketua?->nama ?? '-', $usulan, $nilaiTerisi, $status];
+            return [$idx+1, $t->nama_tim, $namaKetua, $usulan, $nilaiTerisi, $status];
         });
     }
  

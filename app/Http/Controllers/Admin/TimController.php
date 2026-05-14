@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Tim;
 use App\Models\User;
+use App\Models\Periode;
+use App\Models\PimpinanTim;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
  
@@ -11,81 +13,128 @@ class TimController extends Controller
 {
     public function index(Request $request)
     {
-        // 1. Buat query dasar
-        $query = Tim::with('ketua')->orderBy('id', 'asc');
+        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
 
-        // 2. Fitur Pencarian (Search) berdasarkan nama tim atau nama ketua
+        // 1. Buat query dasar
+        $query = Tim::with(['pimpinan' => function($q) use ($periodeAktif) {
+            if ($periodeAktif) {
+                $q->where('id_periode', $periodeAktif->id);
+            }
+        }, 'pimpinan.user'])->orderBy('id', 'asc');
+ 
+        // 2. Fitur Pencarian (Search) berdasarkan nama tim
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('nama_tim', 'like', "%{$search}%")
-                  ->orWhereHas('ketua', function($q2) use ($search) {
-                      $q2->where('nama', 'like', "%{$search}%");
-                  });
-            });
+            $query->where('nama_tim', 'like', "%{$search}%");
         }
-
-        // 3. Fitur Penyaringan (Filter) berdasarkan status ketua tim
-        if ($request->filled('filter')) {
+ 
+        // 3. Fitur Penyaringan (Filter) berdasarkan status ketua tim di periode yang dipilih
+        if ($request->filled('filter') && $periodeAktif) {
             if ($request->filter === 'sudah') {
-                $query->whereNotNull('id_ketua');
+                $query->whereHas('pimpinan', function($q) use ($periodeAktif) {
+                    $q->where('id_periode', $periodeAktif->id);
+                });
             } elseif ($request->filter === 'belum') {
-                $query->whereNull('id_ketua');
+                $query->whereDoesntHave('pimpinan', function($q) use ($periodeAktif) {
+                    $q->where('id_periode', $periodeAktif->id);
+                });
             }
         }
-
-        $tim = $query->get();
-
-        // Hitung total tim yang belum punya ketua (terlepas dari pencarian) untuk notifikasi alert
-        $totalBelumKetua = Tim::whereNull('id_ketua')->count();
-
-        return view('admin.tim.index', compact('tim', 'totalBelumKetua'));
-    }
  
+        $tim = $query->get();
+ 
+        // Hitung total tim yang belum punya ketua (di periode yang dipilih)
+        $totalBelumKetua = 0;
+        if ($periodeAktif) {
+            $totalBelumKetua = Tim::whereDoesntHave('pimpinan', function($q) use ($periodeAktif) {
+                $q->where('id_periode', $periodeAktif->id);
+            })->count();
+        }
+ 
+        return view('admin.tim.index', compact('tim', 'totalBelumKetua', 'periodeAktif'));
+    }
+  
     public function create()
     {
+        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        
+        // Cari ketua tim yang BELUM punya tim di periode yang dipilih
         $ketuaList = User::where('role', 'ketua_tim')
-                         ->whereNotIn('id', Tim::whereNotNull('id_ketua')->pluck('id_ketua'))
+                         ->whereDoesntHave('pimpinanTim', function($q) use ($periodeAktif) {
+                             if ($periodeAktif) $q->where('id_periode', $periodeAktif->id);
+                         })
                          ->orderBy('nama')
                          ->get();
-        return view('admin.tim.create', compact('ketuaList'));
+
+        return view('admin.tim.create', compact('ketuaList', 'periodeAktif'));
     }
- 
+  
     public function store(Request $request)
     {
         $request->validate([
             'nama_tim' => 'required|string|max:100|unique:tim,nama_tim',
             'id_ketua' => 'nullable|exists:users,id',
-        ], [
-            'nama_tim.required' => 'Nama tim wajib diisi.',
-            'nama_tim.unique'   => 'Nama tim sudah digunakan.',
-            'id_ketua.exists'   => 'Ketua tim tidak valid.',
         ]);
- 
-        $tim = Tim::create($request->only(['nama_tim', 'id_ketua']));
 
-        // ── Log ─────────────────────────────────────────────────
+        // Cek apakah nama tim ada di tempat sampah
+        $inTrash = Tim::onlyTrashed()->where('nama_tim', $request->nama_tim)->first();
+        if ($inTrash) {
+            return redirect()->back()->withInput()->with('trash_duplicate', [
+                'id' => $inTrash->id,
+                'nama' => $inTrash->nama_tim,
+                'type' => 'tim',
+                'field' => 'Nama Tim'
+            ]);
+        }
+
+        $tim = Tim::create(['nama_tim' => $request->nama_tim]);
+
+        // Jika ada ketua yang dipilih, simpan ke pimpinan_tim untuk periode aktif/terbaru
+        if ($request->id_ketua) {
+            $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+            if ($periodeAktif) {
+                PimpinanTim::create([
+                    'id_user'    => $request->id_ketua,
+                    'id_tim'     => $tim->id,
+                    'id_periode' => $periodeAktif->id
+                ]);
+            } else {
+                return redirect()->route('admin.tim.index')->with('error', 'Tim dibuat, tapi Ketua gagal disimpan karena tidak ada data Periode.');
+            }
+        }
+ 
         ActivityLog::catat('tambah', 'Tim', 'Menambahkan tim baru: ' . $tim->nama_tim);
  
         return redirect()->route('admin.tim.index')
                          ->with('success', 'Tim berhasil ditambahkan.');
     }
- 
+  
     public function edit(Tim $tim)
     {
+        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        
+        // Cari pimpinan saat ini di periode yang dipilih
+        $pimpinanSekarang = null;
+        if ($periodeAktif) {
+            $pimpinanSekarang = $tim->pimpinan()->where('id_periode', $periodeAktif->id)->first();
+        }
+
+        // List calon ketua: yang belum punya tim di periode aktif, ATAU ketua tim ini sekarang
         $ketuaList = User::where('role', 'ketua_tim')
-                         ->where(function($q) use ($tim) {
-                             $q->whereNotIn('id', Tim::whereNotNull('id_ketua')
-                                                      ->where('id', '!=', $tim->id)
-                                                      ->pluck('id_ketua'))
-                               ->orWhere('id', $tim->id_ketua);
+                         ->where(function($q) use ($periodeAktif, $pimpinanSekarang) {
+                             $q->whereDoesntHave('pimpinanTim', function($q2) use ($periodeAktif) {
+                                 if ($periodeAktif) $q2->where('id_periode', $periodeAktif->id);
+                             });
+                             if ($pimpinanSekarang) {
+                                 $q->orWhere('id', $pimpinanSekarang->id_user);
+                             }
                          })
                          ->orderBy('nama')
                          ->get();
- 
-        return view('admin.tim.edit', compact('tim', 'ketuaList'));
+  
+        return view('admin.tim.edit', compact('tim', 'ketuaList', 'periodeAktif', 'pimpinanSekarang'));
     }
- 
+  
     public function update(Request $request, Tim $tim)
     {
         $request->validate([
@@ -93,15 +142,33 @@ class TimController extends Controller
             'id_ketua' => 'nullable|exists:users,id',
         ]);
  
-        $tim->update($request->only(['nama_tim', 'id_ketua']));
+        $tim->update(['nama_tim' => $request->nama_tim]);
 
-        // ── Log ─────────────────────────────────────────────────
+        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        
+        if ($periodeAktif) {
+            if ($request->id_ketua) {
+                // Update atau Create pimpinan di periode yang dipilih
+                PimpinanTim::updateOrCreate(
+                    ['id_tim' => $tim->id, 'id_periode' => $periodeAktif->id],
+                    ['id_user' => $request->id_ketua]
+                );
+            } else {
+                // Jika dikosongkan, hapus pimpinan di periode yang dipilih
+                PimpinanTim::where('id_tim', $tim->id)->where('id_periode', $periodeAktif->id)->delete();
+            }
+        } else {
+            if ($request->id_ketua) {
+                return redirect()->route('admin.tim.index')->with('error', 'Gagal menyimpan Ketua Tim karena tidak ada data Periode.');
+            }
+        }
+ 
         ActivityLog::catat('ubah', 'Tim', 'Memperbarui data tim: ' . $tim->nama_tim);
  
         return redirect()->route('admin.tim.index')
                          ->with('success', 'Data tim berhasil diperbarui.');
     }
- 
+  
     public function destroy(Tim $tim)
     {
         if ($tim->usulan()->count() > 0 || $tim->kegiatanMitra()->count() > 0) {
@@ -111,10 +178,9 @@ class TimController extends Controller
  
         $namaTim = $tim->nama_tim;
         $tim->delete();
-
-        // ── Log ─────────────────────────────────────────────────
+ 
         ActivityLog::catat('hapus', 'Tim', 'Menghapus tim: ' . $namaTim);
-
+ 
         return redirect()->route('admin.tim.index')
                          ->with('success', 'Tim berhasil dihapus.');
     }

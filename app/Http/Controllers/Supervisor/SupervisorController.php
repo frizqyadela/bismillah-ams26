@@ -24,30 +24,46 @@ class SupervisorController extends Controller
         $periode   = $this->getPeriodeAktif();
         $hasil     = collect();
         $sudahKonfirmasi = false;
- 
+  
         $ahpValid  = null;
         $kriteria  = collect();
         $bobotMap  = [];
+        $cr        = 0;
+
+        // Data statistik partisipasi (Sama seperti Admin)
+        $totalMitra = 0; // Default
+        if ($periode) {
+            $totalMitra = \App\Models\DetailKegiatanMitra::whereHas('kegiatan', function($q) use ($periode) {
+                $q->where('id_periode', $periode->id);
+            })->distinct('id_mitra')->count('id_mitra');
+        }
+        $totalKegiatan = $periode ? \App\Models\Kegiatan::where('id_periode', $periode->id)->count() : 0;
+        $totalTim = \App\Models\Tim::count();
+        
+        $statusTim = collect();
+        $logAktivitas = collect();
+        $faseAktifIdx = 0;
 
         if ($periode) {
             $hasil = HasilSmart::with('mitra')
                                ->where('id_periode', $periode->id)
                                ->orderBy('ranking')
                                ->get();
-
+ 
             $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)
                                                  ->where('status_teladan', true)
                                                  ->exists();
-
+ 
             $ahpValid = AhpHasilPeriode::where('id_periode', $periode->id)
                                         ->where('status_valid', true)
                                         ->first();
-
+            $cr = $ahpValid ? round($ahpValid->cr, 4) : 0;
+ 
             $kriteria = Kriteria::where('id_periode', $periode->id)
                                  ->where('status_aktif', true)
                                  ->orderBy('urutan')
                                  ->get();
-
+ 
             foreach ($kriteria as $k) {
                 if ($k->masuk_ahp) {
                     $ahpKriteria = AhpHasilKriteria::where('id_periode', $periode->id)
@@ -58,9 +74,43 @@ class SupervisorController extends Controller
                     $bobotMap[$k->id] = $k->bobot_tetap ?? 0;
                 }
             }
-        }
 
-        return view('supervisor.dashboard', compact('periode', 'hasil', 'sudahKonfirmasi', 'ahpValid', 'kriteria', 'bobotMap'));
+            // Hitung Progres Tim (Sama seperti Admin)
+            $tims = \App\Models\Tim::with(['pimpinan.user'])->get();
+            foreach ($tims as $t) {
+                $countUsul = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $t->id)->count();
+                $countNilai = \App\Models\PenilaianTeknis::where('id_periode', $periode->id)->where('id_tim', $t->id)->count();
+                $isLocked = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $t->id)->where('dikunci', 1)->exists();
+                
+                $status = 'belum';
+                if ($countNilai >= 5) $status = 'selesai';
+                elseif ($countNilai > 0 || $isLocked) $status = 'sebagian';
+
+                $statusTim->push([
+                    'nama_tim' => $t->nama_tim,
+                    'ketua'    => $t->pimpinan->first()?->user?->nama,
+                    'usulan'   => $countUsul,
+                    'persen_nilai' => ($countNilai / 5) * 100,
+                    'status'   => $status
+                ]);
+            }
+
+            $logAktivitas = \App\Models\ActivityLog::where('id_periode', $periode->id)
+                ->latest()
+                ->take(10)
+                ->get();
+
+            $faseAktif = \App\Models\FasePeriode::where('id_periode', $periode->id)
+                ->where('tanggal_buka', '<=', now())
+                ->orderBy('fase', 'desc')
+                ->first();
+            $faseAktifIdx = $faseAktif ? $faseAktif->fase : 0;
+        }
+ 
+        return view('supervisor.dashboard', compact(
+            'periode', 'hasil', 'sudahKonfirmasi', 'ahpValid', 'kriteria', 'bobotMap', 'cr',
+            'totalMitra', 'totalKegiatan', 'totalTim', 'statusTim', 'logAktivitas', 'faseAktifIdx'
+        ));
     }
  
     public function ranking()
@@ -299,21 +349,21 @@ class SupervisorController extends Controller
             'periode', 'teladan', 'hasil', 'kriteria', 'hasilAhp', 'bobotMap'
         ));
     }
-
+ 
     public function sensitivitas()
     {
-        $periode = Periode::where('status', 'aktif')->first();
+        $periode = $this->getPeriodeAktif();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
-
+ 
         $kriteria = Kriteria::where('id_periode', $periode->id)
                             ->where('status_aktif', true)
                             ->orderBy('urutan')->get();
-
+ 
         $hasil = HasilSmart::with('mitra')
                            ->where('id_periode', $periode->id)
                            ->orderBy('ranking')
                            ->get();
-
+ 
         if ($hasil->isEmpty()) {
             return back()->with('error', 'Hasil SMART belum dihitung. Silakan tunggu Admin melakukan perhitungan.');
         }

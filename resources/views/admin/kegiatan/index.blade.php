@@ -177,7 +177,7 @@
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                     </a>
                                     <form action="{{ route('admin.kegiatan.destroy', $k) }}" method="POST"
-                                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kegiatan?',message:'Data kegiatan ini akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
+                                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kegiatan?',message:'Data kegiatan ini akan dipindahkan ke Tempat Sampah.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
                                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>

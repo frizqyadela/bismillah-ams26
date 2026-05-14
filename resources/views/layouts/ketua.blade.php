@@ -114,7 +114,7 @@
                 </button>
                 <span class="hidden sm:block">Ketua Tim</span>
                 <span class="hidden sm:block">•</span>
-                @php $timKetua = \App\Models\Tim::where('id_ketua', Auth::id())->first(); @endphp
+                @php $timKetua = Auth::user()->timSaatIni(); @endphp
                 <span class="font-medium text-gray-800 truncate max-w-[150px] sm:max-w-xs">{{ $timKetua?->nama_tim ?? 'Tim tidak ditemukan' }}</span>
             </div>
 

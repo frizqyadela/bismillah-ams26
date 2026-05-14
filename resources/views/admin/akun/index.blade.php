@@ -67,14 +67,14 @@
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead>
-                    <tr class="bg-gray-50 border-b border-gray-200">
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">No</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nama</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Username</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tim</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
+                    <tr class="bg-gray-50 border-b border-gray-200 text-xs text-gray-500 uppercase tracking-wider">
+                        <th class="py-3 px-4 font-semibold w-16 text-center">No</th>
+                        <th class="py-3 px-4 font-semibold text-left">Nama Pengguna</th>
+                        <th class="py-3 px-4 font-semibold text-left">Username</th>
+                        <th class="py-3 px-4 font-semibold text-left">Role</th>
+                        <th class="py-3 px-4 font-semibold text-left">Tim</th>
+                        <th class="py-3 px-4 font-semibold text-left">Status</th>
+                        <th class="py-3 px-4 font-semibold w-28 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -92,46 +92,45 @@
                             'tim_keuangan' => 'Tim Keuangan',
                             'supervisor'   => 'Supervisor',
                         ];
-                        $timKetua = \App\Models\Tim::where('id_ketua', $a->id)->first();
+                        $timKetua = $a->timSaatIni();
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $a->id === auth()->id() ? 'bg-blue-50/30' : '' }}">
-                        <td class="px-4 py-3 text-sm text-gray-500">
+                        <td class="py-3 px-4 text-center text-sm text-gray-500">
                             {{ ($akun->currentPage() - 1) * $akun->perPage() + $index + 1 }}
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="py-3 px-4">
                             <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-100 shadow-sm
-                                    {{ $roleColors[$a->role] ?? 'bg-gray-100 text-gray-600' }}">
+                                <div class="w-8 h-8 rounded bg-blue-50 flex items-center justify-center flex-shrink-0 border border-blue-100">
                                     @if($a->foto)
-                                        <img src="{{ asset('storage/' . $a->foto) }}" class="w-full h-full object-cover">
+                                        <img src="{{ asset('storage/' . $a->foto) }}" class="w-full h-full object-cover rounded">
                                     @else
-                                        <span class="text-xs font-bold">{{ strtoupper(substr($a->nama, 0, 1)) }}</span>
+                                        <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                                     @endif
                                 </div>
                                 <div>
-                                    <p class="text-sm font-medium text-gray-900 {{ !$a->status_aktif ? 'line-through text-gray-400' : '' }}">
+                                    <p class="font-medium text-gray-900 text-sm {{ !$a->status_aktif ? 'line-through text-gray-400' : '' }}">
                                         {{ $a->nama }}
                                         @if($a->id === auth()->id())
-                                            <span class="text-xs text-blue-500">(Anda)</span>
+                                            <span class="text-xs text-blue-500 ml-1">(Anda)</span>
                                         @endif
                                     </p>
+                                    <p class="text-[10px] text-gray-400">UID: {{ $a->id }}</p>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="py-3 px-4">
                             <span class="font-mono text-sm {{ !$a->status_aktif ? 'text-gray-400' : 'text-gray-600' }}">{{ $a->username }}</span>
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="py-3 px-4">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full {{ $roleColors[$a->role] ?? 'bg-gray-100 text-gray-600' }}">
                                 {{ $roleLabels[$a->role] ?? $a->role }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-sm text-gray-600">
+                        <td class="py-3 px-4 text-sm text-gray-600">
                             {{ $timKetua ? $timKetua->nama_tim : '-' }}
                         </td>
                         
-                        {{-- Kolom Status Baru --}}
-                        <td class="px-4 py-3">
+                        <td class="py-3 px-4">
                             @if($a->status_aktif)
                                 <span class="px-2 py-1 bg-green-100 text-green-700 border border-green-200 rounded-md text-[10px] font-bold uppercase tracking-wider">Aktif</span>
                             @else
@@ -139,7 +138,7 @@
                             @endif
                         </td>
 
-                        <td class="px-4 py-3">
+                        <td class="py-3 px-4 text-center">
                             <div class="flex items-center gap-1">
                                 {{-- Edit --}}
                                 <a href="{{ route('admin.akun.edit', $a) }}"

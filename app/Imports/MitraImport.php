@@ -10,10 +10,12 @@ use Illuminate\Support\Str;
 
 class MitraImport implements ToCollection, WithHeadingRow
 {
-    public int $berhasil  = 0;
-    public int $dilewati  = 0;
-    public int $duplikat  = 0;
-    public array $gagal   = [];
+    public int $berhasil    = 0;
+    public int $dilewati    = 0;
+    public int $duplikat    = 0;
+    public int $sampah      = 0;
+    public array $sampahIds = [];
+    public array $gagal     = [];
 
     /**
      * Normalisasi key heading: lowercase, hilangkan spasi/strip berlebih.
@@ -65,8 +67,8 @@ class MitraImport implements ToCollection, WithHeadingRow
             $email = $this->get($row, ['email', 'e_mail', 'e-mail']);
             $no_telp = $this->get($row, ['no_telp', 'no_hp', 'telepon', 'hp', 'phone', 'no telepon', 'no. telepon']);
 
-            // Cek duplikat berdasarkan Nama ATAU Email ATAU No Telp
-            $query = Mitra::where('nama', $nama);
+            // Cek duplikat berdasarkan Nama ATAU Email ATAU No Telp (termasuk di tempat sampah)
+            $query = Mitra::withTrashed()->where('nama', $nama);
 
             // Hanya tambahkan filter pencarian jika email/no_telp di Excel ada isinya
             if (!empty($email)) {
@@ -76,10 +78,18 @@ class MitraImport implements ToCollection, WithHeadingRow
                 $query->orWhere('no_telp', $no_telp);
             }
 
-            // Jika ada yang sama, skip baris ini
-            if ($query->exists()) {
-                $this->duplikat++;
-                $this->gagal[] = "Baris {$nomor} ({$nama}): sudah terdaftar (Nama, Email, atau No. Telp duplikat), dilewati.";
+            // Jika ada yang sama, cek apakah dia ada di sampah atau aktif
+            $existing = $query->first();
+            if ($existing) {
+                if ($existing->trashed()) {
+                    $this->sampah++;
+                    $this->sampahIds[] = $existing->id;
+                    $restoreUrl = route('admin.trash.restore', ['type' => 'mitra', 'id' => $existing->id]);
+                    $this->gagal[] = "Baris {$nomor} ({$nama}): data ini ada di <strong>Tempat Sampah</strong>. <a href='{$restoreUrl}' class='text-blue-600 underline font-bold'>Pulihkan?</a>";
+                } else {
+                    $this->duplikat++;
+                    $this->gagal[] = "Baris {$nomor} ({$nama}): sudah terdaftar dan masih aktif, dilewati.";
+                }
                 continue;
             }
 

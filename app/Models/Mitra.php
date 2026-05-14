@@ -3,10 +3,11 @@ namespace App\Models;
  
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
  
 class Mitra extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
  
     protected $table = 'mitra';
     protected $fillable = [
@@ -77,7 +78,8 @@ class Mitra extends Model
         $tahun  = date('Y');
         $prefix = 'MTR-' . $tahun . '-';
 
-        $last = self::where('kode_mitra', 'like', $prefix . '%')
+        $last = self::withTrashed()
+                    ->where('kode_mitra', 'like', $prefix . '%')
                     ->orderBy('kode_mitra', 'desc')
                     ->first();
 

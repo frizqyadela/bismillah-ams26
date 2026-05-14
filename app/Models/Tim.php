@@ -3,18 +3,31 @@ namespace App\Models;
  
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
  
 class Tim extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
  
     protected $table = 'tim';
-    protected $fillable = ['nama_tim', 'id_ketua'];
+    protected $fillable = ['nama_tim'];
  
-    // Relasi ke user (ketua tim)
-    public function ketua()
+    // Relasi ke pimpinan_tim (dinamis per periode)
+    public function pimpinan()
     {
-        return $this->belongsTo(User::class, 'id_ketua');
+        return $this->hasMany(PimpinanTim::class, 'id_tim');
+    }
+
+    /**
+     * Helper untuk mendapatkan ketua tim pada periode aktif saat ini
+     */
+    public function ketuaSaatIni()
+    {
+        $periodeAktif = Periode::where('status', 'aktif')->first();
+        if (!$periodeAktif) return null;
+
+        $pimpinan = $this->pimpinan()->where('id_periode', $periodeAktif->id)->first();
+        return $pimpinan ? $pimpinan->user : null;
     }
  
     // Relasi ke detail_kegiatan_mitra

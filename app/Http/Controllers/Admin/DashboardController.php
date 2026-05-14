@@ -24,10 +24,17 @@ class DashboardController extends Controller
         $mitraBaru30  = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(30))->count();
         $mitraBaru7   = Mitra::where('status_aktif', true)->where('created_at', '>=', now()->subDays(7))->count();
         
-        // --- PERUBAHAN: Hitung Status Assign Tim ---
+        // --- PERUBAHAN: Hitung Status Assign Tim (Per Periode Aktif) ---
         $totalTim       = Tim::count();
-        $timSudahAssign = Tim::whereNotNull('id_ketua')->count();
-        $timBelumAssign = Tim::whereNull('id_ketua')->count();
+        $timSudahAssign = 0;
+        $timBelumAssign = $totalTim;
+
+        if ($periode) {
+            $timSudahAssign = Tim::whereHas('pimpinan', function($q) use ($periode) {
+                $q->where('id_periode', $periode->id);
+            })->count();
+            $timBelumAssign = $totalTim - $timSudahAssign;
+        }
         // -------------------------------------------
 
         $ahpValid   = false;
@@ -85,9 +92,13 @@ class DashboardController extends Controller
                                                     ->where('fase', '3')->first() : null;
         $fase3Mulai = $fase3 && now()->gte($fase3->tanggal_buka);
 
-        $statusTim = Tim::with('ketua')->get()->map(function ($tim) use ($periode, $fase3Mulai) {
-            // PERBAIKAN: Gunakan grouping atau count langsung (sudah cukup efisien jika Tim tidak ribuan)
-            // Namun untuk demo, kita pastikan logic-nya konsisten
+        $statusTim = Tim::with(['pimpinan' => function($q) use ($periode) {
+            if ($periode) {
+                $q->where('id_periode', $periode->id);
+            }
+        }, 'pimpinan.user'])->get()->map(function ($tim) use ($periode, $fase3Mulai) {
+            $ketuaModel = $tim->pimpinan->first()?->user;
+
             $usulan = ($periode && $fase3Mulai)
                 ? Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)->count()
                 : 0;
@@ -100,7 +111,7 @@ class DashboardController extends Controller
 
             return [
                 'nama_tim'     => $tim->nama_tim,
-                'ketua'        => $tim->ketua?->nama ?? '-',
+                'ketua'        => $ketuaModel?->nama ?? '-',
                 'usulan'       => $usulan,
                 'persen_nilai' => $persen,
                 'status'       => $usulan == 5 && $persen == 100 ? 'selesai'

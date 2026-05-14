@@ -10,7 +10,8 @@
     $isReadOnly = ($faseStatus === 'selesai' || $smartDihitung);
     
     // Ambil angka pengurang skor C1 untuk rincian rumus
-    $kriteriaC1 = $kriteria->where('kode', 'C1')->first();
+    // Tambahkan pengecekan isset/count agar tidak error jika $kriteria kosong
+    $kriteriaC1 = (isset($kriteria) && $kriteria->count() > 0) ? $kriteria->where('kode', 'C1')->first() : null;
     $pengurangSkor = $kriteriaC1->pengurang_skor ?? 10;
 @endphp
 

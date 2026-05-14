@@ -18,6 +18,7 @@ use App\Http\Controllers\PublikController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\SertifikatController;
+use App\Http\Controllers\Admin\TrashController;
 
 
 require __DIR__.'/auth.php';
@@ -80,6 +81,14 @@ Route::middleware(['auth', 'role:admin', 'prevent-back'])->prefix('admin')->name
     Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export-pdf');
     Route::get('/sertifikat/{periode}/{idMitra}/cetak', [SertifikatController::class, 'cetak'])->name('sertifikat.cetak');
     Route::get('/sertifikat/{periode}/cetak-semua', [SertifikatController::class, 'cetakSemua'])->name('sertifikat.cetak-semua');
+
+    // ── Tempat Sampah (Soft Deletes) ─────────────────────────────
+    Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
+    Route::post('/trash/restore-all/{type}', [TrashController::class, 'restoreAll'])->name('trash.restore-all');
+    Route::post('/trash/restore-selected/{type}', [TrashController::class, 'restoreSelected'])->name('trash.restore-selected');
+    Route::delete('/trash/empty/{type}', [TrashController::class, 'emptyTrash'])->name('trash.empty');
+    Route::post('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->name('trash.restore');
+    Route::delete('/trash/{type}/{id}/force', [TrashController::class, 'forceDelete'])->name('trash.force-delete');
 });
 
 // ── Ketua Tim ────────────────────────────────────────────────

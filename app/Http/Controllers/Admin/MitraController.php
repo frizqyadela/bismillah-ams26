@@ -53,6 +53,23 @@ class MitraController extends Controller
      */
     public function store(Request $request)
     {
+        // 1. Cek duplikat di Tempat Sampah DULU sebelum validasi Laravel
+        $inTrash = Mitra::onlyTrashed()
+            ->where(function($q) use ($request) {
+                if ($request->email) $q->orWhere('email', $request->email);
+                if ($request->no_telp) $q->orWhere('no_telp', $request->no_telp);
+            })->first();
+
+        if ($inTrash) {
+            return redirect()->back()->withInput()->with('trash_duplicate', [
+                'id' => $inTrash->id,
+                'nama' => $inTrash->nama,
+                'type' => 'mitra',
+                'field' => ($inTrash->email == $request->email) ? 'Email' : 'Nomor Telepon'
+            ]);
+        }
+
+        // 2. Baru jalankan validasi standar
         $request->validate([
             'nama'            => 'required|string|max:100',
             'posisi'          => 'nullable|string|max:100',
@@ -278,11 +295,19 @@ class MitraController extends Controller
         if ($importer->duplikat > 0) {
             $pesan .= ", {$importer->duplikat} dilewati (data sudah ada)";
         }
+        if ($importer->sampah > 0) {
+            $pesan .= ", {$importer->sampah} data ada di Tempat Sampah (tidak di-import)";
+            session()->flash('trash_import', [
+                'count' => $importer->sampah,
+                'ids' => $importer->sampahIds,
+                'type' => 'mitra'
+            ]);
+        }
         
         ActivityLog::catat('import', 'Mitra', 'Import data mitra: ' . $importer->berhasil . ' ditambahkan');
 
-        $type = ($importer->berhasil == 0 && $importer->duplikat > 0) ? 'error' : 
-               (($importer->berhasil > 0 && $importer->duplikat > 0) ? 'warning' : 'success');
+        $type = ($importer->berhasil == 0 && ($importer->duplikat > 0 || $importer->sampah > 0)) ? 'error' : 
+               (($importer->berhasil > 0 && ($importer->duplikat > 0 || $importer->sampah > 0)) ? 'warning' : 'success');
 
         return redirect()->route('admin.mitra.index')->with($type, $pesan);
     }

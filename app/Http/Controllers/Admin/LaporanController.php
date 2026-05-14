@@ -27,8 +27,11 @@ class LaporanController extends Controller
      */
     private function getPeriode($id = null)
     {
-        if ($id) {
-            return Periode::findOrFail($id);
+        // Coba ambil ID dari parameter, jika tidak ada cek dari Request
+        $finalId = $id ?: request()->query('periode_id');
+
+        if ($finalId) {
+            return Periode::find($finalId);
         }
 
         return Periode::where('status', 'aktif')
@@ -47,11 +50,8 @@ class LaporanController extends Controller
     }
 
     /**
-     * Halaman arsip laporan (Dari Riwayat)
+     * Halaman arsip laporan (Dipanggil dari Riwayat)
      */
-    /**
- * Halaman arsip laporan (Dipanggil dari Riwayat)
- */
    public function arsip(Periode $periode)
     {
         return $this->renderLaporanView($periode);
@@ -122,9 +122,9 @@ class LaporanController extends Controller
     /**
      * Export PDF Resmi (Dinamis)
      */
-    public function exportPdf(Request $request)
+    public function exportPdf(Request $request, $idManual = null)
     {
-        $periode = $this->getPeriode($request->periode_id);
+        $periode = $this->getPeriode($idManual);
         if (!$periode) return back()->with('error', 'Tidak ada periode.');
 
         $teladan  = KonfirmasiTeladan::with('mitra')
@@ -160,10 +160,7 @@ class LaporanController extends Controller
 
     public function cetakRiwayat(Periode $periode)
     {
-        // Kita gunakan logika yang sama dengan exportPdf
-        // dengan mengirimkan periode_id secara manual melalui request simulasi
-        $request = new \Illuminate\Http\Request(['periode_id' => $periode->id]);
-        
-        return $this->exportPdf($request);
+        // Langsung panggil exportPdf dengan menyertakan ID periode
+        return $this->exportPdf(request(), $periode->id);
     }
 }

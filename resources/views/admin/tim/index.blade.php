@@ -10,7 +10,14 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Data Tim Kerja</h1>
-            <p class="text-gray-500 text-sm mt-1">Total {{ \App\Models\Tim::count() }} tim terdaftar</p>
+            <p class="text-gray-500 text-sm mt-1">
+                Total {{ \App\Models\Tim::count() }} tim terdaftar 
+                @if($periodeAktif)
+                    — Menampilkan Ketua Tim Periode: <span class="font-semibold text-[#002b6a]">{{ $periodeAktif->nama_periode }}</span>
+                @else
+                    — <span class="text-red-500 font-medium">Tidak ada periode aktif</span>
+                @endif
+            </p>
         </div>
         
         <div class="flex items-center gap-3">
@@ -83,7 +90,7 @@
     @if(session('error'))
     <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
         <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-        {{ session('error') }}
+        {!! session('error') !!}
     </div>
     @endif
 
@@ -118,7 +125,7 @@
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                     </a>
                     <form action="{{ route('admin.tim.destroy', $t) }}" method="POST"
-                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Tim?',message:'Tim <strong>{{ $t->nama_tim }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
+                          onsubmit="event.preventDefault();amsConfirm({title:'Hapus Tim?',message:'Tim <strong>{{ $t->nama_tim }}</strong> akan dipindahkan ke Tempat Sampah.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
                         <button type="submit"
                             class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
@@ -130,16 +137,17 @@
 
             {{-- Ketua Tim --}}
             <div class="border-t border-gray-100 pt-3">
-                @if($t->ketua)
+                @php $ketua = $t->pimpinan->first()?->user; @endphp
+                @if($ketua)
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 bg-[#002b6a] rounded-full flex items-center justify-center flex-shrink-0">
                         <span class="text-white text-xs font-bold">
-                            {{ strtoupper(substr($t->ketua->nama, 0, 1)) }}
+                            {{ strtoupper(substr($ketua->nama, 0, 1)) }}
                         </span>
                     </div>
                     <div>
-                        <p class="text-sm font-medium text-gray-900">{{ $t->ketua->nama }}</p>
-                        <p class="text-xs text-gray-400">Ketua Tim</p>
+                        <p class="text-sm font-medium text-gray-900">{{ $ketua->nama }}</p>
+                        <p class="text-xs text-gray-400">Ketua Tim (Aktif)</p>
                     </div>
                 </div>
                 @else
@@ -148,7 +156,7 @@
                         <svg class="w-3.5 h-3.5 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-400 italic">Belum ada ketua tim</p>
+                        <p class="text-sm text-gray-400 italic">Belum ada ketua @if($periodeAktif) di {{ $periodeAktif->tahun }} @endif</p>
                         <a href="{{ route('admin.tim.edit', $t) }}"
                            class="text-xs text-blue-600 hover:underline">Assign sekarang →</a>
                     </div>
@@ -199,12 +207,13 @@
                             </div>
                         </td>
                         <td class="py-3 px-4">
-                            @if($t->ketua)
+                            @php $ketuaList = $t->pimpinan->first()?->user; @endphp
+                            @if($ketuaList)
                                 <div class="flex items-center gap-2">
                                     <div class="w-6 h-6 bg-[#002b6a] rounded-full flex items-center justify-center flex-shrink-0">
-                                        <span class="text-white text-[10px] font-bold">{{ strtoupper(substr($t->ketua->nama, 0, 1)) }}</span>
+                                        <span class="text-white text-[10px] font-bold">{{ strtoupper(substr($ketuaList->nama, 0, 1)) }}</span>
                                     </div>
-                                    <span class="text-sm font-medium text-gray-900">{{ $t->ketua->nama }}</span>
+                                    <span class="text-sm font-medium text-gray-900">{{ $ketuaList->nama }}</span>
                                 </div>
                             @else
                                 <div class="flex items-center gap-2">
@@ -220,7 +229,7 @@
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </a>
                                 <form action="{{ route('admin.tim.destroy', $t) }}" method="POST"
-                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Tim?',message:'Tim <strong>{{ $t->nama_tim }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
+                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Tim?',message:'Tim <strong>{{ $t->nama_tim }}</strong> akan dipindahkan ke Tempat Sampah.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded transition" title="Hapus">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
@@ -232,7 +241,7 @@
                     @empty
                     <tr>
                         <td colspan="4" class="py-8 text-center text-gray-400">
-                            <p class="font-medium">Data tim tidak ditemukan</p>
+                            <p class="font-medium text-gray-900 text-sm">Data tim tidak ditemukan</p>
                         </td>
                     </tr>
                     @endforelse

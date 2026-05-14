@@ -147,7 +147,6 @@ class TimKeuanganController extends Controller
                     'id_tim'     => $item['id_tim'],
                 ],
                 [
-                    'id_penilai' => Auth::id(),
                     'c5'         => $item['c5'],
                 ]
             );

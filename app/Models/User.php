@@ -15,10 +15,22 @@ class User extends Authenticatable
  
     protected $casts = ['password' => 'hashed'];
  
-    // Relasi: user memimpin satu tim (One-to-One)
-    public function tim()
+    // Relasi baru: Banyak penugasan tim lintas periode
+    public function pimpinanTim()
     {
-        return $this->hasOne(Tim::class, 'id_ketua');
+        return $this->hasMany(PimpinanTim::class, 'id_user');
+    }
+
+    /**
+     * Helper untuk mendapatkan tim yang sedang dipimpin pada periode aktif saat ini
+     */
+    public function timSaatIni()
+    {
+        $periodeAktif = Periode::where('status', 'aktif')->first();
+        if (!$periodeAktif) return null;
+
+        $pimpinan = $this->pimpinanTim()->where('id_periode', $periodeAktif->id)->first();
+        return $pimpinan ? $pimpinan->tim : null;
     }
 
     // Periode yang dikelola/dibuat (jika role admin)

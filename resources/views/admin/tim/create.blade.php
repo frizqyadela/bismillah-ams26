@@ -10,6 +10,13 @@
         <span>/</span>
         <span class="text-gray-900 font-medium">Tambah Tim</span>
     </div>
+
+    @if(session('error'))
+    <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+        <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        {!! session('error') !!}
+    </div>
+    @endif
  
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
         <div class="p-6 border-b border-gray-200">
@@ -36,7 +43,7 @@
             {{-- Ketua Tim --}}
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
-                    Ketua Tim
+                    Ketua Tim @if($periodeAktif) (Periode: {{ $periodeAktif->tahun }}) @endif
                 </label>
                 <select name="id_ketua"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -47,13 +54,15 @@
                     </option>
                     @endforeach
                 </select>
-                <p class="text-xs text-gray-400 mt-1">
-                    Hanya akun dengan role "Ketua Tim" yang belum assign ke tim lain yang ditampilkan.
-                    Bisa diisi nanti setelah akun ketua tim dibuat.
+                @if($periodeAktif)
+                <p class="text-[10px] text-blue-600 mt-1 font-medium italic">
+                    * Penugasan ini akan berlaku untuk periode {{ $periodeAktif->nama_periode }}.
                 </p>
-                @error('id_ketua')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
+                @else
+                <p class="text-xs text-red-500 mt-1 italic">
+                    Peringatan: Tidak ada periode aktif. Anda hanya bisa membuat nama tim saja.
+                </p>
+                @endif
             </div>
  
             <div class="flex gap-3 pt-2">

@@ -17,12 +17,13 @@ use App\Exports\ProsesSmartExport;
 
 class SmartController extends Controller
 {
-    public function downloadProsesSmart()
+    public function downloadProsesSmart(Request $request)
     {
-        $periode = Periode::where('status', 'aktif')->first();
+        $id = $request->query('periode_id');
+        $periode = $id ? Periode::find($id) : Periode::where('status', 'aktif')->first();
         
         if (!$periode) {
-            return back()->with('error', 'Tidak ada periode aktif.');
+            return back()->with('error', 'Tidak ada periode aktif atau arsip tidak ditemukan.');
         }
 
         $fileName = 'Proses_Perhitungan_SMART_' . str_replace(' ', '_', $periode->nama_periode) . '.xlsx';

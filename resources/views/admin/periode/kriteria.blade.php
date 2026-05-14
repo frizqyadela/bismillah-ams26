@@ -372,6 +372,7 @@ const kriteriaPresets = {
         nama: 'Ketepatan Waktu', 
         tipe_input: 'semi_otomatis', 
         tipe_kriteria: 'benefit', 
+        masuk_ahp: '1',
         deskripsi: 'Tingkat kedisiplinan mitra dalam menyelesaikan dan menyerahkan dokumen hasil survei sesuai dengan tenggat waktu (deadline) yang telah ditetapkan.',
         rubrik: 'Dihitung otomatis oleh sistem:\n• Tepat waktu/Lebih awal: 100\n• Terlambat: 100 - (hari_terlambat * 10)\n• Minimal skor: 0'
     },
@@ -379,6 +380,7 @@ const kriteriaPresets = {
         nama: 'Kualitas Data', 
         tipe_input: 'manual_ketua', 
         tipe_kriteria: 'benefit', 
+        masuk_ahp: '1',
         deskripsi: 'Tingkat akurasi, kelengkapan, dan kebenaran data hasil sensus/survei yang dikumpulkan oleh mitra di lapangan.',
         rubrik: '• 90-100: Data sangat akurat, lengkap, dan bersih dari kesalahan.\n• 75-89: Data baik, terdapat 1-3 kesalahan minor yang tidak fatal.\n• 60-74: Data cukup, banyak kesalahan minor atau ada kesalahan fatal.\n• < 60: Data buruk, banyak kesalahan fatal dan tidak lengkap.'
     },
@@ -386,6 +388,7 @@ const kriteriaPresets = {
         nama: 'Sikap', 
         tipe_input: 'manual_ketua', 
         tipe_kriteria: 'benefit', 
+        masuk_ahp: '1',
         deskripsi: 'Evaluasi terhadap etika kerja, kemampuan komunikasi, dan tingkat kooperatif mitra saat berkoordinasi dengan Ketua Tim maupun responden.',
         rubrik: '• 90-100: Sangat sopan, komunikatif, dan sangat mudah diajak koordinasi.\n• 75-89: Sopan dan kooperatif, namun respon terkadang lambat.\n• 60-74: Kurang komunikatif atau pernah mendapat keluhan dari responden.\n• < 60: Tidak sopan, sulit dihubungi, atau melanggar kode etik BPS.'
     },
@@ -393,6 +396,7 @@ const kriteriaPresets = {
         nama: 'Jumlah Kegiatan', 
         tipe_input: 'otomatis', 
         tipe_kriteria: 'benefit', 
+        masuk_ahp: '1',
         deskripsi: 'Total frekuensi keikutsertaan atau rekam jejak (jam terbang) mitra dalam berbagai kegiatan survei BPS pada periode berjalan.',
         rubrik: 'Dihitung otomatis berdasarkan jumlah surat tugas/kegiatan yang diikuti mitra selama periode ini.'
     },
@@ -400,8 +404,9 @@ const kriteriaPresets = {
         nama: 'Nilai Administrasi', 
         tipe_input: 'manual_keuangan', 
         tipe_kriteria: 'benefit', 
-        deskripsi: 'Tingkat kepatuhan dan kecepatan mitra dalam melengkapi dokumen administrasi pertanggungjawaban, seperti pengembalian BAST (Berita Acara Serah Terima).',
-        rubrik: '• 90-100: Administrasi lengkap dan diserahkan < 3 hari setelah kegiatan.\n• 75-89: Administrasi lengkap, diserahkan 4-7 hari setelah kegiatan.\n• 60-74: Administrasi kurang lengkap atau diserahkan > 7 hari.\n• < 60: Dokumen administrasi hilang atau tidak diserahkan.'
+        masuk_ahp: '0',
+        deskripsi: 'Responsivitas mitra saat dihubungi untuk penandatanganan dokumen administratif wajib (BAST dan Translog).',
+        rubrik: '• 90-100: Sangat Responsif (Datang di hari yang sama saat dihubungi).\n• 75-89: Responsif (Datang dalam 1-2 hari setelah dihubungi).\n• 60-74: Kurang Responsif (Datang > 3 hari atau perlu dihubungi berkali-kali).\n• < 60: Tidak Responsif (Sulit dihubungi atau tidak menyelesaikan kewajiban administrasi).'
     },
 };
 
@@ -411,6 +416,7 @@ function applyPreset(code) {
     const descInput = document.getElementById('input_deskripsi');
     const rubrikInput = document.getElementById('input_rubrik');
     const tipeSelect = document.getElementById('tipe_input');
+    const masukAhpSelect = document.getElementById('masuk_ahp');
 
     if (code === 'custom') {
         kodeInput.value = '';
@@ -429,6 +435,7 @@ function applyPreset(code) {
         descInput.value = data.deskripsi;
         rubrikInput.value = data.rubrik;
         tipeSelect.value = data.tipe_input;
+        masukAhpSelect.value = data.masuk_ahp;
         
         if (code === 'C1') {
             document.getElementById('input_pengurang_skor').value = 10;
@@ -440,6 +447,7 @@ function applyPreset(code) {
         namaInput.readOnly = true;
 
         handleTipeInput(data.tipe_input);
+        toggleBobot(data.masuk_ahp);
     }
 }
 

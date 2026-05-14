@@ -30,7 +30,7 @@
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Input Nilai C5 (Administrasi)</h1>
         <p class="text-gray-500 text-sm mt-1 italic">
-            "Ketepatan & Kelengkapan Pengembalian Dokumen Lapangan" — AMS {{ $periode->tahun }}
+            "Responsivitas Penandatanganan Dokumen (BAST/Translog)" — AMS {{ $periode->tahun }}
         </p>
     </div>
     <div class="flex flex-col items-end">
@@ -157,10 +157,10 @@
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
                 <p class="font-semibold mb-1">Dokumen yang dinilai meliputi:</p>
                 <ul class="list-disc list-inside space-y-0.5 text-xs">
-                    <li>BAST (Berita Acara Serah Terima) hasil survei</li>
-                    <li>Kelengkapan kuesioner/dokumen lapangan</li>
-                    <li>Laporan kegiatan survei</li>
-                    <li>Bukti pengeluaran/kwitansi (jika ada)</li>
+                    <li>Respons dalam memenuhi panggilan (via telepon/pesan)</li>
+                    <li>Kecepatan datang ke kantor untuk tanda tangan BAST</li>
+                    <li>Kelengkapan berkas Translog (perjalanan dinas)</li>
+                    <li>Proaktifitas dalam menyelesaikan kewajiban administrasi</li>
                 </ul>
             </div>
         </div>

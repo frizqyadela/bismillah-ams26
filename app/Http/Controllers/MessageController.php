@@ -17,7 +17,11 @@ class MessageController extends Controller
     {
         $users = User::where('id', '!=', Auth::id())
                      ->where('status_aktif', true)
-                     ->with(['tim'])
+                     ->with(['pimpinanTim' => function($q) {
+                         $q->whereHas('periode', function($q2) {
+                             $q2->where('status', 'aktif');
+                         })->with('tim');
+                     }])
                      ->withCount(['sentMessages as unread_count' => function($q) {
                          $q->where('receiver_id', Auth::id())->whereNull('read_at');
                      }])

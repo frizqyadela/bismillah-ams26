@@ -207,121 +207,99 @@
         </div>
     </div>
 
-    {{-- Status Pengisian Nilai --}}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">Status Pengusulan & Penilaian</h2>
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead>
-                    <tr class="border-b border-gray-100 bg-gray-50/50">
-                        <th class="text-left py-3 px-4 font-semibold text-gray-600 rounded-tl-xl">Tim</th>
-                        <th class="text-left py-3 px-4 font-semibold text-gray-600">Ketua Tim</th>
-                        <th class="text-left py-3 px-4 font-semibold text-gray-600">Usulan</th>
-                        <th class="text-left py-3 px-4 font-semibold text-gray-600">Nilai Teknis</th>
-                        <th class="text-left py-3 px-4 font-semibold text-gray-600 rounded-tr-xl">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($statusTim as $item)
-                    <tr class="border-b border-gray-50 hover:bg-blue-50/30 transition">
-                        <td class="py-4 px-4 font-semibold text-gray-900">{{ $item['nama_tim'] }}</td>
-                        <td class="py-4 px-4 text-gray-600">{{ $item['ketua'] ?? '-' }}</td>
-                        <td class="py-4 px-4">
-                            <span class="font-bold px-2 py-1 rounded-md bg-gray-50 {{ $item['usulan'] == 5 ? 'text-green-600' : 'text-gray-500' }}">
-                                {{ $item['usulan'] }}/5
-                            </span>
-                        </td>
-                        <td class="py-4 px-4">
-                            <div class="flex items-center gap-3">
-                                <div class="flex-1 bg-gray-100 rounded-full h-2.5 max-w-32 overflow-hidden border border-gray-200/50">
-                                    <div class="bg-blue-500 h-2.5 rounded-full"
-                                         style="width: {{ $item['persen_nilai'] }}%"></div>
+    {{-- Section: Status Pengisian & Log Aktivitas (Side-by-Side - Equal Height) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {{-- Status Pengisian Nilai (2/3 width) --}}
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col">
+            <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                Progres Tim Penilai
+            </h2>
+            <div class="overflow-x-auto flex-1">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-100 bg-gray-50/50">
+                            <th class="text-left py-3 px-4 font-bold text-gray-500 text-[10px] uppercase tracking-wider rounded-tl-xl">Tim</th>
+                            <th class="text-center py-3 px-4 font-bold text-gray-500 text-[10px] uppercase tracking-wider">Usulan</th>
+                            <th class="text-center py-3 px-4 font-bold text-gray-500 text-[10px] uppercase tracking-wider">Progres</th>
+                            <th class="text-center py-3 px-4 font-bold text-gray-500 text-[10px] uppercase tracking-wider rounded-tr-xl">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        @forelse($statusTim as $item)
+                        <tr class="hover:bg-blue-50/20 transition">
+                            <td class="py-3 px-4">
+                                <p class="font-bold text-gray-900 text-sm leading-tight">{{ $item['nama_tim'] }}</p>
+                                <p class="text-[10px] text-gray-400 font-medium mt-0.5">{{ $item['ketua'] ?? 'Belum ada ketua' }}</p>
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                <span class="font-black text-xs {{ $item['usulan'] == 5 ? 'text-emerald-600' : 'text-gray-400' }}">
+                                    {{ $item['usulan'] }}/5
+                                </span>
+                            </td>
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2 justify-center">
+                                    <div class="w-16 bg-gray-100 rounded-full h-1.5 border border-gray-200/50 overflow-hidden">
+                                        <div class="bg-blue-500 h-full rounded-full" style="width: {{ $item['persen_nilai'] }}%"></div>
+                                    </div>
+                                    <span class="text-[9px] font-black text-gray-700">{{ $item['persen_nilai'] }}%</span>
                                 </div>
-                                <span class="text-sm font-bold text-gray-700">{{ $item['persen_nilai'] }}%</span>
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                <span class="px-2 py-0.5 text-[9px] font-black uppercase tracking-tighter rounded-full
+                                    {{ $item['status'] === 'selesai' ? 'bg-emerald-100 text-emerald-700' :
+                                       ($item['status'] === 'sebagian' ? 'bg-amber-100 text-amber-700' :
+                                       'bg-gray-100 text-gray-500') }}">
+                                    {{ $item['status'] }}
+                                </span>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="4" class="py-12 text-center text-gray-400 text-sm italic">Belum ada periode aktif</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        {{-- Log Aktivitas (Sama Tinggi & Scroll Pas) --}}
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col h-full">
+            <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2 flex-shrink-0">
+                <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Log Aktivitas
+            </h2>
+
+            {{-- Container Relative agar Absolute di dalamnya bekerja --}}
+            <div class="flex-1 relative min-h-[300px]">
+                <div class="absolute inset-0 overflow-y-auto pr-1 custom-scrollbar">
+                    <div class="divide-y divide-gray-50">
+                        @forelse($logAktivitas as $log)
+                            @php
+                                $color = match($log->aksi) {
+                                    'login' => 'emerald', 'tambah' => 'blue',
+                                    'ubah' => 'amber', 'hapus' => 'rose',
+                                    'import' => 'purple', default => 'gray'
+                                };
+                            @endphp
+                            <div class="py-3 px-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="px-1.5 py-0.5 bg-{{ $color }}-100 text-{{ $color }}-700 text-[8px] font-black uppercase rounded">
+                                        {{ $log->aksi }}
+                                    </span>
+                                    <span class="text-[9px] font-bold text-gray-400">{{ $log->created_at->diffForHumans() }}</span>
+                                </div>
+                                <p class="text-xs font-bold text-gray-800 leading-snug">{{ $log->keterangan }}</p>
+                                <p class="text-[9px] font-black text-blue-600 uppercase mt-1 opacity-70">{{ $log->nama_user }}</p>
                             </div>
-                        </td>
-                        <td class="py-4 px-4">
-                            <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-full shadow-sm
-                                {{ $item['status'] === 'selesai' ? 'bg-green-100 text-green-700 border border-green-200' :
-                                   ($item['status'] === 'sebagian' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' :
-                                   'bg-gray-100 text-gray-500 border border-gray-200') }}">
-                                {{ ucfirst($item['status']) }}
-                            </span>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="5" class="py-8 text-center text-gray-400">
-                            Belum ada data periode aktif
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- Log Aktivitas --}}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-xl font-bold text-gray-900">Log Aktivitas</h2>
-        </div>
-
-        @php
-            $aksiColor = [
-                'login'  => 'bg-emerald-500 shadow-emerald-200',
-                'logout' => 'bg-gray-400 shadow-gray-200',
-                'tambah' => 'bg-blue-500 shadow-blue-200',
-                'ubah'   => 'bg-amber-500 shadow-amber-200',
-                'hapus'  => 'bg-red-500 shadow-red-200',
-                'import' => 'bg-purple-500 shadow-purple-200',
-                'kunci'  => 'bg-orange-500 shadow-orange-200',
-            ];
-            $aksiLabel = [
-                'login'  => 'Login',
-                'logout' => 'Logout',
-                'tambah' => 'Tambah',
-                'ubah'   => 'Update',
-                'hapus'  => 'Hapus',
-                'import' => 'Import',
-                'kunci'  => 'Kunci',
-            ];
-        @endphp
-
-        <div class="space-y-0 max-h-96 overflow-y-auto divide-y divide-gray-50 pr-2 custom-scrollbar">
-            @forelse($logAktivitas as $log)
-            <div class="flex items-start gap-4 py-3 hover:bg-gray-50/50 px-2 rounded-lg transition">
-                {{-- Badge aksi --}}
-                <span class="inline-flex items-center justify-center w-16 py-1 rounded-md text-[10px] uppercase tracking-wider font-bold text-white flex-shrink-0 mt-0.5 shadow-sm
-                    {{ $aksiColor[$log->aksi] ?? 'bg-gray-500' }}">
-                    {{ $aksiLabel[$log->aksi] ?? ucfirst($log->aksi) }}
-                </span>
-
-                <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-gray-800">{{ $log->keterangan }}</p>
-                    <div class="flex items-center gap-2 mt-1">
-                        @if($log->modul)
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded border border-gray-200">{{ $log->modul }}</span>
-                        @endif
-                        <span class="text-xs text-gray-400 font-medium flex items-center gap-1">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            {{ $log->created_at->format('d M Y, H:i') }}
-                        </span>
-                        @if($log->ip_address)
-                        <span class="text-[10px] text-gray-300 font-mono">{{ $log->ip_address }}</span>
-                        @endif
+                        @empty
+                            <div class="py-12 text-center text-gray-400 text-sm italic font-medium">Belum ada aktivitas baru</div>
+                        @endforelse
                     </div>
                 </div>
             </div>
-            @empty
-            <div class="py-8 text-center text-gray-400">
-                <svg class="w-10 h-10 mx-auto mb-2 text-gray-200" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
-                </svg>
-                <p class="text-sm font-medium">Belum ada aktivitas tercatat</p>
-            </div>
-            @endforelse
         </div>
+
     </div>
 
     {{-- ═══════════════════════════════════════════════════════ --}}
@@ -337,88 +315,114 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-            {{-- Baris 1: Top 10 Ranking Mitra --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {{-- Top 10 Ranking Mitra (Baris 1 - Kiri) --}}
             @if($biTopMitra->isNotEmpty())
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
-                <div class="flex items-center justify-between mb-5">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col h-full">
+                <div class="flex items-center justify-between mb-5 flex-shrink-0">
                     <div>
                         <h3 class="font-bold text-gray-900">Top 10 Ranking Mitra</h3>
                         <p class="text-xs text-gray-400 mt-0.5">Berdasarkan hasil perhitungan SMART</p>
                     </div>
-                    <span class="px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold uppercase tracking-wider rounded-full">SMART</span>
+                    <span class="px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-black uppercase tracking-wider rounded-full">Ranking</span>
                 </div>
-                
-                <div class="grid grid-cols-1 gap-y-3 mt-2">
-                    @foreach($biTopMitra as $mitra)
-                    <div class="flex items-center gap-3 py-2 border-b border-gray-50 hover:bg-gray-50 rounded-lg px-2 transition -mx-2">
-                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm
-                            {{ $mitra['ranking'] == 1 ? 'bg-gradient-to-br from-yellow-300 to-amber-500 text-white' :
-                               ($mitra['ranking'] == 2 ? 'bg-gradient-to-br from-gray-200 to-gray-400 text-gray-800' :
-                               ($mitra['ranking'] == 3 ? 'bg-gradient-to-br from-orange-300 to-orange-600 text-white' : 'bg-gray-100 text-gray-500 border border-gray-200')) }}">
-                            {{ $mitra['ranking'] }}
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-gray-900 truncate">{{ $mitra['nama'] }}</p>
-                            <p class="text-xs font-mono text-gray-400">{{ $mitra['kode'] }}</p>
-                        </div>
-                        <div class="text-right flex-shrink-0 flex items-center gap-3">
-                            <div class="w-24 lg:w-32 bg-gray-100 rounded-full h-2.5 hidden sm:block border border-gray-200/50">
-                                <div class="bg-amber-400 h-2.5 rounded-full" style="width: {{ min($mitra['nilai'], 100) }}%"></div>
+                <div class="flex-1 overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar max-h-[400px]">
+                    <div class="grid grid-cols-1 gap-y-3">
+                        @foreach($biTopMitra as $mitra)
+                        <div class="flex items-center gap-3 py-2 border-b border-gray-50 hover:bg-gray-50 rounded-lg px-2 transition">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm
+                                {{ $mitra['ranking'] == 1 ? 'bg-gradient-to-br from-yellow-300 to-amber-500 text-white' :
+                                   ($mitra['ranking'] == 2 ? 'bg-gradient-to-br from-gray-200 to-gray-400 text-gray-800' :
+                                   ($mitra['ranking'] == 3 ? 'bg-gradient-to-br from-orange-300 to-orange-600 text-white' : 'bg-gray-100 text-gray-500 border border-gray-200')) }}">
+                                {{ $mitra['ranking'] }}
                             </div>
-                            <span class="text-sm font-black text-gray-700 w-12 text-right">{{ $mitra['nilai'] }}</span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-bold text-gray-900 truncate">{{ $mitra['nama'] }}</p>
+                                <p class="text-[10px] font-mono text-gray-400">{{ $mitra['kode'] }}</p>
+                            </div>
+                            <span class="text-sm font-black text-gray-700">{{ $mitra['nilai'] }}</span>
                         </div>
+                        @endforeach
                     </div>
-                    @endforeach
                 </div>
             </div>
             @endif
 
-            {{-- Baris 2: Profil Nilai Top 5 Kandidat --}}
+            {{-- Profil Nilai Radar Chart (Baris 1 - Kanan) --}}
             @if($biRadarTop5->isNotEmpty())
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col h-full">
                 <div class="flex items-center justify-between mb-5 flex-shrink-0">
                     <div>
                         <h3 class="font-bold text-gray-900">Profil Nilai Top 5 Kandidat</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Perbandingan C1–C5 tiap kandidat teratas</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Radar perbandingan kriteria utama</p>
                     </div>
-                    <span class="px-3 py-1 bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold uppercase tracking-wider rounded-full">Radar</span>
+                    <span class="px-3 py-1 bg-purple-50 border border-purple-200 text-purple-700 text-[10px] font-black uppercase tracking-wider rounded-full">Radar</span>
                 </div>
-                <div class="flex-1 min-h-[300px] flex items-center justify-center">
-                    <canvas id="chartRadar" class="w-full"></canvas>
+                <div class="flex-1 relative min-h-[300px]">
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <canvas id="chartRadar" class="w-full h-full"></canvas>
+                    </div>
                 </div>
             </div>
             @endif
+        </div>
 
-            {{-- Baris 3: Progress Pengisian Nilai (PERBAIKAN STATIS) --}}
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6">
-                <div class="flex items-center justify-between mb-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch mt-6">
+            {{-- Progress Pengisian Nilai (Baris 2 - Kiri) --}}
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col h-full">
+                <div class="flex items-center justify-between mb-6 flex-shrink-0">
                     <div>
                         <h3 class="font-bold text-gray-900">Progress Pengisian Nilai</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Total {{ $biProgress['total'] }} kandidat terdaftar</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Capaian penginputan kriteria {{ $periode->nama_periode }}</p>
                     </div>
-                    <span class="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider rounded-full">C1–C5</span>
+                    <span class="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-black uppercase tracking-wider rounded-full">Monitoring</span>
                 </div>
-                @php
-                    $kriteria = [
-                        'C1' => ['label' => 'C1 — Ketepatan Waktu', 'persen' => $biProgress['c1'], 'color' => 'bg-blue-500'],
-                        'C2' => ['label' => 'C2 — Kualitas Data', 'persen' => $biProgress['c2'], 'color' => 'bg-indigo-500'],
-                        'C3' => ['label' => 'C3 — Sikap', 'persen' => $biProgress['c3'], 'color' => 'bg-violet-500'],
-                        'C5' => ['label' => 'C5 — Administrasi', 'persen' => $biProgress['c5'], 'color' => 'bg-emerald-500'],
-                    ];
-                @endphp
                 
-                <div class="grid grid-cols-1 gap-y-7 mt-2">
+                <div class="grid grid-cols-1 gap-4 flex-1">
+                    @php
+                        $kriteria = [
+                            'C1' => [
+                                'label' => 'C1 — Ketepatan Waktu', 
+                                'persen' => $biProgress['c1'], 
+                                'color' => 'blue', 
+                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>'
+                            ],
+                            'C2' => [
+                                'label' => 'C2 — Kualitas Data', 
+                                'persen' => $biProgress['c2'], 
+                                'color' => 'indigo', 
+                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04M12 2.944a11.955 11.955 0 01-8.618 3.04m17.236 0L12 21.056l-8.618-15.072"></path>'
+                            ],
+                            'C3' => [
+                                'label' => 'C3 — Sikap & Etika', 
+                                'persen' => $biProgress['c3'], 
+                                'color' => 'violet', 
+                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>'
+                            ],
+                            'C5' => [
+                                'label' => 'C5 — Administrasi', 
+                                'persen' => $biProgress['c5'], 
+                                'color' => 'emerald', 
+                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>'
+                            ],
+                        ];
+                    @endphp
+                    
                     @foreach($kriteria as $key => $k)
-                    <div>
-                        <div class="flex justify-between items-center mb-2">
-                            <span class="text-sm font-bold text-gray-700">{{ $k['label'] }}</span>
-                            <span class="text-sm font-black {{ $k['persen'] == 100 ? 'text-emerald-600' : 'text-gray-600' }}">{{ $k['persen'] }}%</span>
+                    <div class="p-4 bg-gray-50 border border-gray-100 rounded-xl flex flex-col justify-center transition-all hover:shadow-sm">
+                        <div class="flex justify-between items-center mb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-{{ $k['color'] }}-100 flex items-center justify-center text-{{ $k['color'] }}-600 shadow-sm border border-{{ $k['color'] }}-200/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        {!! $k['icon'] !!}
+                                    </svg>
+                                </div>
+                                <span class="text-sm font-bold text-gray-800 leading-tight">{{ $k['label'] }}</span>
+                            </div>
+                            <span class="text-xs font-black text-{{ $k['color'] }}-700 bg-white px-2.5 py-1 rounded-lg border border-{{ $k['color'] }}-100 shadow-sm">{{ $k['persen'] }}%</span>
                         </div>
-                        <div class="w-full bg-gray-100 rounded-full h-3 border border-gray-200/50">
-                            {{-- Dibuat 100% statis tanpa class transition agar kebal dari script external --}}
-                            <div class="{{ $k['color'] }} h-full rounded-full"
+                        <div class="w-full bg-white rounded-full h-2.5 border border-gray-100 overflow-hidden shadow-inner">
+                            <div class="bg-{{ $k['color'] }}-500 h-full rounded-full transition-all duration-1000 shadow-[0_0_8px_rgba(0,0,0,0.05)]" 
                                  style="width: {{ $k['persen'] }}%;"></div>
                         </div>
                     </div>
@@ -426,39 +430,40 @@
                 </div>
             </div>
 
-            {{-- Baris 4: Tren Nilai Rata-rata per Periode --}}
+            {{-- Tren Nilai Rata-rata SMART (Baris 2 - Kanan) --}}
             @if($biTren->count() > 0)
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col h-full min-h-[400px]">
                 <div class="flex items-center justify-between mb-5 flex-shrink-0">
                     <div>
                         <h3 class="font-bold text-gray-900">Tren Nilai Rata-rata SMART</h3>
                         <p class="text-xs text-gray-400 mt-0.5">Perkembangan kualitas mitra antar periode</p>
                     </div>
-                    <span class="px-3 py-1 bg-teal-50 border border-teal-200 text-teal-700 text-xs font-bold uppercase tracking-wider rounded-full">Tren</span>
+                    <span class="px-3 py-1 bg-teal-50 border border-teal-200 text-teal-700 text-[10px] font-black uppercase tracking-wider rounded-full">Tren</span>
                 </div>
-                <div class="flex-1 min-h-[300px]">
+                <div class="flex-1 relative">
                     <canvas id="chartTren" class="w-full h-full"></canvas>
                 </div>
             </div>
             @endif
+        </div>
 
-            {{-- Baris 5: Nilai Rata-rata per Tim (Full width - lg:col-span-2) --}}
-            @if($biNilaiPerTim->isNotEmpty())
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 lg:col-span-2">
-                <div class="flex items-center justify-between mb-6">
-                    <div>
-                        <h3 class="font-bold text-gray-900">Nilai Rata-rata per Tim</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Perbandingan rata-rata C1, C2, C3, C5 antar tim</p>
-                    </div>
-                    <span class="px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider rounded-full">Bar Chart</span>
+        {{-- Baris 3: Nilai Rata-rata per Tim (Full width) --}}
+        @if($biNilaiPerTim->isNotEmpty())
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 mt-6">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="font-bold text-gray-900">Nilai Rata-rata per Tim</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">Perbandingan rata-rata C1, C2, C3, C5 antar tim</p>
                 </div>
-                
-                <div class="relative h-[300px] w-full">
-                    <canvas id="chartNilaiTim"></canvas>
-                </div>
-                
+                <span class="px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider rounded-full">Bar Chart</span>
             </div>
-            @endif
+            
+            <div class="relative h-[300px] w-full">
+                <canvas id="chartNilaiTim"></canvas>
+            </div>
+            
+        </div>
+        @endif
 
         </div>
     </div>

@@ -55,7 +55,7 @@
 
             {{-- Hapus Semua --}}
             <button type="button"
-                onclick="amsConfirm({title:'Hapus Semua Mitra?',message:'Ini akan menghapus SEMUA <strong>{{ $mitra->total() }} mitra</strong>.<br>Aksi ini tidak bisa dibatalkan!',type:'danger',confirmText:'Ya, Hapus Semua',onConfirm:()=>document.getElementById('form-hapus-semua').submit()})"
+                onclick="amsConfirm({title:'Pindahkan Semua ke Sampah?',message:'Ini akan memindahkan SEMUA <strong>{{ $mitra->total() }} mitra</strong> ke Tempat Sampah.',type:'danger',confirmText:'Ya, Pindahkan',onConfirm:()=>document.getElementById('form-hapus-semua').submit()})"
                 class="inline-flex items-center gap-2 px-4 py-2 border border-red-400 text-red-600 rounded-lg text-sm hover:bg-red-50 transition">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                 Hapus Semua ({{ $mitra->total() }})
@@ -80,7 +80,7 @@
     @if(session('error'))
     <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-        {{ session('error') }}
+        {!! session('error') !!}
     </div>
     @endif
     @if(session('import_warnings'))
@@ -90,7 +90,7 @@
             @foreach(session('import_warnings') as $warn)
             <li class="text-yellow-700 flex items-start gap-2">
                 <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
-                {{ $warn }}
+                {!! $warn !!}
             </li>
             @endforeach
         </ul>
@@ -177,7 +177,7 @@
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </a>
                                 <form action="{{ route('admin.mitra.destroy', $m) }}" method="POST"
-                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Mitra?',message:'Data mitra <strong>{{ $m->nama }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
+                                      onsubmit="event.preventDefault();amsConfirm({title:'Hapus Mitra?',message:'Data mitra <strong>{{ $m->nama }}</strong> akan dipindahkan ke Tempat Sampah.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>

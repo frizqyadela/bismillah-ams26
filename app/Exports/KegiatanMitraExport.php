@@ -31,7 +31,7 @@ class KegiatanMitraExport implements FromCollection, WithHeadings, WithStyles, W
         $kegiatan = Kegiatan::where('id_periode', $this->idPeriode)->orderBy('bulan')->get();
  
         foreach ($kegiatan as $k) {
-            $kms = DetailKegiatanMitra::with(['mitra','tim','ketua'])
+            $kms = DetailKegiatanMitra::with(['mitra','tim'])
                                 ->where('id_kegiatan', $k->id)->get();
             foreach ($kms as $km) {
                 $rows->push([

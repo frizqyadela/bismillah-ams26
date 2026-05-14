@@ -50,7 +50,7 @@
         <h2 class="font-bold text-gray-900 mb-4">📥 Ekspor Laporan</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 
-            <a href="{{ route('admin.laporan.export-nilai') }}"
+            <a href="{{ route('admin.laporan.export-nilai', ['periode_id' => $periode->id]) }}"
                class="flex items-center gap-3 p-4 border border-green-200 rounded-xl hover:bg-green-50 transition group">
                 <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-green-200 transition">
                     <svg class="w-5 h-5 text-green-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -61,7 +61,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.laporan.export-ranking') }}"
+            <a href="{{ route('admin.laporan.export-ranking', ['periode_id' => $periode->id]) }}"
                class="flex items-center gap-3 p-4 border border-blue-200 rounded-xl hover:bg-blue-50 transition group">
                 <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-blue-200 transition">
                     <svg class="w-5 h-5 text-blue-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -72,7 +72,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.laporan.export-rekap-tim') }}"
+            <a href="{{ route('admin.laporan.export-rekap-tim', ['periode_id' => $periode->id]) }}"
                class="flex items-center gap-3 p-4 border border-purple-200 rounded-xl hover:bg-purple-50 transition group">
                 <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-purple-200 transition">
                     <svg class="w-5 h-5 text-purple-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -83,7 +83,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.laporan.export-kegiatan') }}"
+            <a href="{{ route('admin.laporan.export-kegiatan', ['periode_id' => $periode->id]) }}"
                class="flex items-center gap-3 p-4 border border-orange-200 rounded-xl hover:bg-orange-50 transition group">
                 <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-orange-200 transition">
                     <svg class="w-5 h-5 text-orange-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -94,7 +94,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.laporan.export-pdf') }}" target="_blank"
+            <a href="{{ route('admin.laporan.export-pdf', ['periode_id' => $periode->id]) }}" target="_blank"
                class="flex items-center gap-3 p-4 border border-red-200 rounded-xl hover:bg-red-50 transition group">
                 <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-red-200 transition">
                     <svg class="w-5 h-5 text-red-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>

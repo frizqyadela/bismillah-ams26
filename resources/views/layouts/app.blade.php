@@ -104,6 +104,12 @@
                 <span>Riwayat Pemilihan</span>
             </a>
 
+            <p class="menu-section">Sistem</p>
+            <a href="{{ route('admin.trash.index') }}" class="menu-item {{ request()->routeIs('admin.trash*') ? 'active' : '' }}">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                <span>Tempat Sampah</span>
+            </a>
+
         </nav>
 
         <div class="p-3 border-t border-slate-700">
@@ -307,6 +313,60 @@
 @if(session('warning'))
 <script>document.addEventListener('DOMContentLoaded',()=>amsToast({message:'{{ session('warning') }}',type:'warning'}));</script>
 @endif
+@if(session('trash_duplicate'))
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const data = @json(session('trash_duplicate'));
+        const restoreUrl = `{{ url('admin/trash/restore') }}/${data.type}/${data.id}`;
+        
+        amsConfirm({
+            title: 'Data Ada di Sampah!',
+            message: `Gagal menyimpan! ${data.field} ini milik <strong>'${data.nama}'</strong> yang saat ini ada di <strong>Tempat Sampah</strong>.<br><br>Apakah Anda ingin memulihkan data tersebut?`,
+            type: 'warning',
+            confirmText: 'Ya, Pulihkan Sekarang',
+            onConfirm: () => {
+                window.location.href = restoreUrl;
+            }
+        });
+    });
+</script>
+@endif
+
+@if(session('trash_import'))
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const data = @json(session('trash_import'));
+        const actionUrl = `{{ url('admin/trash/restore-selected') }}/${data.type}`;
+        
+        amsConfirm({
+            title: 'Data Sampah Ditemukan!',
+            message: `Ada <strong>${data.count} data</strong> di file Excel Anda yang ternyata sudah ada di <strong>Tempat Sampah</strong>.<br><br>Apakah Anda ingin memulihkan semua data tersebut agar aktif kembali?`,
+            type: 'warning',
+            confirmText: 'Ya, Pulihkan Semua',
+            onConfirm: () => {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = actionUrl;
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_token';
+                csrfInput.value = '{{ csrf_token() }}';
+                form.appendChild(csrfInput);
+                data.ids.forEach(id => {
+                    const idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'ids[]';
+                    idInput.value = id;
+                    form.appendChild(idInput);
+                });
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    });
+</script>
+@endif
+
 @if($errors->any())
 <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -314,6 +374,7 @@
     });
 </script>
 @endif
+
 @stack('scripts')
 </body>
 </html>

@@ -49,7 +49,8 @@
                             @if($user->role == 'admin') <span class="text-red-500 font-medium">Admin</span>
                             @elseif($user->role == 'ketua_tim') 
                                 <span class="text-blue-500 font-medium">
-                                    Ketua Tim {{ $user->tim ? '- ' . $user->tim->nama_tim : '' }}
+                                    @php $timUser = $user->timSaatIni(); @endphp
+                                    Ketua Tim {{ $timUser ? '- ' . $timUser->nama_tim : '' }}
                                 </span>
                             @elseif($user->role == 'supervisor') <span class="text-purple-500 font-medium">Supervisor</span>
                             @elseif($user->role == 'tim_keuangan') <span class="text-pink-500 font-medium">Tim Keuangan</span>
@@ -93,7 +94,27 @@
 
             {{-- Area Pesan --}}
             <div id="chatWindow" class="flex-1 p-6 overflow-y-auto bg-gray-50/30 flex flex-col">
+                @php $lastDate = null; @endphp
                 @forelse($messages as $msg)
+                    @php 
+                        $currentDate = $msg->created_at->translatedFormat('Y-m-d');
+                    @endphp
+
+                    @if($currentDate != $lastDate)
+                        <div class="flex justify-center my-6">
+                            <span class="px-4 py-1 bg-gray-200/50 text-gray-500 text-[10px] font-bold rounded-full uppercase tracking-widest border border-gray-200">
+                                @if($currentDate == date('Y-m-d'))
+                                    Hari Ini
+                                @elseif($currentDate == date('Y-m-d', strtotime('-1 day')))
+                                    Kemarin
+                                @else
+                                    {{ $msg->created_at->translatedFormat('d F Y') }}
+                                @endif
+                            </span>
+                        </div>
+                        @php $lastDate = $currentDate; @endphp
+                    @endif
+
                     @include('messages._bubble', ['msg' => $msg])
                 @empty
                     <div class="flex-1 flex flex-col items-center justify-center text-gray-400 space-y-2">

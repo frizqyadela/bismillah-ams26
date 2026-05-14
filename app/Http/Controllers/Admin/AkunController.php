@@ -107,8 +107,9 @@ class AkunController extends Controller
         }
 
         if ($akun->status_aktif == 1) {
-            if (Tim::where('id_ketua', $akun->id)->exists()) {
-                return back()->with('error', 'Peringatan: Akun ini masih menjabat sebagai Ketua Tim! Ganti Ketua Tim tersebut terlebih dahulu.');
+            $periodeAktif = \App\Models\Periode::where('status', 'aktif')->first();
+            if ($periodeAktif && \App\Models\PimpinanTim::where('id_user', $akun->id)->where('id_periode', $periodeAktif->id)->exists()) {
+                return back()->with('error', 'Peringatan: Akun ini masih menjabat sebagai Ketua Tim di periode aktif! Ganti Ketua Tim tersebut terlebih dahulu.');
             }
         }
 
@@ -128,12 +129,9 @@ class AkunController extends Controller
             return back()->with('error', 'Tidak bisa menghapus akun sendiri.');
         }
 
-        if (Tim::where('id_ketua', $akun->id)->exists()) {
-            return back()->with('error', 'Gagal: Akun masih terdaftar sebagai Ketua Tim aktif.');
-        }
-
-        if (PenilaianAdministrasi::where('id_penilai', $akun->id)->exists()) {
-            return back()->with('error', 'Gagal: Akun ini memiliki riwayat penilaian C5. Nonaktifkan saja akunnya.');
+        // Proteksi: Jangan hapus jika user pernah menjadi pimpinan tim di periode manapun
+        if (\App\Models\PimpinanTim::where('id_user', $akun->id)->exists()) {
+            return back()->with('error', 'Gagal: Akun ini memiliki riwayat sebagai Ketua Tim. Silakan nonaktifkan saja untuk menjaga integritas laporan.');
         }
 
         // PERBAIKAN: Cek riwayat konfirmasi Supervisor agar laporan tidak rusak

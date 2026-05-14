@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 class PenilaianAdministrasi extends Model
 {
     protected $table = 'penilaian_administrasi';
-    protected $fillable = ['id_periode', 'id_mitra', 'id_tim', 'id_penilai', 'c5'];
+    protected $fillable = ['id_periode', 'id_mitra', 'id_tim', 'c5'];
  
     protected $casts = ['c5' => 'decimal:2'];
  
@@ -22,6 +22,9 @@ class PenilaianAdministrasi extends Model
  
     public function penilai()
     {
-        return $this->belongsTo(User::class, 'id_penilai');
+        // Secara dinamis merujuk ke pimpinan tim di periode tersebut
+        return $this->tim?->pimpinan()
+                    ->where('id_periode', $this->id_periode)
+                    ->first()?->user();
     }
 }

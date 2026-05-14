@@ -24,7 +24,7 @@ class KetuaTimController extends Controller
 {
     private function getTim()
     {
-        return Tim::where('id_ketua', Auth::id())->first();
+        return Auth::user()->timSaatIni();
     }
  
     private function getPeriodeAktif()
@@ -210,7 +210,6 @@ class KetuaTimController extends Controller
             'id_kegiatan' => $kegiatan->id,
             'id_mitra'    => $request->id_mitra,
             'id_tim'      => $tim->id,
-            'id_ketua'    => Auth::id(),
         ]);
 
         ActivityLog::catat('tambah', 'Kegiatan Mitra',
@@ -469,6 +468,7 @@ class KetuaTimController extends Controller
                 'tim' => $tim, 'periode' => $periode,
                 'faseStatus' => 'belum', 'fase4' => null,
                 'kandidat' => collect(), 'nilaiAda' => collect(),
+                'kriteria' => collect(), // Tambahkan ini agar tidak error
             ]);
         }
 
@@ -589,7 +589,7 @@ class KetuaTimController extends Controller
 
             PenilaianTeknis::updateOrCreate(
                 [ 'id_periode' => $periode->id, 'id_mitra' => $item['id_mitra'], 'id_tim' => $tim->id ],
-                [ 'id_penilai' => Auth::id(), 'c1' => $c1, 'c2' => $item['c2'], 'c3' => $item['c3'] ]
+                [ 'c1' => $c1, 'c2' => $item['c2'], 'c3' => $item['c3'] ]
             );
 
             $mitra = Mitra::find($item['id_mitra']);
@@ -741,7 +741,7 @@ class KetuaTimController extends Controller
         foreach ($toAdd as $idMitra) {
             DetailKegiatanMitra::create([
                 'id_kegiatan' => $kegiatan->id, 'id_mitra' => $idMitra, 'id_tim' => $tim->id,
-                'id_ketua' => Auth::id(), 'tanggal_deadline' => $deadlines[$idMitra] ?? null, 
+                'tanggal_deadline' => $deadlines[$idMitra] ?? null, 
             ]);
         }
 
