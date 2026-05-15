@@ -95,8 +95,7 @@ class SupervisorController extends Controller
                 ]);
             }
 
-            $logAktivitas = \App\Models\ActivityLog::where('id_periode', $periode->id)
-                ->latest()
+            $logAktivitas = \App\Models\ActivityLog::latest()
                 ->take(10)
                 ->get();
 

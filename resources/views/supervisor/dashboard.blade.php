@@ -247,8 +247,8 @@
                                     </span>
                                     <span class="text-[9px] font-bold text-gray-400">{{ $log->created_at->diffForHumans() }}</span>
                                 </div>
-                                <p class="text-xs font-bold text-gray-800 leading-snug">{{ $log->deskripsi }}</p>
-                                <p class="text-[9px] font-black text-blue-600 uppercase mt-1 opacity-70">{{ $log->user->nama ?? 'Sistem' }}</p>
+                                <p class="text-xs font-bold text-gray-800 leading-snug">{{ $log->keterangan }}</p>
+                                <p class="text-[9px] font-black text-blue-600 uppercase mt-1 opacity-70">{{ $log->nama_user ?? 'Sistem' }}</p>
                             </div>
                         @empty
                             <div class="py-12 text-center text-gray-400 text-sm italic font-medium">Belum ada aktivitas baru</div>
