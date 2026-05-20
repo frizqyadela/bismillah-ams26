@@ -191,8 +191,8 @@ class DashboardController extends Controller
                 ->take(10)
                 ->get()
                 ->map(fn($h) => [
-                    'nama'       => $h->mitra->nama,
-                    'kode'       => $h->mitra->kode_mitra,
+                    'nama'       => $h->mitra->nama ?? 'Mitra Dihapus',
+                    'kode'       => $h->mitra->kode_mitra ?? '-',
                     'nilai'      => round($h->nilai_akhir * 100, 2),
                     'ranking'    => $h->ranking,
                 ]);
@@ -233,7 +233,7 @@ class DashboardController extends Controller
                 $kmGroup = $allKms->get($h->id_mitra) ?? collect();
 
                 return [
-                    'nama'    => $h->mitra->nama,
+                    'nama'    => $h->mitra->nama ?? 'Mitra Dihapus',
                     'ranking' => $h->ranking,
                     'c1'      => round($ntGroup->avg('c1') ?? 0, 1),
                     'c2'      => round($ntGroup->avg('c2') ?? 0, 1),

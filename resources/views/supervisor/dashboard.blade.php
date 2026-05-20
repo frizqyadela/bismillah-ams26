@@ -307,7 +307,7 @@
                         <span class="text-3xl sm:text-4xl drop-shadow-sm">🥈</span>
                     </div>
                     <div class="text-center mb-4 px-2">
-                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r2->mitra->nama }}</p>
+                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r2->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                         <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t2) ? implode(' & ', $t2) : '-' }}</p>
                         <div class="mt-2 px-2 py-1 bg-gray-50 border border-gray-200 rounded-lg shadow-sm inline-block">
                             <p class="text-sm font-black text-gray-700">{{ round($r2->nilai_akhir, 4) }}</p>
@@ -332,7 +332,7 @@
                         <span class="text-4xl sm:text-5xl drop-shadow-md">🥇</span>
                     </div>
                     <div class="text-center mb-4 px-2">
-                        <p class="font-black text-base sm:text-lg text-gray-900 leading-tight">{{ $r1->mitra->nama }}</p>
+                        <p class="font-black text-base sm:text-lg text-gray-900 leading-tight">{{ $r1->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                         <p class="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium leading-tight">{{ !empty($t1) ? implode(' & ', $t1) : '-' }}</p>
                         <div class="mt-2 px-3 py-1.5 rounded-lg border border-yellow-300 shadow-sm inline-block"
                              style="background: linear-gradient(135deg, #fefce8, #fef9c3)">
@@ -358,7 +358,7 @@
                         <span class="text-3xl sm:text-4xl drop-shadow-sm">🥉</span>
                     </div>
                     <div class="text-center mb-4 px-2">
-                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r3->mitra->nama }}</p>
+                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r3->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                         <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t3) ? implode(' & ', $t3) : '-' }}</p>
                         <div class="mt-2 px-2 py-1 bg-orange-50 border border-orange-200 rounded-lg shadow-sm inline-block">
                             <p class="text-sm font-black text-orange-700">{{ round($r3->nilai_akhir, 4) }}</p>

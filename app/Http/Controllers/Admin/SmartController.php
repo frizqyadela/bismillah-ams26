@@ -76,7 +76,7 @@ class SmartController extends Controller
             // SNAPSHOT: Simpan nama tim di sini agar riwayat tidak berubah jika tim diganti namanya di masa depan
             $row = [
                 'id_mitra'   => $u->id_mitra,
-                'nama'       => $u->mitra->nama,
+                'nama'       => $u->mitra->nama ?? 'Mitra Tidak Ditemukan',
                 'kode_mitra' => $u->mitra->kode_mitra ?? '-',
                 'nama_tim'   => $u->tim->nama_tim ?? '-', 
                 'tahun_bergabung' => $u->mitra->tahun_bergabung ?? date('Y'),
@@ -140,8 +140,8 @@ class SmartController extends Controller
 
             $hasil[$idMitra] = [
                 'id_mitra'    => $idMitra,
-                'nama'        => $row['nama'],
-                'kode_mitra'  => $row['kode_mitra'], 
+                'nama'        => $row['nama'] ?? 'Mitra Tidak Ditemukan',
+                'kode_mitra'  => $row['kode_mitra'] ?? '-', 
                 'nilai_akhir' => $nilaiAkhir,
                 'utility'     => $utilityMap,
                 'kontribusi'  => $kontribusi,
@@ -262,7 +262,7 @@ class SmartController extends Controller
 
                 $rawNilai[$h->id_mitra] = array_merge([
                     'id_mitra'   => $h->id_mitra, 
-                    'nama'       => $h->mitra->nama, 
+                    'nama'       => $h->mitra->nama ?? 'Mitra Tidak Ditemukan', 
                     'kode_mitra' => $h->mitra->kode_mitra ?? '-'
                 ], $raw);
 
@@ -274,7 +274,7 @@ class SmartController extends Controller
 
                 $hasilArr[$h->id_mitra] = [
                     'id_mitra'    => $h->id_mitra,
-                    'nama'        => $h->mitra->nama,
+                    'nama'        => $h->mitra->nama ?? 'Mitra Tidak Ditemukan',
                     'kode_mitra'  => $h->mitra->kode_mitra ?? '-',
                     'nilai_akhir' => (float) $h->nilai_akhir,
                     'utility'     => $utility,
@@ -339,8 +339,8 @@ class SmartController extends Controller
         $mitraData = $hasil->map(function($h) {
             return [
                 'id_mitra'   => $h->id_mitra,
-                'nama'       => $h->mitra->nama,
-                'kode_mitra' => $h->mitra->kode_mitra,
+                'nama'       => $h->mitra->nama ?? 'Mitra Tidak Ditemukan',
+                'kode_mitra' => $h->mitra->kode_mitra ?? '-',
                 'raw'        => json_decode($h->detail_raw, true),
                 'utility'    => json_decode($h->detail_utility, true), 
                 'ranking_asli' => $h->ranking,

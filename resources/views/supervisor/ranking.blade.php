@@ -57,7 +57,7 @@
                 <div class="text-2xl mb-1">
                     {{ $h->ranking == 1 ? '🥇' : ($h->ranking == 2 ? '🥈' : ($h->ranking == 3 ? '🥉' : '#'.$h->ranking)) }}
                 </div>
-                <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama }}</p>
+                <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                 <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->kode_mitra ?? '-' }}</p>
                 @if($pernahMenang->contains($h->id_mitra))
                 <span class="inline-block mt-1 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
@@ -124,7 +124,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-2">
-                                <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama }}</p>
+                                <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                                 
                                 {{-- TANDA DRAF OVERRIDE --}}
                                 @if($isOverrideDraft)
@@ -220,8 +220,8 @@
 
             {{-- Data Top 5 untuk JS (Sudah disesuaikan agar membaca $hasil yang terurut) --}}
             <script>
-                const top5Data = @json($top5Sistem->map(fn($t) => ['id' => $t->id_mitra, 'nama' => $t->mitra->nama, 'ranking' => $t->ranking]));
-                const semuaUsulan = @json($hasil->map(fn($h) => ['id' => $h->id_mitra, 'nama' => $h->mitra->nama, 'ranking' => $h->ranking]));
+                const top5Data = @json($top5Sistem->map(fn($t) => ['id' => $t->id_mitra, 'nama' => $t->mitra->nama ?? 'Mitra Dihapus', 'ranking' => $t->ranking]));
+                const semuaUsulan = @json($hasil->map(fn($h) => ['id' => $h->id_mitra, 'nama' => $h->mitra->nama ?? 'Mitra Dihapus', 'ranking' => $h->ranking]));
             </script>
 
             <form id="formOverride" action="{{ route('supervisor.override') }}" method="POST">
@@ -239,7 +239,7 @@
                             <option value="">-- Pilih dari Top 5 --</option>
                             @foreach($top5Sistem as $t)
                             <option value="{{ $t->id_mitra }}" data-ranking="{{ $t->ranking }}">
-                                #{{ $t->ranking }} — {{ $t->mitra->nama }}
+                                #{{ $t->ranking }} — {{ $t->mitra->nama ?? 'Mitra Dihapus' }}
                             </option>
                             @endforeach
                         </select>
@@ -259,7 +259,7 @@
                             <option value="{{ $h->id_mitra }}"
                                 data-id="{{ $h->id_mitra }}"
                                 class="opt-pengganti">
-                                #{{ $h->ranking }} — {{ $h->mitra->nama }}
+                                #{{ $h->ranking }} — {{ $h->mitra->nama ?? 'Mitra Dihapus' }}
                             </option>
                             @endforeach
                         </select>

@@ -9,9 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // MySQL tidak bisa langsung ALTER enum, jadi pakai raw query
-        DB::statement("ALTER TABLE kriteria MODIFY COLUMN tipe_input 
-            ENUM('manual_ketua','manual_keuangan','otomatis','semi_otomatis') NOT NULL");
+        Schema::table('kriteria', function (Blueprint $table) {
+            // Laravel akan menerjemahkan ->change() secara otomatis ke sintaks PostgreSQL
+            $table->string('tipe_input', 50)->change(); 
+        });
     }
 
     public function down(): void
