@@ -10,7 +10,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('kriteria', function (Blueprint $table) {
-            // Laravel akan menerjemahkan ->change() secara otomatis ke sintaks PostgreSQL
             $table->string('tipe_input', 50)->change(); 
         });
     }

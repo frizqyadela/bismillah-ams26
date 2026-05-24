@@ -18,9 +18,15 @@ return new class extends Migration
         });
 
         // Isi nama_periode lama dengan "AMS {tahun}" agar tidak null
-        DB::table('periode')->update([
-            'nama_periode' => DB::raw("CONCAT('AMS ', tahun)")
-        ]);
+        if (DB::getDriverName() === 'sqlite') {
+            DB::table('periode')->update([
+                'nama_periode' => DB::raw("'AMS ' || tahun")
+            ]);
+        } else {
+            DB::table('periode')->update([
+                'nama_periode' => DB::raw("CONCAT('AMS ', tahun)")
+            ]);
+        }
 
         Schema::table('periode', function (Blueprint $table) {
             $table->string('nama_periode')->nullable(false)->unique()->change();
