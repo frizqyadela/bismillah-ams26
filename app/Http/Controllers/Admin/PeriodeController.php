@@ -81,8 +81,8 @@ class PeriodeController extends Controller
             'nama_periode' => [
                 'required', 
                 'string', 
-                'unique:periode,nama_periode',
-                function ($attribute, $value, $fail) use ($request, $urutanSeharusnya) {
+                \Illuminate\Validation\Rule::unique('periode', 'nama_periode'),
+                function ($attribute, $value, $fail) use ($urutanSeharusnya) {
                     if ($value !== $urutanSeharusnya) {
                         $fail('Nama periode tidak boleh melompat atau tidak sesuai urutan. Nama yang seharusnya adalah: ' . $urutanSeharusnya);
                     }
@@ -169,13 +169,37 @@ class PeriodeController extends Controller
             return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat ditambah karena perhitungan SMART sudah dilakukan.');
         }
         
+        // Tambahan Batasan Maksimal 5 Kriteria
+        $jumlahKriteria = Kriteria::where('id_periode', $periode->id)->count();
+        if ($jumlahKriteria >= 5) {
+            return back()->with('error', 'Gagal! Sistem saat ini dibatasi maksimal 5 kriteria sesuai dengan struktur tabel penilaian (C1 hingga C5).');
+        }
+
         $request->validate([
-            'kode'          => 'required|string|max:5',
+            'kode'          => 'required|string|max:5|in:C1,C2,C3,C4,C5',
             'nama'          => 'required|string|max:100',
-            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
+            'tipe_input'    => [
+                'required',
+                'in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
+                function ($attribute, $value, $fail) use ($request) {
+                    $kode = strtoupper($request->kode);
+                    $map = [
+                        'C1' => 'semi_otomatis',
+                        'C2' => 'manual_ketua',
+                        'C3' => 'manual_ketua',
+                        'C4' => 'otomatis',
+                        'C5' => 'manual_keuangan',
+                    ];
+                    if (isset($map[$kode]) && $map[$kode] !== $value) {
+                        $fail("Untuk keamanan database, tipe input Kriteria {$kode} diwajibkan menggunakan '{$map[$kode]}'.");
+                    }
+                }
+            ],
             'tipe_kriteria' => 'required|in:benefit,cost',
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
+        ], [
+            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.'
         ]);
  
         // Cek duplikat kode
@@ -216,12 +240,30 @@ class PeriodeController extends Controller
         }
 
         $request->validate([
-            'kode'          => 'required|string|max:5',
+            'kode'          => 'required|string|max:5|in:C1,C2,C3,C4,C5',
             'nama'          => 'required|string|max:100',
-            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
+            'tipe_input'    => [
+                'required',
+                'in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
+                function ($attribute, $value, $fail) use ($request) {
+                    $kode = strtoupper($request->kode);
+                    $map = [
+                        'C1' => 'semi_otomatis',
+                        'C2' => 'manual_ketua',
+                        'C3' => 'manual_ketua',
+                        'C4' => 'otomatis',
+                        'C5' => 'manual_keuangan',
+                    ];
+                    if (isset($map[$kode]) && $map[$kode] !== $value) {
+                        $fail("Untuk keamanan database, tipe input Kriteria {$kode} diwajibkan menggunakan '{$map[$kode]}'.");
+                    }
+                }
+            ],
             'tipe_kriteria' => 'required|in:benefit,cost',
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
+        ], [
+            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.'
         ]);
 
         // Cek duplikat kode (selain kriteria ini sendiri)

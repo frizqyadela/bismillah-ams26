@@ -126,7 +126,7 @@ class SmartController extends Controller
 
                 // ANTI-CRASH: Proteksi pembagian dengan nol
                 if (abs($xmax - $xmin) < 0.000001) {
-                    $u = 1.0;
+                    $u = ($xmax == 0 && $tipe === 'benefit') ? 0.0 : 1.0;
                 } elseif ($tipe === 'cost') {
                     $u = ($xmax - $xi) / ($xmax - $xmin);
                 } else {

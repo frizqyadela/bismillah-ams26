@@ -559,7 +559,7 @@
                     <h3 class="text-white font-bold text-lg">BPS Kota Padang</h3>
                 </div>
                 <p class="text-sm max-w-sm leading-relaxed">
-                    Sistem Pendukung Keputusan Anugrah Mitra Statistik (AMS) — Proyek Penelitian Departemen Sistem Informasi Universitas Andalas.
+                    Sistem Pendukung Keputusan Anugerah Mitra Statistik (AMS) — Proyek Penelitian Departemen Sistem Informasi Universitas Andalas.
                 </p>
             </div>
             <div class="md:text-right">

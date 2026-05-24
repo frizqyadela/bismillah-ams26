@@ -117,7 +117,7 @@ class KetuaTimController extends Controller
             
             $faseAktif = \App\Models\FasePeriode::where('id_periode', $periode->id)
                 ->where('tanggal_buka', '<=', now())
-                ->where('tanggal_tutup', '>=', now())
+                ->whereDate('tanggal_tutup', '>=', now()->toDateString())
                 ->first();
         }
 
@@ -272,7 +272,7 @@ class KetuaTimController extends Controller
         if ($fase3) {
             $now = now();
             if ($now->lt($fase3->tanggal_buka)) $faseStatus = 'belum';
-            elseif ($now->gt($fase3->tanggal_tutup)) $faseStatus = 'selesai';
+            elseif ($now->gt(\Carbon\Carbon::parse($fase3->tanggal_tutup)->endOfDay())) $faseStatus = 'selesai';
             else $faseStatus = 'aktif';
         }
 
@@ -478,7 +478,7 @@ class KetuaTimController extends Controller
         if ($fase4) {
             $now = now();
             if ($now->lt($fase4->tanggal_buka)) $faseStatus = 'belum';
-            elseif ($now->gt($fase4->tanggal_tutup)) $faseStatus = 'selesai';
+            elseif ($now->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay())) $faseStatus = 'selesai';
             else $faseStatus = 'aktif';
         }
 
@@ -559,7 +559,7 @@ class KetuaTimController extends Controller
             return back()->with('error', 'Gagal! Tahap penilaian (Fase 4) belum dibuka.');
         }
 
-        if (now()->gt($fase4->tanggal_tutup)) {
+        if (now()->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay())) {
             return back()->with('error', 'Gagal! Tahap penilaian (Fase 4) sudah ditutup.');
         }
 

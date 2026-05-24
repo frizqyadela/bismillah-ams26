@@ -37,7 +37,7 @@ class TimKeuanganController extends Controller
  
             $faseAktif = \App\Models\FasePeriode::where('id_periode', $periode->id)
                                     ->where('tanggal_buka', '<=', now())
-                                    ->where('tanggal_tutup', '>=', now())
+                                    ->whereDate('tanggal_tutup', '>=', now()->toDateString())
                                     ->first();
 
             $semuaTim = \App\Models\Tim::all();
@@ -96,7 +96,7 @@ class TimKeuanganController extends Controller
         if ($fase4) {
             $now = now();
             if ($now->lt($fase4->tanggal_buka))  $faseStatus = 'belum';
-            elseif ($now->gt($fase4->tanggal_tutup)) $faseStatus = 'selesai';
+            elseif ($now->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay())) $faseStatus = 'selesai';
             else $faseStatus = 'aktif';
         }
 

@@ -69,16 +69,16 @@ class DashboardController extends Controller
                 $faseAktif = 5;
             } else {
                 foreach ($fase as $f) {
-                    if ($now->gte($f->tanggal_buka) && $now->lte($f->tanggal_tutup)) {
+                    if ($now->gte($f->tanggal_buka) && $now->lte(\Carbon\Carbon::parse($f->tanggal_tutup)->endOfDay())) {
                         $faseAktif = intval($f->fase);
                         break;
-                    } elseif ($now->gt($f->tanggal_tutup)) {
+                    } elseif ($now->gt(\Carbon\Carbon::parse($f->tanggal_tutup)->endOfDay())) {
                         $faseAktif = max($faseAktif, intval($f->fase));
                     }
                 }
 
                 $fase4 = $fase->firstWhere('fase', '4');
-                if ($fase4 && $now->gt($fase4->tanggal_tutup) && $faseAktif >= 4) {
+                if ($fase4 && $now->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay()) && $faseAktif >= 4) {
                     $faseAktif = 4;
                 }
 

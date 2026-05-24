@@ -97,9 +97,8 @@ class KegiatanController extends Controller
         // 3. Tambahkan "Gembok" Fase 3 (Proteksi tambahan)
         // Logika ini ditaruh di sini agar aman dan sudah pasti ada $periode->id
         $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
-        if ($fase3 && now()->gt($fase3->tanggal_tutup)) {
-            return redirect()->route('admin.kegiatan.index')
-                            ->with('error', 'Gagal! Fase pencatatan kegiatan sudah ditutup. Admin tidak dapat menambah kegiatan.');
+        if ($fase3 && now()->gt(\Carbon\Carbon::parse($fase3->tanggal_tutup)->endOfDay())) {
+            return back()->with('error', 'Gagal! Masa pengusulan dan pencatatan kegiatan (Fase 3) sudah ditutup.');
         }
 
         // 4. Lanjutkan proses validasi dan penyimpanan asli milikmu
@@ -159,7 +158,7 @@ class KegiatanController extends Controller
         // 2. Sekarang pengecekan Fase 3 aman karena $periode sudah ada
         if ($periode) {
             $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
-            if ($fase3 && now()->gt($fase3->tanggal_tutup)) {
+            if ($fase3 && now()->gt(\Carbon\Carbon::parse($fase3->tanggal_tutup)->endOfDay())) {
                 return redirect()->route('admin.kegiatan.index')
                                 ->with('error', 'Gagal! Fase pencatatan kegiatan sudah ditutup. Kegiatan tidak dapat diperbarui.');
             }
@@ -203,7 +202,7 @@ class KegiatanController extends Controller
         // 2. Sekarang cek Fase 3 (Gembok tambahan)
         if ($periode) {
             $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
-            if ($fase3 && now()->gt($fase3->tanggal_tutup)) {
+            if ($fase3 && now()->gt(\Carbon\Carbon::parse($fase3->tanggal_tutup)->endOfDay())) {
                 return redirect()->route('admin.kegiatan.index')
                                 ->with('error', 'Gagal! Fase pencatatan kegiatan sudah ditutup. Kegiatan tidak dapat dihapus.');
             }
