@@ -60,7 +60,7 @@
                 <p class="text-blue-100 text-sm">{{ $teladan->count() }} Mitra Teladan Terpilih dari {{ $totalFinalis ?? 'Seluruh' }} Finalis</p>
                 @if($teladan->first()?->confirmed_at)
                 <p class="text-blue-200 text-xs mt-2">
-                    Dikonfirmasi: {{ \Carbon\Carbon::parse($teladan->first()->confirmed_at)->translatedFormat('d F Y') }}
+                    Dikonfirmasi: {{ \Carbon\Carbon::parse($teladan->first()->confirmed_at)->locale('id')->translatedFormat('d F Y') }}
                 </p>
                 @endif
             </div>

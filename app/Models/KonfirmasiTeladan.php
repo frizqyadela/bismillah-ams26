@@ -24,7 +24,7 @@ class KonfirmasiTeladan extends Model
  
     public function mitra()
     {
-        return $this->belongsTo(Mitra::class, 'id_mitra');
+        return $this->belongsTo(Mitra::class, 'id_mitra')->withTrashed();
     }
  
     public function konfirmator()

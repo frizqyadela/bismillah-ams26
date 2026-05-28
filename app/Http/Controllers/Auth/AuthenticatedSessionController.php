@@ -52,6 +52,12 @@ class AuthenticatedSessionController extends Controller
             Auth::user()->nama . ' login sebagai ' . ucwords(str_replace('_', ' ', $role))
         );
 
+        // ── Cek Pesan Belum Terbaca ──────────────────────────────
+        $unreadMsg = \App\Models\Message::where('receiver_id', Auth::id())->whereNull('read_at')->count();
+        if ($unreadMsg > 0) {
+            $request->session()->flash('warning', "Halo! Anda memiliki {$unreadMsg} pesan baru yang belum dibaca.");
+        }
+
         return redirect(match($role) {
             'admin'        => '/admin/dashboard',
             'ketua_tim'    => '/ketua-tim/dashboard',

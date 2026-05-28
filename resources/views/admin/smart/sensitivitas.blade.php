@@ -45,10 +45,18 @@
                         <div class="space-y-2">
                             <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-wide">
                                 <span class="text-gray-600" x-text="k.kode + ' - ' + k.nama"></span>
-                                <span class="text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100" x-text="weights[k.kode] + '%'"></span>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="0" max="100" step="1" 
+                                        x-model.number="weights[k.kode]" 
+                                        @input="normalizeWeights(k.kode)"
+                                        class="w-14 text-right px-2 py-0.5 text-blue-700 bg-blue-50 border border-blue-200 rounded outline-none focus:border-blue-500 font-bold text-xs"
+                                        title="Ketik angka bobot (0-100)">
+                                    <span class="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">%</span>
+                                </div>
                             </div>
                             <input type="range" min="0" max="100" step="1" 
-                                   x-model="weights[k.kode]" 
+                                   x-model.number="weights[k.kode]" 
+
                                    @input="normalizeWeights(k.kode)"
                                    class="w-full h-1.5 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-blue-600">
                         </div>
@@ -174,10 +182,15 @@ function sensitivityAnalysis() {
         },
 
         normalizeWeights(changedKode) {
+            let val = parseInt(this.weights[changedKode]);
+            if (isNaN(val)) return; // Jangan normalisasi jika input kosong/invalid
+            if (val > 100) { val = 100; this.weights[changedKode] = 100; }
+            if (val < 0) { val = 0; this.weights[changedKode] = 0; }
+
             let total = this.calculateTotal();
             if (total === 100) return;
 
-            let remainingTotal = 100 - this.weights[changedKode];
+            let remainingTotal = 100 - val;
             let otherKriteria = this.kriteria.filter(k => k.kode !== changedKode);
             let currentOtherTotal = otherKriteria.reduce((sum, k) => sum + parseInt(this.weights[k.kode]), 0);
 

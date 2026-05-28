@@ -199,7 +199,8 @@ class PeriodeController extends Controller
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
         ], [
-            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.'
+            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.',
+            'bobot_tetap.required_if' => 'Bobot tetap wajib diisi jika kriteria tidak dimasukkan ke dalam perhitungan AHP.'
         ]);
  
         // Cek duplikat kode
@@ -263,7 +264,8 @@ class PeriodeController extends Controller
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
         ], [
-            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.'
+            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.',
+            'bobot_tetap.required_if' => 'Bobot tetap wajib diisi jika kriteria tidak dimasukkan ke dalam perhitungan AHP.'
         ]);
 
         // Cek duplikat kode (selain kriteria ini sendiri)
@@ -326,6 +328,13 @@ class PeriodeController extends Controller
                              ->with('error', 'Akses Ditolak! Perhitungan SMART sudah dilakukan. Pengaturan bobot AHP tidak dapat diakses.');
         }
 
+        // Gembok kelengkapan Kriteria (Wajib 5)
+        $totalKriteria = Kriteria::where('id_periode', $periode->id)->count();
+        if ($totalKriteria < 5) {
+            return redirect()->route('admin.periode.kriteria', $periode->id)
+                             ->with('error', 'Akses Ditolak! Anda baru memasukkan ' . $totalKriteria . ' kriteria. Sistem mewajibkan pas 5 kriteria (C1-C5) sebelum lanjut ke perbandingan AHP.');
+        }
+
         $kriteria = Kriteria::where('id_periode', $periode->id)
                             ->where('masuk_ahp', true)
                             ->where('status_aktif', true)
@@ -357,6 +366,13 @@ class PeriodeController extends Controller
         if (HasilSmart::where('id_periode', $periode->id)->exists()) {
             return redirect()->route('admin.kriteria.index')
                 ->with('error', 'Bobot AHP tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
+        // Gembok kelengkapan Kriteria (Wajib 5)
+        $totalKriteria = Kriteria::where('id_periode', $periode->id)->count();
+        if ($totalKriteria < 5) {
+            return redirect()->route('admin.periode.kriteria', $periode->id)
+                             ->with('error', 'Gagal! Anda baru memasukkan ' . $totalKriteria . ' kriteria. Sistem mewajibkan pas 5 kriteria (C1-C5) sebelum menghitung bobot AHP.');
         }
 
         $kriteria = Kriteria::where('id_periode', $periode->id)
@@ -503,6 +519,13 @@ class PeriodeController extends Controller
         if (HasilSmart::where('id_periode', $periode->id)->exists()) {
             return redirect()->route('admin.periode.jadwal', $periode->id)
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
+        }
+
+        // PRIORITAS 3: Cek Ketersediaan Data Master Mitra (Wajib >= 5)
+        $jumlahMitra = \App\Models\Mitra::where('status_aktif', true)->count();
+        if ($jumlahMitra < 5) {
+            return redirect()->route('admin.periode.jadwal', $periode->id)
+                             ->with('error', 'Gagal mengatur jadwal! Sistem mewajibkan minimal 5 Mitra aktif untuk bisa dinominasikan. Saat ini hanya ada ' . $jumlahMitra . ' mitra. Silakan tambah data di menu Data Mitra terlebih dahulu.');
         }
 
         $year = $periode->tahun;
@@ -676,9 +699,9 @@ class PeriodeController extends Controller
     // ── Hapus periode ────────────────────────────────────────────
     public function destroy(Periode $periode)
     {
-        if ($periode->status === 'aktif') {
+        if ($periode->status === 'aktif' || $periode->status === 'selesai') {
             return redirect()->route('admin.periode.index')
-                             ->with('error', 'Periode aktif tidak bisa dihapus.');
+                             ->with('error', 'Gagal Hapus! Periode aktif atau yang sudah selesai tidak bisa dihapus demi menjaga riwayat data.');
         }
         $periode->delete();
         return redirect()->route('admin.periode.index')
@@ -721,6 +744,13 @@ class PeriodeController extends Controller
         if ($smartSudahDihitung) {
             return redirect()->route('admin.periode.index')
                              ->with('error', '🔒 Gagal menyimpan: Jadwal telah dikunci permanen oleh sistem karena telah memasuki tahap perhitungan (SMART).');
+        }
+
+        // PRIORITAS 3: Cek Ketersediaan Data Master Mitra (Wajib >= 5)
+        $jumlahMitra = \App\Models\Mitra::where('status_aktif', true)->count();
+        if ($jumlahMitra < 5) {
+            return redirect()->back()
+                             ->with('error', 'Gagal mengatur jadwal! Sistem mewajibkan minimal 5 Mitra aktif untuk bisa dinominasikan. Saat ini hanya ada ' . $jumlahMitra . ' mitra. Silakan tambah data di menu Data Mitra terlebih dahulu.');
         }
 
         $year = $periode->tahun;

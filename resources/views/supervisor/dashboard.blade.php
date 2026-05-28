@@ -19,6 +19,160 @@
         </div>
     </div>
 
+    {{-- Section Podium --}}
+    @if($hasil->isNotEmpty())
+        {{-- Banner Podium --}}
+        <div class="rounded-2xl p-8 text-white shadow-lg relative overflow-hidden"
+             style="background: linear-gradient(135deg, #002b6a 0%, #1e40af 100%)">
+            <div class="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-white opacity-5 rounded-full blur-2xl"></div>
+            <div class="absolute bottom-0 right-20 w-24 h-24 bg-blue-400 opacity-20 rounded-full blur-xl"></div>
+            
+            <div class="relative z-10">
+                <h1 class="text-3xl font-black mb-2 flex items-center gap-3">
+                    <span class="text-4xl drop-shadow-md">🏆</span> Top 5 Mitra Teladan {{ $periode->nama_periode }}
+                </h1>
+                <p class="text-blue-100 text-sm font-medium mb-4">
+                    Berdasarkan metode SMART | Ranking 1–5 dari {{ $hasil->count() }} finalis
+                </p>
+                @if($ahpValid)
+                <span class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/20 border border-emerald-400/50 text-emerald-50 rounded-full text-xs font-bold tracking-wider uppercase shadow-sm backdrop-blur-sm">
+                    ✅ CR AHP = {{ $cr }} — Bobot Valid
+                </span>
+                @endif
+            </div>
+        </div>
+
+        {{-- Podium Top 3 --}}
+        @php $top5 = $hasil->take(5); @endphp
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-8 pt-10">
+            <h2 class="text-2xl font-black text-gray-900 mb-1 text-center">Top 3 Mitra Terbaik</h2>
+            <p class="text-center text-sm text-gray-500 mb-12">Podium 3 teratas dari 5 Mitra Teladan terpilih</p>
+
+            <div class="flex items-end justify-center gap-4 sm:gap-8 mb-4">
+                {{-- Rank 2 (Perak) --}}
+                @if($top5->count() >= 2)
+                @php 
+                    $r2 = $top5->get(1); 
+                    $t2 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r2->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                @endphp
+                <div class="flex flex-col items-center w-1/3 max-w-[160px]">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
+                         style="background: linear-gradient(135deg, #f3f4f6, #9ca3af)">
+                        <span class="text-3xl sm:text-4xl drop-shadow-sm">🥈</span>
+                    </div>
+                    <div class="text-center mb-4 px-2">
+                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r2->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
+                        <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t2) ? implode(' & ', $t2) : '-' }}</p>
+                        <div class="mt-2 px-2 py-1 bg-gray-50 border border-gray-200 rounded-lg shadow-sm inline-block">
+                            <p class="text-sm font-black text-gray-700">{{ round($r2->nilai_akhir, 4) }}</p>
+                        </div>
+                    </div>
+                    <div class="w-full h-24 rounded-t-xl flex items-start justify-center pt-4 shadow-inner border border-gray-200 border-b-0"
+                         style="background: linear-gradient(to top, #e5e7eb, #f9fafb)">
+                        <span class="text-4xl font-black text-gray-300 drop-shadow-sm">2</span>
+                    </div>
+                </div>
+                @endif
+
+                {{-- Rank 1 (Emas) --}}
+                @if($top5->count() >= 1)
+                @php 
+                    $r1 = $top5->get(0); 
+                    $t1 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r1->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                @endphp
+                <div class="flex flex-col items-center w-1/3 max-w-[180px] -mt-10">
+                    <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full flex items-center justify-center mb-4 shadow-xl border-4 border-white ring-4 ring-yellow-100 z-10"
+                         style="background: linear-gradient(135deg, #fde047, #f59e0b, #d97706)">
+                        <span class="text-4xl sm:text-5xl drop-shadow-md">🥇</span>
+                    </div>
+                    <div class="text-center mb-4 px-2">
+                        <p class="font-black text-base sm:text-lg text-gray-900 leading-tight">{{ $r1->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
+                        <p class="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium leading-tight">{{ !empty($t1) ? implode(' & ', $t1) : '-' }}</p>
+                        <div class="mt-2 px-3 py-1.5 rounded-lg border border-yellow-300 shadow-sm inline-block"
+                             style="background: linear-gradient(135deg, #fefce8, #fef9c3)">
+                            <p class="text-lg sm:text-2xl font-black text-yellow-700">{{ round($r1->nilai_akhir, 4) }}</p>
+                        </div>
+                    </div>
+                    <div class="w-full h-32 sm:h-44 rounded-t-xl flex items-start justify-center pt-4 shadow-inner border border-yellow-200 border-b-0"
+                         style="background: linear-gradient(to top, #fde68a, #fef08a)">
+                        <span class="text-5xl font-black text-yellow-100 drop-shadow-sm">1</span>
+                    </div>
+                </div>
+                @endif
+
+                {{-- Rank 3 (Perunggu) --}}
+                @if($top5->count() >= 3)
+                @php 
+                    $r3 = $top5->get(2); 
+                    $t3 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r3->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                @endphp
+                <div class="flex flex-col items-center w-1/3 max-w-[160px]">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
+                         style="background: linear-gradient(135deg, #fdba74, #ea580c)">
+                        <span class="text-3xl sm:text-4xl drop-shadow-sm">🥉</span>
+                    </div>
+                    <div class="text-center mb-4 px-2">
+                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r3->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
+                        <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t3) ? implode(' & ', $t3) : '-' }}</p>
+                        <div class="mt-2 px-2 py-1 bg-orange-50 border border-orange-200 rounded-lg shadow-sm inline-block">
+                            <p class="text-sm font-black text-orange-700">{{ round($r3->nilai_akhir, 4) }}</p>
+                        </div>
+                    </div>
+                    <div class="w-full h-20 rounded-t-xl flex items-start justify-center pt-4 shadow-inner border border-orange-200 border-b-0"
+                         style="background: linear-gradient(to top, #ffedd5, #fff7ed)">
+                        <span class="text-4xl font-black text-orange-200 drop-shadow-sm">3</span>
+                    </div>
+                </div>
+                @endif
+            </div>
+            
+            {{-- Rank 4 & 5 --}}
+            @if($top5->count() > 3)
+            <div class="mt-4 border-t border-gray-100 pt-8 max-w-3xl mx-auto flex flex-col gap-3">
+                @foreach($top5->skip(3) as $r)
+                @php 
+                    $t = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                @endphp
+                <div class="flex items-center gap-4 bg-gray-50/80 border border-gray-200 p-4 rounded-2xl shadow-sm hover:shadow-md transition">
+                    <div class="w-12 h-12 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center font-black text-gray-500 shadow-inner flex-shrink-0 text-lg">
+                        {{ $loop->iteration + 3 }}
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold text-gray-900 text-base leading-tight">{{ $r->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
+                        <p class="text-xs text-gray-500 mt-1 font-medium">{{ !empty($t) ? implode(' & ', $t) : '-' }}</p>
+                    </div>
+                    <div class="px-4 py-2 bg-white border border-gray-200 rounded-xl shadow-sm text-right">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5">Nilai Akhir</p>
+                        <p class="text-base font-black text-blue-700 leading-none">{{ round($r->nilai_akhir, 4) }}</p>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+            @endif
+
+            <div class="flex justify-center mt-10">
+                @if($sudahKonfirmasi)
+                    <a href="{{ route('supervisor.ranking') }}" class="px-8 py-3.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition shadow-lg shadow-emerald-200 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Hasil Telah Dikonfirmasi (Lihat Detail)
+                    </a>
+                @else
+                    <a href="{{ route('supervisor.ranking') }}" class="px-8 py-3.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        Lihat Hasil Lengkap & Konfirmasi Final
+                    </a>
+                @endif
+            </div>
+        </div>
+
+        {{-- Divider --}}
+        <div class="flex items-center my-10">
+            <div class="flex-grow h-px bg-gray-200"></div>
+            <span class="px-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Statistik Periode Berjalan</span>
+            <div class="flex-grow h-px bg-gray-200"></div>
+        </div>
+    @endif
+
     {{-- Stat Cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
 
@@ -168,8 +322,7 @@
 
     {{-- Main Monitoring Section --}}
     @if($hasil->isEmpty())
-        {{-- Jika SMART Belum Dihitung: Tampilkan Progres Tim & Log (Sama seperti Admin) --}}
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
             
             {{-- Progres Tim Penilai --}}
             <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col">
@@ -259,125 +412,9 @@
         </div>
 
         {{-- Pesan Menunggu Perhitungan --}}
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6 text-center text-blue-800 shadow-sm mt-4">
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6 text-center text-blue-800 shadow-sm mt-8">
             <p class="font-bold">Menunggu Hasil Perhitungan SMART</p>
-            <p class="text-sm mt-1">Dashboard akan beralih ke tampilan Ranking & Podium setelah Admin melakukan perhitungan SMART.</p>
-        </div>
-
-    @else
-        {{-- Jika SMART Sudah Dihitung: Tampilkan Podium & Ranking (Gaya Supervisor Asli) --}}
-        
-        {{-- Banner Podium --}}
-        <div class="rounded-2xl p-8 text-white shadow-lg relative overflow-hidden"
-             style="background: linear-gradient(135deg, #002b6a 0%, #1e40af 100%)">
-            <div class="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-white opacity-5 rounded-full blur-2xl"></div>
-            <div class="absolute bottom-0 right-20 w-24 h-24 bg-blue-400 opacity-20 rounded-full blur-xl"></div>
-            
-            <div class="relative z-10">
-                <h1 class="text-3xl font-black mb-2 flex items-center gap-3">
-                    <span class="text-4xl drop-shadow-md">🏆</span> Top 5 Mitra Teladan {{ $periode->nama_periode }}
-                </h1>
-                <p class="text-blue-100 text-sm font-medium mb-4">
-                    Berdasarkan metode SMART | Ranking 1–5 dari {{ $hasil->count() }} finalis
-                </p>
-                @if($ahpValid)
-                <span class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/20 border border-emerald-400/50 text-emerald-50 rounded-full text-xs font-bold tracking-wider uppercase shadow-sm backdrop-blur-sm">
-                    ✅ CR AHP = {{ $cr }} — Bobot Valid
-                </span>
-                @endif
-            </div>
-        </div>
-
-        {{-- Podium Top 3 --}}
-        @php $top5 = $hasil->take(5); @endphp
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-8 pt-10">
-            <h2 class="text-2xl font-black text-gray-900 mb-1 text-center">Top 3 Mitra Terbaik</h2>
-            <p class="text-center text-sm text-gray-500 mb-12">Podium 3 teratas dari 5 Mitra Teladan terpilih</p>
-
-            <div class="flex items-end justify-center gap-4 sm:gap-8 mb-4">
-                {{-- Rank 2 (Perak) --}}
-                @if($top5->count() >= 2)
-                @php 
-                    $r2 = $top5->get(1); 
-                    $t2 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r2->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
-                @endphp
-                <div class="flex flex-col items-center w-1/3 max-w-[160px]">
-                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
-                         style="background: linear-gradient(135deg, #f3f4f6, #9ca3af)">
-                        <span class="text-3xl sm:text-4xl drop-shadow-sm">🥈</span>
-                    </div>
-                    <div class="text-center mb-4 px-2">
-                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r2->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
-                        <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t2) ? implode(' & ', $t2) : '-' }}</p>
-                        <div class="mt-2 px-2 py-1 bg-gray-50 border border-gray-200 rounded-lg shadow-sm inline-block">
-                            <p class="text-sm font-black text-gray-700">{{ round($r2->nilai_akhir, 4) }}</p>
-                        </div>
-                    </div>
-                    <div class="w-full h-24 rounded-t-xl flex items-start justify-center pt-4 shadow-inner border border-gray-200 border-b-0"
-                         style="background: linear-gradient(to top, #e5e7eb, #f9fafb)">
-                        <span class="text-4xl font-black text-gray-300 drop-shadow-sm">2</span>
-                    </div>
-                </div>
-                @endif
-
-                {{-- Rank 1 (Emas) --}}
-                @if($top5->count() >= 1)
-                @php 
-                    $r1 = $top5->get(0); 
-                    $t1 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r1->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
-                @endphp
-                <div class="flex flex-col items-center w-1/3 max-w-[180px] -mt-10">
-                    <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full flex items-center justify-center mb-4 shadow-xl border-4 border-white ring-4 ring-yellow-100 z-10"
-                         style="background: linear-gradient(135deg, #fde047, #f59e0b, #d97706)">
-                        <span class="text-4xl sm:text-5xl drop-shadow-md">🥇</span>
-                    </div>
-                    <div class="text-center mb-4 px-2">
-                        <p class="font-black text-base sm:text-lg text-gray-900 leading-tight">{{ $r1->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
-                        <p class="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium leading-tight">{{ !empty($t1) ? implode(' & ', $t1) : '-' }}</p>
-                        <div class="mt-2 px-3 py-1.5 rounded-lg border border-yellow-300 shadow-sm inline-block"
-                             style="background: linear-gradient(135deg, #fefce8, #fef9c3)">
-                            <p class="text-lg sm:text-2xl font-black text-yellow-700">{{ round($r1->nilai_akhir, 4) }}</p>
-                        </div>
-                    </div>
-                    <div class="w-full h-32 sm:h-44 rounded-t-xl flex items-start justify-center pt-4 shadow-inner border border-yellow-200 border-b-0"
-                         style="background: linear-gradient(to top, #fde68a, #fef08a)">
-                        <span class="text-5xl font-black text-yellow-100 drop-shadow-sm">1</span>
-                    </div>
-                </div>
-                @endif
-
-                {{-- Rank 3 (Perunggu) --}}
-                @if($top5->count() >= 3)
-                @php 
-                    $r3 = $top5->get(2); 
-                    $t3 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r3->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
-                @endphp
-                <div class="flex flex-col items-center w-1/3 max-w-[160px]">
-                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
-                         style="background: linear-gradient(135deg, #fdba74, #ea580c)">
-                        <span class="text-3xl sm:text-4xl drop-shadow-sm">🥉</span>
-                    </div>
-                    <div class="text-center mb-4 px-2">
-                        <p class="font-bold text-gray-900 leading-tight text-sm sm:text-base">{{ $r3->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
-                        <p class="text-[10px] sm:text-xs text-gray-500 mt-1 leading-tight">{{ !empty($t3) ? implode(' & ', $t3) : '-' }}</p>
-                        <div class="mt-2 px-2 py-1 bg-orange-50 border border-orange-200 rounded-lg shadow-sm inline-block">
-                            <p class="text-sm font-black text-orange-700">{{ round($r3->nilai_akhir, 4) }}</p>
-                        </div>
-                    </div>
-                    <div class="w-full h-20 rounded-t-xl flex items-start justify-center pt-4 shadow-inner border border-orange-200 border-b-0"
-                         style="background: linear-gradient(to top, #ffedd5, #fff7ed)">
-                        <span class="text-4xl font-black text-orange-200 drop-shadow-sm">3</span>
-                    </div>
-                </div>
-                @endif
-            </div>
-            
-            <div class="flex justify-center mt-8">
-                <a href="{{ route('supervisor.ranking') }}" class="px-8 py-3.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                    Lihat Hasil Lengkap & Konfirmasi Final
-                </a>
-            </div>
+            <p class="text-sm mt-1">Dashboard akan beralih menampilkan Papan Ranking & Podium di urutan teratas setelah Admin melakukan perhitungan.</p>
         </div>
     @endif
 </div>

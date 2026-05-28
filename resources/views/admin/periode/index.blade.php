@@ -147,12 +147,14 @@
                 
                 {{-- Tombol lanjutkan setup jika draft --}}
                 @if($p->status === 'draft')
-                    {{-- Tombol Utama: Selalu Kelola Kriteria --}}
+                    {{-- Tombol Utama: Kelola Kriteria (Disembunyikan jika AHP sudah valid) --}}
+                    @if(!$ahpValid)
                     <a href="{{ route('admin.periode.kriteria', $p->id) }}"
                        class="px-3 py-1.5 text-sm bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         Kelola Kriteria
                     </a>
+                    @endif
 
                     {{-- Tombol Sekunder: Muncul jika kriteria sudah cukup --}}
                     @if($p->kriteria_count >= 2 && !$ahpValid)

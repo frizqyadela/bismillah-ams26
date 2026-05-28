@@ -98,16 +98,27 @@ class KegiatanController extends Controller
         // Logika ini ditaruh di sini agar aman dan sudah pasti ada $periode->id
         $fase3 = \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first();
         if ($fase3 && now()->gt(\Carbon\Carbon::parse($fase3->tanggal_tutup)->endOfDay())) {
-            return back()->with('error', 'Gagal! Masa pengusulan dan pencatatan kegiatan (Fase 3) sudah ditutup.');
+            return redirect()->route('admin.kegiatan.index')->with('error', 'Gagal! Masa pengusulan dan pencatatan kegiatan (Fase 3) sudah ditutup.');
         }
 
         // 4. Lanjutkan proses validasi dan penyimpanan asli milikmu
         $request->validate([
-            'nama_kegiatan'  => 'required|string|max:150',
+            'nama_kegiatan'  => [
+                'required',
+                'string',
+                'max:150',
+                \Illuminate\Validation\Rule::unique('kegiatan')->where(function ($query) use ($request, $periode) {
+                    return $query->where('bulan', $request->bulan)
+                                 ->where('tahun_kegiatan', $request->tahun_kegiatan)
+                                 ->where('id_periode', $periode->id);
+                })
+            ],
             'bulan'          => 'required|integer|min:1|max:12',
             'tahun_kegiatan' => 'required|integer|min:2020|max:2099',
             'tim_ids'        => 'nullable|array',
             'tim_ids.*'      => 'exists:tim,id',
+        ], [
+            'nama_kegiatan.unique' => 'Gagal! Kegiatan dengan nama, bulan, dan tahun yang sama sudah ada di sistem.'
         ]);
 
         $kegiatan = Kegiatan::create([
@@ -180,11 +191,22 @@ class KegiatanController extends Controller
         }
 
         $request->validate([
-            'nama_kegiatan'  => 'required|string|max:150',
+            'nama_kegiatan'  => [
+                'required',
+                'string',
+                'max:150',
+                \Illuminate\Validation\Rule::unique('kegiatan')->where(function ($query) use ($request, $periode) {
+                    return $query->where('bulan', $request->bulan)
+                                 ->where('tahun_kegiatan', $request->tahun_kegiatan)
+                                 ->where('id_periode', $periode->id);
+                })->ignore($kegiatan->id)
+            ],
             'bulan'          => 'required|integer|min:1|max:12',
             'tahun_kegiatan' => 'required|integer|min:2020|max:2099',
             'tim_ids'        => 'nullable|array',
             'tim_ids.*'      => 'exists:tim,id',
+        ], [
+            'nama_kegiatan.unique' => 'Gagal! Kegiatan dengan nama, bulan, dan tahun yang sama sudah ada di sistem.'
         ]);
 
         $kegiatan->update($request->only(['nama_kegiatan', 'bulan', 'tahun_kegiatan']));

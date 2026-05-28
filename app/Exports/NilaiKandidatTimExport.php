@@ -19,7 +19,7 @@ class NilaiKandidatTimExport implements FromCollection, WithHeadings, WithStyles
 
     public function headings(): array
     {
-        return ['No','Kode Mitra','Nama Mitra','C1 Ketepatan Waktu','C2 Kualitas Data','C3 Sikap','C4 Jml Kegiatan','C5 Administrasi (Avg)','Status'];
+        return ['No','Kode Mitra','Nama Mitra','C1 Ketepatan Waktu','C2 Kualitas Data','C3 Sikap','C4 Jml Kegiatan'];
     }
 
     public function collection()
@@ -34,19 +34,11 @@ class NilaiKandidatTimExport implements FromCollection, WithHeadings, WithStyles
             ->get()
             ->keyBy('id_mitra');
         
-        $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $this->idPeriode)
-            ->get()
-            ->groupBy('id_mitra');
-
-        return $kandidat->map(function($u, $idx) use ($nilaiTeknis, $nilaiAdmin) {
+        return $kandidat->map(function($u, $idx) use ($nilaiTeknis) {
             $nt = $nilaiTeknis->get($u->id_mitra);
-            $naGroup = $nilaiAdmin[$u->id_mitra] ?? collect();
-            $c5Avg = $naGroup->isNotEmpty() ? $naGroup->avg('c5') : null;
 
             $c4 = DetailKegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$this->idTim)
                             ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
-
-            $lengkap = $nt && $nt->c1 !== null && $nt->c2 !== null && $nt->c3 !== null && $c5Avg !== null;
             
             return [
                 $idx + 1,
@@ -56,8 +48,6 @@ class NilaiKandidatTimExport implements FromCollection, WithHeadings, WithStyles
                 $nt?->c2 ?? '-',
                 $nt?->c3 ?? '-',
                 $c4,
-                $c5Avg ? round($c5Avg, 2) : '-',
-                $lengkap ? 'Lengkap' : 'Belum Lengkap',
             ];
         });
     }

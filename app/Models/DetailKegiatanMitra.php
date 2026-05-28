@@ -22,17 +22,17 @@ class DetailKegiatanMitra extends Model
 
     public function kegiatan()
     {
-        return $this->belongsTo(Kegiatan::class, 'id_kegiatan');
+        return $this->belongsTo(Kegiatan::class, 'id_kegiatan')->withTrashed();
     }
 
     public function mitra()
     {
-        return $this->belongsTo(Mitra::class, 'id_mitra');
+        return $this->belongsTo(Mitra::class, 'id_mitra')->withTrashed();
     }
 
     public function tim()
     {
-        return $this->belongsTo(Tim::class, 'id_tim');
+        return $this->belongsTo(Tim::class, 'id_tim')->withTrashed();
     }
 
     /**

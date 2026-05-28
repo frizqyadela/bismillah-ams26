@@ -99,11 +99,38 @@ class SupervisorController extends Controller
                 ->take(10)
                 ->get();
 
-            $faseAktif = \App\Models\FasePeriode::where('id_periode', $periode->id)
-                ->where('tanggal_buka', '<=', now())
-                ->orderBy('fase', 'desc')
-                ->first();
-            $faseAktifIdx = $faseAktif ? $faseAktif->fase : 0;
+            // Hitung fase aktif yang robust (Sama seperti Admin)
+            $faseAktifIdx = 0;
+            $now = now();
+            $faseAll = \App\Models\FasePeriode::where('id_periode', $periode->id)
+                                ->orderBy('fase')
+                                ->get();
+            
+            $sudahHitungSmart = HasilSmart::where('id_periode', $periode->id)->exists();
+
+            if ($sudahKonfirmasi) {
+                $faseAktifIdx = 6;
+            } elseif ($sudahHitungSmart) {
+                $faseAktifIdx = 5;
+            } else {
+                foreach ($faseAll as $f) {
+                    if ($now->gte($f->tanggal_buka) && $now->lte(\Carbon\Carbon::parse($f->tanggal_tutup)->endOfDay())) {
+                        $faseAktifIdx = intval($f->fase);
+                        break;
+                    } elseif ($now->gt(\Carbon\Carbon::parse($f->tanggal_tutup)->endOfDay())) {
+                        $faseAktifIdx = max($faseAktifIdx, intval($f->fase));
+                    }
+                }
+
+                $fase4 = $faseAll->firstWhere('fase', '4');
+                if ($fase4 && $now->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay()) && $faseAktifIdx >= 4) {
+                    $faseAktifIdx = 4;
+                }
+
+                if ($faseAktifIdx === 0 && $ahpValid) {
+                    $faseAktifIdx = 1;
+                }
+            }
         }
  
         return view('supervisor.dashboard', compact(

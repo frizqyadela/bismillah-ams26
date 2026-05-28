@@ -21,12 +21,12 @@ class PenilaianTeknis extends Model
  
     public function mitra()
     {
-        return $this->belongsTo(Mitra::class, 'id_mitra');
+        return $this->belongsTo(Mitra::class, 'id_mitra')->withTrashed();
     }
  
     public function tim()
     {
-        return $this->belongsTo(Tim::class, 'id_tim');
+        return $this->belongsTo(Tim::class, 'id_tim')->withTrashed();
     }
  
     public function penilai()

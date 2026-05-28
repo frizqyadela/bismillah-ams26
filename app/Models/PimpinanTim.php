@@ -29,6 +29,6 @@ class PimpinanTim extends Model
 
     public function tim()
     {
-        return $this->belongsTo(Tim::class, 'id_tim');
+        return $this->belongsTo(Tim::class, 'id_tim')->withTrashed();
     }
 }

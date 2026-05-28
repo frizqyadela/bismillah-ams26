@@ -63,7 +63,7 @@ class TimController extends Controller
                          ->whereDoesntHave('pimpinanTim', function($q) use ($periodeAktif) {
                              if ($periodeAktif) $q->where('id_periode', $periodeAktif->id);
                          })
-                         ->orderBy('nama')
+                         ->orderBy('id', 'asc')
                          ->get();
 
         return view('admin.tim.create', compact('ketuaList', 'periodeAktif'));
@@ -129,7 +129,7 @@ class TimController extends Controller
                                  $q->orWhere('id', $pimpinanSekarang->id_user);
                              }
                          })
-                         ->orderBy('nama')
+                         ->orderBy('id', 'asc')
                          ->get();
   
         return view('admin.tim.edit', compact('tim', 'ketuaList', 'periodeAktif', 'pimpinanSekarang'));

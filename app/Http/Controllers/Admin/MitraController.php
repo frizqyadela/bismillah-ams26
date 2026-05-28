@@ -275,6 +275,12 @@ class MitraController extends Controller
                              ->with('success', "$jumlahDihapus data mitra berhasil dibersihkan. Mitra yang sedang aktif di periode " . ($periodeTerbaru->nama_periode ?? '') . " tetap dipertahankan.");
         }
 
+        // Cek apakah tabel mitra memang kosong sama sekali
+        if (Mitra::count() === 0) {
+            return redirect()->route('admin.mitra.index')
+                             ->with('error', 'Tidak ada data mitra di sistem untuk dihapus.');
+        }
+
         return redirect()->route('admin.mitra.index')
                          ->with('error', 'Tidak ada data mitra yang bisa dihapus karena semuanya sedang aktif di periode berjalan.');
     }

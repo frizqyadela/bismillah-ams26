@@ -406,23 +406,31 @@ class KetuaTimController extends Controller
             'alasan_pengusulan' => 'nullable|string|max:1000' 
         ]);
 
-        $jumlahUsulan = Usulan::where('id_periode', $periode->id)
-                            ->where('id_tim', $tim->id)->count();
-        if ($jumlahUsulan >= 5) {
-            return back()->with('error', 'Sudah mencapai batas 5 kandidat.');
-        }
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($periode, $tim, $request) {
+                \App\Models\Tim::where('id', $tim->id)->lockForUpdate()->first();
 
-        if (Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)
-                ->where('id_mitra', $request->id_mitra)->exists()) {
-            return back()->with('error', 'Mitra sudah diusulkan.');
-        }
+                $jumlahUsulan = Usulan::where('id_periode', $periode->id)
+                                    ->where('id_tim', $tim->id)->count();
+                if ($jumlahUsulan >= 5) {
+                    throw new \Exception('Sudah mencapai batas maksimal 5 kandidat.');
+                }
 
-        Usulan::create([
-            'id_periode' => $periode->id,
-            'id_tim'     => $tim->id,
-            'id_mitra'   => $request->id_mitra,
-            'alasan_pengusulan' => $request->alasan_pengusulan,
-        ]);
+                if (Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)
+                        ->where('id_mitra', $request->id_mitra)->exists()) {
+                    throw new \Exception('Mitra ini sudah diusulkan sebelumnya.');
+                }
+
+                Usulan::create([
+                    'id_periode' => $periode->id,
+                    'id_tim'     => $tim->id,
+                    'id_mitra'   => $request->id_mitra,
+                    'alasan_pengusulan' => $request->alasan_pengusulan,
+                ]);
+            });
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         $mitra = Mitra::find($request->id_mitra);
         ActivityLog::catat('tambah', 'Usulan',
