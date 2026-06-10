@@ -317,7 +317,6 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const data = @json(session('trash_duplicate'));
-        const restoreUrl = `{{ url('admin/trash/restore') }}/${data.type}/${data.id}`;
         
         amsConfirm({
             title: 'Data Ada di Sampah!',
@@ -325,7 +324,19 @@
             type: 'warning',
             confirmText: 'Ya, Pulihkan Sekarang',
             onConfirm: () => {
-                window.location.href = restoreUrl;
+                const actionUrl = `{{ url('admin/trash') }}/${data.type}/${data.id}/restore`;
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = actionUrl;
+                
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_token';
+                csrfInput.value = '{{ csrf_token() }}';
+                form.appendChild(csrfInput);
+                
+                document.body.appendChild(form);
+                form.submit();
             }
         });
     });

@@ -40,12 +40,12 @@ class ProsesSmartExport implements FromCollection, WithHeadings, WithMapping, Wi
             'C3 (Sikap) - RAW',
             'C4 (Jumlah Kegiatan) - RAW',
             'C5 (Administrasi) - RAW',
-            'C1 - Utility',
-            'C2 - Utility',
-            'C3 - Utility',
-            'C4 - Utility',
-            'C5 - Utility',
-            'Skor Akhir'
+            'C1 - Nilai Evaluasi',
+            'C2 - Nilai Evaluasi',
+            'C3 - Nilai Evaluasi',
+            'C4 - Nilai Evaluasi',
+            'C5 - Nilai Evaluasi',
+            'Nilai Akhir'
         ];
     }
 
@@ -53,7 +53,7 @@ class ProsesSmartExport implements FromCollection, WithHeadings, WithMapping, Wi
     {
         // Decode data JSON yang disimpan di controller
         $raw = json_decode($row->detail_raw, true) ?? [];
-        $utility = json_decode($row->detail_utility, true) ?? [];
+        $utility = json_decode($row->detail_evaluasi, true) ?? [];
 
         return [
             $row->ranking,

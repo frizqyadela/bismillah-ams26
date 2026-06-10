@@ -35,7 +35,7 @@ class SertifikatController extends Controller
             ->get();
 
         // Bangun array breakdown kriteria untuk halaman 2
-        $detailUtility = $hasilSmart ? (json_decode($hasilSmart->detail_utility, true) ?? []) : [];
+        $detailUtility = $hasilSmart ? (json_decode($hasilSmart->detail_evaluasi, true) ?? []) : [];
         $detailRaw     = $hasilSmart ? (json_decode($hasilSmart->detail_raw, true) ?? []) : [];
 
         $breakdownKriteria = $kriteriaList->map(function ($k) use ($detailUtility, $detailRaw, $periode) {
@@ -124,7 +124,7 @@ class SertifikatController extends Controller
         // Bangun nomor sertifikat dan breakdown untuk masing-masing
         $sertifikatData = $teladan->map(function ($k) use ($periode, $hasilMap, $kriteriaList, $bobotMap) {
             $hs            = $hasilMap[$k->id_mitra] ?? null;
-            $detailUtility = $hs ? (json_decode($hs->detail_utility, true) ?? []) : [];
+            $detailUtility = $hs ? (json_decode($hs->detail_evaluasi, true) ?? []) : [];
             $detailRaw     = $hs ? (json_decode($hs->detail_raw, true) ?? []) : [];
 
             $breakdownKriteria = $kriteriaList->map(function ($kr) use ($detailUtility, $detailRaw, $bobotMap) {

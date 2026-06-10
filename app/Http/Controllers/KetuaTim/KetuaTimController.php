@@ -8,7 +8,7 @@ use App\Models\Kegiatan;
 use App\Models\DetailKegiatanMitra;
 use App\Models\Mitra;
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
+use App\Models\NilaiKriteriaManual;
 use App\Models\KonfirmasiTeladan;
 use App\Models\FasePeriode;
 use App\Models\ActivityLog;
@@ -46,8 +46,11 @@ class KetuaTimController extends Controller
         $statPerBulan  = collect();
         $mitraTerlibat = collect();
         $radarData     = collect();
-
-        if ($tim && $periode) {
+        $kriteriaAktif = collect();
+        $dokumenTarget = 0;
+        $dokumenTerkumpul = 0;
+        
+        if ($periode && $tim) {
             $totalMitra = \App\Models\DetailKegiatanMitra::where('id_tim', $tim->id)
                 ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                 ->distinct('id_mitra')->count('id_mitra');
@@ -56,8 +59,32 @@ class KetuaTimController extends Controller
                 ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
                 ->count();
 
-            $totalUsulan = \App\Models\Usulan::where('id_periode', $periode->id)
-                ->where('id_tim', $tim->id)->count();
+            $dokumenTarget = \App\Models\DetailKegiatanMitra::where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->count();
+                
+            $dokumenTerkumpul = \App\Models\DetailKegiatanMitra::where('id_tim', $tim->id)
+                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                ->whereNotNull('tanggal_pengumpulan')
+                ->count();
+
+            $totalUsulan = Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->count();
+            $usulanDikunci = Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)->count() == 5;
+
+            // Hitung nilai yang sudah diisi manual_ketua (misal C2, C3)
+            $totalNilai = Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)
+                ->whereHas('mitra', function ($q) use ($periode, $tim) {
+                    $q->whereHas('nilaiKriteriaManuals', function ($q2) use ($periode, $tim) {
+                        $q2->where('id_periode', $periode->id)
+                           ->where('id_tim', $tim->id)
+                           ->whereHas('kriteria', fn($k) => $k->where('tipe_input', 'manual_ketua'));
+                    });
+                })->count();
+
+            $kriteriaAktif = \App\Models\Kriteria::where('id_periode', $periode->id)->where('status_aktif', true)->orderBy('urutan')->get();
+
+            $usulanTop5 = Usulan::with('mitra')->where('id_periode', $periode->id)
+                ->where('id_tim', $tim->id)->where('dikunci', 1)->get();
             
             $sudahKlikSubmit = \App\Models\Usulan::where('id_periode', $periode->id)
                 ->where('id_tim', $tim->id)->where('dikunci', true)->exists();
@@ -68,29 +95,31 @@ class KetuaTimController extends Controller
             $usulanDikunci = $sudahKlikSubmit || ($fase4Aktif && $totalUsulan == 5);
 
             $usulans = \App\Models\Usulan::with('mitra')->where('id_periode', $periode->id)->where('id_tim', $tim->id)->get();
-            $nilais  = \App\Models\PenilaianTeknis::where('id_periode', $periode->id)->where('id_tim', $tim->id)->get()->keyBy('id_mitra');
+            $nilais  = \App\Models\NilaiKriteriaManual::with('kriteria')->where('id_periode', $periode->id)->where('id_tim', $tim->id)->get()->groupBy('id_mitra');
             $totalNilai = $nilais->count();
 
             foreach ($usulans as $u) {
-                $nt = $nilais->get($u->id_mitra);
+                $nm = $nilais->get($u->id_mitra) ?? collect();
                 
                 $kegiatanMitras = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
                     ->where('id_tim', $tim->id)
                     ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                     ->get();
                     
-                $c4Count = $kegiatanMitras->count();
-
-                $c1Values = $kegiatanMitras->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
-                $c1Dinamis = $c1Values->isNotEmpty() ? round($c1Values->avg(), 2) : 0;
-
-                $radarData->push([
-                    'nama' => $u->mitra->nama,
-                    'c1'   => $nt && $nt->c1 !== null ? (float)$nt->c1 : (float)$c1Dinamis,
-                    'c2'   => $nt ? (float)($nt->c2 ?? 0) : 0,
-                    'c3'   => $nt ? (float)($nt->c3 ?? 0) : 0,
-                    'c4'   => min($c4Count * 20, 100)
-                ]);
+                $radarRow = ['nama' => $u->mitra->nama];
+                
+                foreach ($kriteriaAktif as $k) {
+                    if (str_starts_with($k->tipe_input, 'manual')) {
+                        $avg = $nm->filter(fn($m) => $m->id_kriteria == $k->id)->avg('nilai');
+                        $radarRow[$k->kode] = round($avg ?? 0, 1);
+                    } elseif ($k->tipe_input === 'otomatis') {
+                        $radarRow[$k->kode] = $kegiatanMitras->count();
+                    } elseif ($k->tipe_input === 'semi_otomatis') {
+                        $c1Values = $kegiatanMitras->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                        $radarRow[$k->kode] = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : 0;
+                    }
+                }
+                $radarData->push($radarRow);
             }
 
             $statPerBulan = \App\Models\DetailKegiatanMitra::where('id_tim', $tim->id)
@@ -126,7 +155,8 @@ class KetuaTimController extends Controller
         return view('ketua-tim.dashboard', compact(
             'tim', 'periode', 'totalMitra', 'totalKegiatan', 'totalUsulan', 
             'totalNilai', 'faseAktif', 'usulanDikunci', 'statPerBulan', 
-            'mitraTerlibat', 'radarData', 'smartDihitung'
+            'mitraTerlibat', 'radarData', 'smartDihitung', 'kriteriaAktif',
+            'dokumenTarget', 'dokumenTerkumpul'
         ));
     }
  
@@ -157,7 +187,7 @@ class KetuaTimController extends Controller
 
         $kegiatan = Kegiatan::where('id_periode', $periode->id)
                             ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
-                            ->orderBy('bulan')->get();
+                            ->orderBy('tahun_kegiatan')->orderBy('bulan')->get();
                             
         $mitraTertandai = DetailKegiatanMitra::where('id_tim', $tim->id)
                                     ->whereIn('id_kegiatan', $kegiatan->pluck('id'))
@@ -179,6 +209,12 @@ class KetuaTimController extends Controller
         if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
 
         $periode = $this->getPeriodeAktif();
+        if ($periode) {
+            $sudahDikunci = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)->exists();
+            if ($sudahDikunci) {
+                return back()->with('error', 'Tidak dapat mengubah data karena usulan kandidat Anda sudah dikunci.');
+            }
+        }
         if ($periode && HasilSmart::where('id_periode', $periode->id)->exists()) {
             return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
         }
@@ -225,6 +261,11 @@ class KetuaTimController extends Controller
         $periodeAktif = $this->getPeriodeAktif();
 
         if ($periodeAktif) {
+            $sudahDikunci = \App\Models\Usulan::where('id_periode', $periodeAktif->id)->where('id_tim', $tim->id)->where('dikunci', 1)->exists();
+            if ($sudahDikunci) {
+                return back()->with('error', 'Tidak dapat mengubah data karena usulan kandidat Anda sudah dikunci.');
+            }
+
             if (\App\Models\HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
                 return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
             }
@@ -531,12 +572,12 @@ class KetuaTimController extends Controller
             return $a->mitra->nama <=> $b->mitra->nama;
         })->values(); 
 
-        $nilaiAda = PenilaianTeknis::where('id_periode', $periode->id)
+        $nilaiAda = \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id)
                                 ->where('id_tim', $tim->id)
                                 ->get()
-                                ->keyBy('id_mitra');
+                                ->groupBy('id_mitra');
 
-        $kriteria = Kriteria::where('id_periode', $periode->id)->get();
+        $kriteria = Kriteria::where('id_periode', $periode->id)->where('status_aktif', true)->get();
         $dikunci  = HasilSmart::where('id_periode', $periode->id)->exists();
         
         return view('ketua-tim.nilai', compact(
@@ -575,38 +616,48 @@ class KetuaTimController extends Controller
             return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
         }
  
-        $request->validate([
+        $kriteriaManual = Kriteria::where('id_periode', $periode->id)
+            ->where('tipe_input', 'manual_ketua')->where('status_aktif', true)->get();
+
+        $rules = [
             'nilai'             => 'required|array',
             'nilai.*.id_mitra'  => 'required|exists:mitra,id',
-            'nilai.*.c2'        => 'required|numeric|min:1|max:100',
-            'nilai.*.c3'        => 'required|numeric|min:1|max:100',
-        ], [
-            'nilai.*.c2.required' => 'Nilai C2 wajib diisi untuk semua kandidat.',
-            'nilai.*.c3.required' => 'Nilai C3 wajib diisi.',
-        ]);
+        ];
+        $messages = [];
+        
+        foreach ($kriteriaManual as $k) {
+            $rules['nilai.*.' . $k->id] = 'required|numeric|min:1|max:100';
+            $messages['nilai.*.' . $k->id . '.required'] = "Nilai {$k->kode} ({$k->nama}) wajib diisi.";
+        }
+
+        $request->validate($rules, $messages);
 
         $namaKandidat = [];
         foreach ($request->nilai as $item) {
-            $kms = DetailKegiatanMitra::where('id_mitra', $item['id_mitra'])
-                ->where('id_tim', $tim->id)
-                ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                ->get();
-
-            $c1Values = $kms->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
-            $c1 = $c1Values->isNotEmpty() ? round($c1Values->avg(), 2) : null;
-
-            PenilaianTeknis::updateOrCreate(
-                [ 'id_periode' => $periode->id, 'id_mitra' => $item['id_mitra'], 'id_tim' => $tim->id ],
-                [ 'c1' => $c1, 'c2' => $item['c2'], 'c3' => $item['c3'] ]
-            );
+            foreach ($kriteriaManual as $k) {
+                if (isset($item[$k->id])) {
+                    \App\Models\NilaiKriteriaManual::updateOrCreate(
+                        [
+                            'id_periode'  => $periode->id,
+                            'id_mitra'    => $item['id_mitra'],
+                            'id_tim'      => $tim->id,
+                            'id_kriteria' => $k->id,
+                        ],
+                        [
+                            'id_penilai' => Auth::id(),
+                            'nilai'      => $item[$k->id]
+                        ]
+                    );
+                }
+            }
 
             $mitra = Mitra::find($item['id_mitra']);
             if ($mitra) $namaKandidat[] = $mitra->nama;
         }
 
         $jumlah = count($namaKandidat);
-        ActivityLog::catat('ubah', 'Penilaian Teknis',
-            Auth::user()->nama . ' mengisi nilai C1/C2/C3 untuk ' . $jumlah . ' kandidat tim ' . $tim->nama_tim . ' (periode ' . $periode->tahun . ')'
+        ActivityLog::catat('ubah', 'Penilaian Kinerja',
+            Auth::user()->nama . ' mengisi nilai kinerja untuk ' . $jumlah . ' kandidat tim ' . $tim->nama_tim . ' (periode ' . $periode->tahun . ')'
         );
  
         return back()->with('success', 'Nilai berhasil disimpan.');
@@ -630,7 +681,7 @@ class KetuaTimController extends Controller
 
         $kegiatan = Kegiatan::where('id_periode', $periode->id)
                             ->whereHas('tim', fn($q) => $q->where('tim.id', $tim->id))
-                            ->orderBy('bulan')
+                            ->orderBy('tahun_kegiatan')->orderBy('bulan')
                             ->get();
 
         $kegiatanMitraMap = DetailKegiatanMitra::where('id_tim', $tim->id)
@@ -651,6 +702,11 @@ class KetuaTimController extends Controller
         $periode = $this->getPeriodeAktif();
 
         if (!$tim || !$periode) return back()->with('error', 'Periode tidak aktif.');
+
+        $sudahDikunci = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)->exists();
+        if ($sudahDikunci) {
+            return back()->with('error', 'Tidak dapat mengubah pengumpulan karena usulan kandidat Anda sudah dikunci.');
+        }
 
         if (HasilSmart::where('id_periode', $periode->id)->exists()) {
             return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
@@ -688,6 +744,12 @@ class KetuaTimController extends Controller
         if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
 
         $periodeAktif = $this->getPeriodeAktif();
+        if ($periodeAktif) {
+            $sudahDikunci = \App\Models\Usulan::where('id_periode', $periodeAktif->id)->where('id_tim', $tim->id)->where('dikunci', 1)->exists();
+            if ($sudahDikunci) {
+                return back()->with('error', 'Tidak dapat mengubah data karena usulan kandidat Anda sudah dikunci.');
+            }
+        }
         if ($periodeAktif && HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
             return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
         }
@@ -731,12 +793,18 @@ class KetuaTimController extends Controller
         $targetTahun = $kegiatan->tahun_kegiatan;
         $minDate = \Carbon\Carbon::create($targetTahun, $targetBulan, 1, 0, 0, 0);
 
+        // Khusus bulan September tahun sebelumnya, mulai dari 27 September
+        if ($targetBulan == 9 && $targetTahun == ($periodeAktif->tahun - 1)) {
+            $minDate = \Carbon\Carbon::create($targetTahun, 9, 27, 0, 0, 0);
+        }
+
         foreach ($deadlines as $idMitra => $dl) {
             if ($dl && in_array($idMitra, $mitraIds)) {
                 $deadlineDate = \Carbon\Carbon::parse($dl);
                 if ($deadlineDate->lt($minDate)) {
                     $namaM = Mitra::find($idMitra)->nama ?? 'Mitra';
-                    return back()->with('error', "Tanggal deadline untuk $namaM tidak valid. Kegiatan ini dilaksanakan pada {$kegiatan->bulan} {$kegiatan->tahun_kegiatan}, sehingga deadline tidak boleh sebelum bulan tersebut.");
+                    $pesanTgl = ($targetBulan == 9 && $targetTahun == ($periodeAktif->tahun - 1)) ? '27 September' : "awal bulan tersebut";
+                    return back()->with('error', "Tanggal deadline untuk $namaM tidak valid. Kegiatan ini dilaksanakan pada {$kegiatan->bulan} {$kegiatan->tahun_kegiatan}, sehingga deadline tidak boleh sebelum $pesanTgl.");
                 }
             }
         }
@@ -779,5 +847,57 @@ class KetuaTimController extends Controller
         $fileName = 'Rekap_Nilai_' . str_replace(' ', '_', $tim->nama_tim) . '_' . str_replace(' ', '_', $periode->nama_periode) . '.xlsx';
 
         return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\NilaiKandidatTimExport($periode->id, $tim->id), $fileName);
+    }
+
+    public function downloadTemplateAssign(Kegiatan $kegiatan)
+    {
+        $tim = $this->getTim();
+        if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
+        
+        return Excel::download(new \App\Exports\TemplateAssignMitraExport($kegiatan), 'template_assign_mitra_' . $kegiatan->id . '.xlsx');
+    }
+
+    public function importAssignExcel(Request $request, Kegiatan $kegiatan)
+    {
+        $tim = $this->getTim();
+        if (!$tim) return back()->with('error', 'Tim tidak ditemukan.');
+
+        $periodeAktif = $this->getPeriodeAktif();
+        if ($periodeAktif) {
+            $sudahDikunci = \App\Models\Usulan::where('id_periode', $periodeAktif->id)->where('id_tim', $tim->id)->where('dikunci', 1)->exists();
+            if ($sudahDikunci) {
+                return back()->with('error', 'Tidak dapat mengimpor data karena usulan kandidat Anda sudah dikunci.');
+            }
+        }
+        if ($periodeAktif && HasilSmart::where('id_periode', $periodeAktif->id)->exists()) {
+            return back()->with('error', 'Tidak dapat mengubah data karena perhitungan SMART sudah dilakukan.');
+        }
+
+        $fase3 = FasePeriode::where('id_periode', $periodeAktif->id)->where('fase', '3')->first();
+        if ($fase3 && now()->gte($fase3->tanggal_buka)) {
+            return back()->with('error', 'Gagal menyimpan! Fase pencatatan kegiatan sudah ditutup.');
+        }
+
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        $importer = new \App\Imports\AssignMitraImport($kegiatan, $tim, $periodeAktif);
+        Excel::import($importer, $request->file('file'));
+
+        $pesan = "Import selesai: {$importer->berhasil} mitra berhasil di-assign/diperbarui.";
+        if ($importer->dilewati > 0) {
+            $pesan .= " ({$importer->dilewati} dilewati karena deadline kosong).";
+        }
+        
+        ActivityLog::catat('import', 'Kegiatan Mitra', 
+            Auth::user()->nama . ' mengimpor ' . $importer->berhasil . ' data assign mitra ke kegiatan ' . $kegiatan->nama_kegiatan
+        );
+
+        if (!empty($importer->gagal)) {
+            return redirect()->back()->with('success', $pesan)->with('error_import_assign', $importer->gagal);
+        }
+
+        return back()->with('success', $pesan);
     }
 }

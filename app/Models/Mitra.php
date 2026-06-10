@@ -33,16 +33,10 @@ class Mitra extends Model
         return $this->hasMany(Usulan::class, 'id_mitra');
     }
  
-    // Relasi ke penilaian teknis
-    public function penilaianTeknis()
+    // Relasi ke nilai kriteria manual
+    public function nilaiKriteriaManuals()
     {
-        return $this->hasMany(PenilaianTeknis::class, 'id_mitra');
-    }
- 
-    // Relasi ke penilaian administrasi
-    public function penilaianAdministrasi()
-    {
-        return $this->hasMany(PenilaianAdministrasi::class, 'id_mitra');
+        return $this->hasMany(NilaiKriteriaManual::class, 'id_mitra');
     }
  
     // Relasi ke hasil smart

@@ -11,7 +11,7 @@
             <h1 class="text-2xl font-bold text-gray-900">Monitoring Nilai</h1>
             <p class="text-gray-500 text-sm mt-1">
                 @if($periode)
-                Pantau progres pengisian nilai C1–C5 semua kandidat — AMS {{ $periode->tahun }}
+                Pantau progres pengisian nilai kriteria (manual) semua kandidat — AMS {{ $periode->tahun }}
                 @else
                 Belum ada periode aktif
                 @endif
@@ -33,7 +33,7 @@
                 </a>
             @elseif($siapHitung)
                 <form action="{{ route('admin.smart.hitung') }}" method="POST"
-                      onsubmit="event.preventDefault();amsConfirm({title:'Hitung SMART Sekarang?',message:'Pastikan semua nilai C1–C5 sudah terisi sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung SMART',onConfirm:()=>this.submit()})">
+                      onsubmit="event.preventDefault();amsConfirm({title:'Hitung SMART Sekarang?',message:'Pastikan semua nilai Kriteria sudah terisi sebelum melanjutkan.',type:'calc',confirmText:'Ya, Hitung SMART',onConfirm:()=>this.submit()})">
                     @csrf
                     <button type="submit"
                         class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition shadow">
@@ -64,15 +64,15 @@
             <p class="text-2xl font-bold text-gray-900">{{ $totalKandidat }}</p>
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
-            <p class="text-xs text-gray-500 mb-1">Lengkap C1-C3</p>
-            <p class="text-2xl font-bold {{ $totalLengkapC123 == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
-                {{ $totalLengkapC123 }}/{{ $totalKandidat }}
+            <p class="text-xs text-gray-500 mb-1">Nilai Ketua Tim Lengkap</p>
+            <p class="text-2xl font-bold {{ $totalLengkapKetua == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
+                {{ $totalLengkapKetua }}/{{ $totalKandidat }}
             </p>
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
-            <p class="text-xs text-gray-500 mb-1">Lengkap C5</p>
-            <p class="text-2xl font-bold {{ $totalLengkapC5 == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
-                {{ $totalLengkapC5 }}/{{ $totalKandidat }}
+            <p class="text-xs text-gray-500 mb-1">Lengkap Keuangan</p>
+            <p class="text-2xl font-bold {{ $totalLengkapKeu == $totalKandidat ? 'text-green-600' : 'text-orange-500' }}">
+                {{ $totalLengkapKeu }}/{{ $totalKandidat }}
             </p>
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center">
@@ -132,7 +132,7 @@
                 class="pl-3 pr-10 py-2 min-w-[160px] border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Semua Status</option>
                 <option value="lengkap" {{ request('status') == 'lengkap' ? 'selected' : '' }}>Lengkap</option>
-                <option value="belum_c5" {{ request('status') == 'belum_c5' ? 'selected' : '' }}>Belum C5</option>
+                <option value="belum_c5" {{ request('status') == 'belum_c5' ? 'selected' : '' }}>Belum Lengkap Keuangan</option>
                 <option value="belum" {{ request('status') == 'belum' ? 'selected' : '' }}>Belum Dinilai</option>
             </select>
             @if(request('tim') || request('status'))
@@ -149,28 +149,33 @@
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-200">
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
-                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Mitra & Justifikasi</th>
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama()">
+                            <div class="flex items-center gap-1">
+                                Mitra & Justifikasi
+                                <span id="sort-icon" class="text-gray-300 group-hover:text-blue-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                </span>
+                            </div>
+                        </th>
                         <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Tim</th>
-                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C1</th>
-                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C2</th>
-                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C3</th>
-                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C4</th>
-                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">C5</th>
+                        @foreach($kriteriaAktif as $k)
+                        <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">{{ $k->kode }}</th>
+                        @endforeach
                         <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody class="divide-y divide-gray-100" id="table-body">
                     @forelse($data as $idx => $row)
                     @php
-                        $lengkapC123 = $row['c1'] && $row['c2'] && $row['c3'];
-                        $lengkapAll  = $lengkapC123 && $row['c5'];
+                        $lengkapAll  = $row['is_lengkap'];
+                        $lengkapKetua = $row['is_lengkap_ketua'];
                         $statusBadge = $lengkapAll
                             ? ['label'=>'Lengkap',  'class'=>'bg-green-100 text-green-700']
-                            : ($lengkapC123
-                                ? ['label'=>'Belum C5', 'class'=>'bg-yellow-100 text-yellow-700']
-                                : ['label'=>'Belum',    'class'=>'bg-red-100 text-red-600']);
+                            : ($lengkapKetua
+                                ? ['label'=>'Belum Lengkap Keuangan', 'class'=>'bg-yellow-100 text-yellow-700']
+                                : ['label'=>'Belum Lengkap Ketua',    'class'=>'bg-red-100 text-red-600']);
                     @endphp
-                    <tr class="hover:bg-gray-50 transition">
+                    <tr class="hover:bg-gray-50 transition sortable-row" data-nama="{{ strtolower($row['nama']) }}">
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $idx + 1 }}</td>
                         
                         <td class="px-4 py-3">
@@ -220,39 +225,17 @@
                                 @endforeach
                             </div>
                         </td>
+                        @foreach($kriteriaAktif as $k)
                         <td class="px-3 py-3 text-center">
-                            @if($row['c1'])
-                            <span class="text-sm font-semibold text-gray-900">{{ $row['c1'] }}</span>
-                            @else
-                            <span class="text-gray-300 text-lg">—</span>
-                            @endif
-                        </td>
-                        <td class="px-3 py-3 text-center">
-                            @if($row['c2'])
-                            <span class="text-sm font-semibold text-gray-900">{{ $row['c2'] }}</span>
-                            @else
-                            <span class="text-gray-300 text-lg">—</span>
-                            @endif
-                        </td>
-                        <td class="px-3 py-3 text-center">
-                            @if($row['c3'])
-                            <span class="text-sm font-semibold text-gray-900">{{ $row['c3'] }}</span>
-                            @else
-                            <span class="text-gray-300 text-lg">—</span>
-                            @endif
-                        </td>
-                        <td class="px-3 py-3 text-center">
-                            <span class="text-sm font-semibold {{ $row['c4'] > 0 ? 'text-blue-700' : 'text-gray-300' }}">
-                                {{ $row['c4'] }}
+                            @if($row[$k->kode] !== null)
+                            <span class="text-sm font-semibold {{ $k->tipe_input == 'otomatis' && $row[$k->kode] > 0 ? 'text-blue-700' : 'text-gray-900' }}">
+                                {{ $row[$k->kode] }}
                             </span>
-                        </td>
-                        <td class="px-3 py-3 text-center">
-                            @if($row['c5'])
-                            <span class="text-sm font-semibold text-gray-900">{{ $row['c5'] }}</span>
                             @else
                             <span class="text-gray-300 text-lg">—</span>
                             @endif
                         </td>
+                        @endforeach
                         <td class="px-4 py-3 text-center">
                             <span class="px-2 py-1 text-[10px] font-bold uppercase rounded-full {{ $statusBadge['class'] }}">
                                 {{ $statusBadge['label'] }}
@@ -274,4 +257,39 @@
 
     @endif
 </div>
+
+@push('scripts')
+<script>
+let sortDirection = -1; // -1 default, first click makes it 1 (asc)
+
+function toggleSortNama() {
+    const tbody = document.getElementById('table-body');
+    const rows = Array.from(tbody.getElementsByClassName('sortable-row'));
+    const icon = document.getElementById('sort-icon');
+
+    // Ubah arah
+    sortDirection = sortDirection * -1;
+
+    rows.sort((a, b) => {
+        let valA = a.getAttribute('data-nama');
+        let valB = b.getAttribute('data-nama');
+        
+        let compare = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        return compare * sortDirection;
+    });
+
+    rows.forEach(row => tbody.appendChild(row));
+
+    rows.forEach((row, index) => {
+        row.querySelector('td:first-child').textContent = index + 1;
+    });
+
+    if (sortDirection === 1) {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>';
+    } else {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path></svg>';
+    }
+}
+</script>
+@endpush
 @endsection

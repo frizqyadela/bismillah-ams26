@@ -201,8 +201,8 @@
         confirmBtn.textContent = "Ya, Kosongkan Semua";
         confirmBtn.className = "w-full inline-flex justify-center rounded-xl border border-transparent shadow-sm px-5 py-2 bg-rose-600 text-base font-bold text-white hover:bg-rose-700 focus:outline-none sm:w-auto sm:text-sm transition-all";
         
-        methodField.value = "POST";
-        form.action = `/admin/trash/${type}/empty`;
+        methodField.value = "DELETE";
+        form.action = `/admin/trash/empty/${type}`;
         modal.classList.remove('hidden');
     }
 

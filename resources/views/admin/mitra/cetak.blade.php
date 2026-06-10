@@ -71,12 +71,11 @@
 </head>
 <body>
 
-    {{-- Toolbar --}}
     <div class="no-print" data-html2canvas-ignore="true">
         <button onclick="downloadPDF(event)" class="btn" id="btn-pdf">
             🖨️ Unduh PDF Data Mitra
         </button>
-        <a href="javascript:history.back()" class="btn-back">← Kembali</a>
+        <a href="javascript:window.close()" class="btn-back">← Tutup Tab</a>
     </div>
 
     {{-- WADAH TABEL YANG AKAN DIJADIKAN PDF --}}

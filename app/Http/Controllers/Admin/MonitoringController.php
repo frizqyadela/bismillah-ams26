@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Periode;
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
-use App\Models\PenilaianAdministrasi;
+use App\Models\NilaiKriteriaManual;
 use App\Models\DetailKegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\Tim;
@@ -58,8 +57,7 @@ class MonitoringController extends Controller
         })->values();
 
         // 2. Ambil nilai & GroupBy agar siap dirata-ratakan
-        $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)->get()->groupBy('id_mitra');
-        $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $periode->id)->get()->groupBy('id_mitra');
+        $nilaiManual = NilaiKriteriaManual::with('kriteria')->where('id_periode', $periode->id)->get()->groupBy('id_mitra');
 
         // 3. Ambil Kegiatan Mitra
         $allKms = DetailKegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
@@ -75,58 +73,84 @@ class MonitoringController extends Controller
             ->pluck('id_mitra')
             ->toArray();
 
-        $rows = $kandidat->map(function($u) use ($nilaiTeknis, $nilaiAdmin, $periode, $allKms, $pernahMenangIds) {
+        $kriteriaAktif = $periode->kriteria()->orderBy('kode')->get();
+
+        $rows = $kandidat->map(function($u) use ($nilaiManual, $periode, $allKms, $pernahMenangIds, $kriteriaAktif) {
             
             // Filter hanya data dari tim yang resmi mengusulkan mitra ini
-            $ntGroup = collect($nilaiTeknis->get($u->id_mitra) ?? [])->whereIn('id_tim', $u->semua_id_tim);
-            $c2Final = $ntGroup->isNotEmpty() ? round($ntGroup->avg('c2'), 2) : null;
-            $c3Final = $ntGroup->isNotEmpty() ? round($ntGroup->avg('c3'), 2) : null;
-
-            $naGroup = collect($nilaiAdmin->get($u->id_mitra) ?? []);
-            $c5Final = $naGroup->isNotEmpty() ? round($naGroup->avg('c5'), 2) : null;
-
+            $nmGroup = collect($nilaiManual->get($u->id_mitra) ?? []);
             $kmGroup = collect($allKms->get($u->id_mitra) ?? [])->whereIn('id_tim', $u->semua_id_tim);
-            $c4 = $kmGroup->count();
 
-            $c1Values = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
-            $c1Live = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : null;
-            $c1Final = $c1Live ?? ($ntGroup->isNotEmpty() ? round($ntGroup->avg('c1'), 2) : null);
+            $kriteriaValues = [];
+            $isLengkap = true;
+            $isLengkapKetua = true;
+            $isLengkapKeuangan = true;
 
-            return [
+            foreach ($kriteriaAktif as $k) {
+                $val = null;
+                if ($k->tipe_input == 'semi_otomatis') {
+                    $c1Values = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                    $val = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : null;
+                } elseif ($k->tipe_input == 'otomatis') {
+                    $val = $kmGroup->count();
+                } else {
+                    $kData = $nmGroup->filter(fn($m) => $m->kriteria->kode == $k->kode);
+                    if ($k->tipe_input == 'manual_ketua') {
+                        $kData = $kData->whereIn('id_tim', $u->semua_id_tim);
+                    }
+                    $val = $kData->isNotEmpty() ? round($kData->avg('nilai'), 2) : null;
+                }
+                
+                $kriteriaValues[$k->kode] = $val;
+                
+                if ($val === null) {
+                    $isLengkap = false;
+                    if ($k->tipe_input != 'manual_keuangan') {
+                        $isLengkapKetua = false;
+                    }
+                    if ($k->tipe_input == 'manual_keuangan') {
+                        $isLengkapKeuangan = false;
+                    }
+                }
+            }
+
+            return array_merge([
                 'id_mitra'          => $u->id_mitra,
                 'nama'              => $u->mitra->nama,
                 'kode_mitra'        => $u->mitra->kode_mitra ?? '-',
-                'pernah_menang'     => in_array($u->id_mitra, $pernahMenangIds), // <-- Digunakan logika filter tahun
+                'pernah_menang'     => in_array($u->id_mitra, $pernahMenangIds),
                 'tim'               => $u->semua_nama_tim, 
-                'semua_id_tim'      => $u->semua_id_tim,   
-                'c1'                => $c1Final,
-                'c2'                => $c2Final,
-                'c3'                => $c3Final,
-                'c4'                => $c4,
-                'c5'                => $c5Final,
-                'alasan_pengusulan' => $u->alasan_gabungan, 
-            ];
+                'semua_id_tim'      => $u->semua_id_tim,
+                'alasan_pengusulan' => $u->alasan_gabungan,
+                'is_lengkap'        => $isLengkap,
+                'is_lengkap_ketua'  => $isLengkapKetua,
+                'is_lengkap_keuangan'=> $isLengkapKeuangan,
+            ], $kriteriaValues);
         });
 
-        // PERBAIKAN LOGIKA FILTER: "belum_c5" murni mencari yang C5-nya null
+        // Filter: 
+        // - lengkap: is_lengkap == true
+        // - belum_c5 (belum lengkap keuangan): is_lengkap_ketua == true && is_lengkap_keuangan == false
+        // - belum: is_lengkap_ketua == false
         $data = $rows
             ->when($request->tim, fn($c) => $c->filter(fn($r) => in_array($request->tim, $r['semua_id_tim'])))
-            ->when($request->status == 'lengkap',  fn($c) => $c->filter(fn($r) => $r['c1'] !== null && $r['c2'] !== null && $r['c3'] !== null && $r['c5'] !== null))
-            ->when($request->status == 'belum_c5', fn($c) => $c->filter(fn($r) => $r['c5'] === null))
-            ->when($request->status == 'belum',    fn($c) => $c->filter(fn($r) => $r['c1'] === null || $r['c2'] === null || $r['c3'] === null))
+            ->when($request->status == 'lengkap',  fn($c) => $c->filter(fn($r) => $r['is_lengkap']))
+            ->when($request->status == 'belum_c5', fn($c) => $c->filter(fn($r) => $r['is_lengkap_ketua'] && !$r['is_lengkap_keuangan']))
+            ->when($request->status == 'belum',    fn($c) => $c->filter(fn($r) => !$r['is_lengkap_ketua']))
             ->values();
 
         $totalKandidat    = $rows->count();
-        $totalLengkapC123 = $rows->filter(fn($r) => $r['c1'] !== null && $r['c2'] !== null && $r['c3'] !== null)->count();
-        $totalLengkapC5   = $rows->filter(fn($r) => $r['c5'] !== null)->count();
-        $totalLengkap     = $rows->filter(fn($r) => $r['c1'] !== null && $r['c2'] !== null && $r['c3'] !== null && $r['c5'] !== null)->count();
+        $totalLengkapKetua= $rows->filter(fn($r) => $r['is_lengkap_ketua'])->count();
+        $totalLengkapKeu  = $rows->filter(fn($r) => $r['is_lengkap_keuangan'])->count();
+        $totalLengkap     = $rows->filter(fn($r) => $r['is_lengkap'])->count();
+        
         $siapHitung       = $totalKandidat > 0 && $totalLengkap == $totalKandidat;
         $hasilSmart       = HasilSmart::where('id_periode', $periode->id)->exists();
         $sudahKonfirmasi  = KonfirmasiTeladan::where('id_periode', $periode->id)->exists();
 
         return view('admin.monitoring.nilai', compact(
-            'periode', 'data', 'timList',
-            'totalKandidat', 'totalLengkapC123', 'totalLengkapC5',
+            'periode', 'kriteriaAktif', 'data', 'timList',
+            'totalKandidat', 'totalLengkapKetua', 'totalLengkapKeu',
             'totalLengkap', 'siapHitung', 'hasilSmart', 'sudahKonfirmasi'
         ));
     }

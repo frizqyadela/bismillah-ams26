@@ -107,13 +107,20 @@
                         <tr>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">No</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Kode Mitra</th>
-                            <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Mitra</th>
+                            <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama()">
+                                <div class="flex items-center gap-1">
+                                    NAMA MITRA
+                                    <span id="sort-icon" class="text-gray-300 group-hover:text-blue-500">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                    </span>
+                                </div>
+                            </th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Tim Pengusul</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Nilai C5</th>
                             <th class="text-left py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Kategori</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-50">
+                    <tbody class="divide-y divide-gray-50" id="table-body">
                         @forelse($kandidatFiltered as $idx => $item)
                         @php
                             $c5 = $item['c5'];
@@ -123,7 +130,7 @@
                                      : ($c5 > 0   ? ['label'=>'Kurang',      'class'=>'bg-red-100 border-red-200 text-red-700']
                                      :              ['label'=>'Belum Dinilai','class'=>'bg-gray-100 border-gray-200 text-gray-500'])));
                         @endphp
-                        <tr class="hover:bg-blue-50/30 transition">
+                        <tr class="hover:bg-blue-50/30 transition sortable-row" data-nama="{{ strtolower($item['nama']) }}">
                             <td class="py-4 px-6 text-sm font-medium text-gray-400">{{ $idx + 1 }}</td>
                             <td class="py-4 px-6">
                                 <span class="font-mono text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-md border border-gray-200">{{ $item['kode_mitra'] }}</span>
@@ -294,6 +301,40 @@
 </style>
 
 <script>
+let sortDirection = -1; // -1 default, first click makes it 1 (asc)
+
+function toggleSortNama() {
+    const tbody = document.getElementById('table-body');
+    const rows = Array.from(tbody.getElementsByClassName('sortable-row'));
+    const icon = document.getElementById('sort-icon');
+
+    // Ubah arah
+    sortDirection = sortDirection * -1;
+
+    rows.sort((a, b) => {
+        let valA = a.getAttribute('data-nama');
+        let valB = b.getAttribute('data-nama');
+        
+        let compare = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        return compare * sortDirection;
+    });
+
+    // Kosongkan tbody dan masukkan kembali row yang sudah di-sort
+    rows.forEach(row => tbody.appendChild(row));
+
+    // Perbarui penomoran urut (kolom pertama) agar tetap 1, 2, 3...
+    rows.forEach((row, index) => {
+        row.querySelector('td:first-child').textContent = index + 1;
+    });
+
+    // Update icon
+    if (sortDirection === 1) {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>';
+    } else {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path></svg>';
+    }
+}
+
 // FUNGSI UNTUK GENERATE PDF
 function downloadPDF(event) {
     const btn = event.currentTarget;

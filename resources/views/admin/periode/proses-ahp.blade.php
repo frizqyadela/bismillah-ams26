@@ -284,7 +284,7 @@
                                         </tr>
                                         <tr>
                                             <td class="px-2 py-1 font-semibold text-orange-700">RI</td>
-                                            @foreach([0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49] as $ni => $riv)
+                                            @foreach([0, 0, 0.52, 0.89, 1.11, 1.25, 1.35, 1.40, 1.45, 1.49] as $ni => $riv)
                                             <td class="px-2 py-1 font-mono {{ ($ni + 1) === $n ? 'bg-orange-300 font-bold rounded' : '' }}">{{ $riv }}</td>
                                             @endforeach
                                         </tr>

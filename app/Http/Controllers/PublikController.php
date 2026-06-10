@@ -48,4 +48,42 @@ class PublikController extends Controller
  
         return view('publik.hasil', compact('periode', 'teladan', 'hasilSmart', 'totalFinalis'));
     }
+
+    public function verifikasi($nomor)
+    {
+        // Format: AMS/{tahun}/{ranking_final}/{kode_mitra}
+        $parts = explode('/', $nomor);
+        if (count($parts) != 4 || $parts[0] !== 'AMS') {
+            return view('publik.verifikasi', ['valid' => false, 'nomor' => $nomor]);
+        }
+        
+        $tahun = $parts[1];
+        $ranking = (int)$parts[2];
+        $kodeMitra = $parts[3];
+
+        $periode = Periode::where('tahun', $tahun)->first();
+        if (!$periode) {
+            return view('publik.verifikasi', ['valid' => false, 'nomor' => $nomor]);
+        }
+
+        $konfirmasi = KonfirmasiTeladan::with(['mitra', 'konfirmator'])
+                        ->where('id_periode', $periode->id)
+                        ->where('ranking_final', $ranking)
+                        ->whereHas('mitra', function($q) use ($kodeMitra) {
+                            $q->where('kode_mitra', $kodeMitra);
+                        })
+                        ->where('status_teladan', true)
+                        ->first();
+
+        if (!$konfirmasi) {
+            return view('publik.verifikasi', ['valid' => false, 'nomor' => $nomor]);
+        }
+
+        return view('publik.verifikasi', [
+            'valid' => true, 
+            'konfirmasi' => $konfirmasi, 
+            'nomor' => $nomor, 
+            'periode' => $periode
+        ]);
+    }
 }

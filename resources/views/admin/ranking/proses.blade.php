@@ -87,7 +87,7 @@
 <div id="panduan-alur" class="bg-blue-50 border border-blue-200 rounded-xl p-4 break-inside-avoid">
     <p class="text-sm font-semibold text-blue-800 mb-3">Alur Perhitungan SMART</p>
     <div class="flex flex-wrap gap-2 items-center text-xs text-blue-700">
-        @foreach(['① Data Mentah', '② Bobot Kriteria', '③ Min & Max', '④ Nilai Utility', '⑤ Skor Akhir & Ranking'] as $i => $step)
+        @foreach(['① Data Mentah', '② Bobot Kriteria', '③ Min & Max', '④ Nilai Evaluasi', '⑤ Nilai Akhir & Ranking'] as $i => $step)
             <span class="px-3 py-1 bg-white border border-blue-300 rounded-full font-medium">{{ $step }}</span>
             @if($i < 4)<span class="text-blue-400">→</span>@endif
         @endforeach
@@ -110,7 +110,14 @@
                     <thead>
                         <tr class="bg-gray-50 border-b border-gray-200">
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama('table-tahap-1', 'icon-sort-1')">
+                                <div class="flex items-center gap-1">
+                                    NAMA MITRA
+                                    <span id="icon-sort-1" class="text-gray-300 group-hover:text-blue-500">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                    </span>
+                                </div>
+                            </th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Kode Mitra</th>
                             @foreach($kriteria as $k)
                             <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
@@ -120,10 +127,10 @@
                             @endforeach
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-gray-100" id="table-tahap-1">
                         @php $no = 1; @endphp
                         @foreach($rawNilai as $idMitra => $row)
-                        <tr class="hover:bg-gray-50 transition">
+                        <tr class="hover:bg-gray-50 transition sortable-row" data-nama="{{ strtolower($row['nama']) }}">
                             <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
                             <td class="px-4 py-3 font-medium text-gray-900">{{ $row['nama'] }}</td>
                             <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ $row['kode_mitra'] ?? '-' }}</td>
@@ -215,16 +222,16 @@
                 <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
                 <div>
                     <h2 class="font-bold text-gray-900">Nilai Min & Max Tiap Kriteria</h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Digunakan sebagai batas normalisasi dalam rumus utility</p>
+                    <p class="text-xs text-gray-500 mt-0.5">Digunakan sebagai batas normalisasi dalam rumus fungsi nilai (value function)</p>
                 </div>
             </div>
             <div class="p-6">
                 {{-- Rumus --}}
                 <div class="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200 text-xs text-gray-600 font-mono">
-                    <p class="font-semibold text-gray-700 mb-1 font-sans">Rumus Utility:</p>
-                    <p>Benefit: u(xᵢ) = (xᵢ − x<sub>min</sub>) / (x<sub>max</sub> − x<sub>min</sub>)</p>
-                    <p>Cost:    u(xᵢ) = (x<sub>max</sub> − xᵢ) / (x<sub>max</sub> − x<sub>min</sub>)</p>
-                    <p class="mt-1 text-gray-500">Jika x<sub>max</sub> = x<sub>min</sub>, maka u(xᵢ) = 1</p>
+                    <p class="font-semibold text-gray-700 mb-1 font-sans">Fungsi Nilai (Value Function):</p>
+                    <p>Benefit: v(xᵢ) = (xᵢ − x<sub>min</sub>) / (x<sub>max</sub> − x<sub>min</sub>)</p>
+                    <p>Cost:    v(xᵢ) = (x<sub>max</sub> − xᵢ) / (x<sub>max</sub> − x<sub>min</sub>)</p>
+                    <p class="mt-1 text-gray-500">Jika x<sub>max</sub> = x<sub>min</sub>, maka v(xᵢ) = 1</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -276,13 +283,13 @@
         </div>
 
         {{-- ════════════════════════════════════════════════════════ --}}
-        {{-- TAHAP 4: NILAI UTILITY                                   --}}
+        {{-- TAHAP 4: NILAI EVALUASI                                  --}}
         {{-- ════════════════════════════════════════════════════════ --}}
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden break-inside-avoid">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
                 <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
                 <div>
-                    <h2 class="font-bold text-gray-900">Nilai Utility u(xᵢ)</h2>
+                    <h2 class="font-bold text-gray-900">Nilai Evaluasi v(xᵢ)</h2>
                     <p class="text-xs text-gray-500 mt-0.5">Hasil normalisasi setiap nilai mentah ke skala 0–1</p>
                 </div>
             </div>
@@ -291,18 +298,25 @@
                     <thead>
                         <tr class="bg-gray-50 border-b border-gray-200">
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama('table-tahap-4', 'icon-sort-4')">
+                                <div class="flex items-center gap-1">
+                                    NAMA MITRA
+                                    <span id="icon-sort-4" class="text-gray-300 group-hover:text-blue-500">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                    </span>
+                                </div>
+                            </th>
                             @foreach($kriteria as $k)
                             <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
-                                u({{ $k->kode }})
+                                v({{ $k->kode }})
                             </th>
                             @endforeach
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-gray-100" id="table-tahap-4">
                         @php $no = 1; @endphp
                         @foreach($hasil as $idMitra => $h)
-                        <tr class="hover:bg-gray-50 transition">
+                        <tr class="hover:bg-gray-50 transition sortable-row" data-nama="{{ strtolower($h['nama']) }}">
                             <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
                             <td class="px-4 py-3 font-medium text-gray-900">{{ $h['nama'] }}</td>
                             @foreach($kriteria as $k)
@@ -333,15 +347,15 @@
         </div>
 
         {{-- ════════════════════════════════════════════════════════ --}}
-        {{-- TAHAP 5: KONTRIBUSI w × u TIAP KRITERIA                  --}}
+        {{-- TAHAP 5: KONTRIBUSI w × v TIAP KRITERIA                  --}}
         {{-- ════════════════════════════════════════════════════════ --}}
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden break-inside-avoid">
             <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
                 <span class="w-7 h-7 rounded-full bg-[#002b6a] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">5</span>
                 <div>
-                    <h2 class="font-bold text-gray-900">Kontribusi Tiap Kriteria (w × u)</h2>
+                    <h2 class="font-bold text-gray-900">Kontribusi Tiap Kriteria (w × v)</h2>
                     <p class="text-xs text-gray-500 mt-0.5">
-                        Hasil perkalian bobot × utility. Skor akhir = Σ(w × u) untuk semua kriteria
+                        Hasil perkalian bobot × nilai evaluasi. Nilai Akhir = Σ(w × v) untuk semua kriteria
                     </p>
                 </div>
             </div>
@@ -350,25 +364,32 @@
                     <thead>
                         <tr class="bg-gray-50 border-b border-gray-200">
                             <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">No</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Nama Mitra</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama('table-tahap-5', 'icon-sort-5')">
+                                <div class="flex items-center gap-1">
+                                    NAMA MITRA
+                                    <span id="icon-sort-5" class="text-gray-300 group-hover:text-blue-500">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                    </span>
+                                </div>
+                            </th>
                             @foreach($kriteria as $k)
                             <th class="text-center px-3 py-3 text-xs font-semibold text-gray-500 uppercase">
-                                w×u({{ $k->kode }})<br>
+                                w×v({{ $k->kode }})<br>
                                 <span class="text-gray-400 normal-case font-normal text-xs">
                                     w={{ number_format($bobotMap[$k->kode] ?? 0, 4) }}
                                 </span>
                             </th>
                             @endforeach
                             <th class="text-center px-4 py-3 text-xs font-semibold text-[#002b6a] uppercase">
-                                Skor Akhir<br><span class="font-normal normal-case">Σ(w×u)</span>
+                                Nilai Akhir<br><span class="font-normal normal-case">Σ(w×v)</span>
                             </th>
                             <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Ranking</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-gray-100" id="table-tahap-5">
                         @php $no = 1; @endphp
                         @foreach($hasil as $idMitra => $h)
-                        <tr class="hover:bg-gray-50 transition {{ $h['ranking'] == 1 ? 'bg-yellow-50' : '' }}">
+                        <tr class="hover:bg-gray-50 transition {{ $h['ranking'] == 1 ? 'bg-yellow-50' : '' }} sortable-row" data-nama="{{ strtolower($h['nama']) }}">
                             <td class="px-4 py-3 text-gray-400">{{ $no++ }}</td>
                             <td class="px-4 py-3 font-medium text-gray-900">{{ $h['nama'] }}</td>
                             @foreach($kriteria as $k)
@@ -400,7 +421,7 @@
 
             <div class="px-6 py-3 bg-blue-50 border-t border-blue-100 text-xs text-blue-700">
                 <strong>📌 Catatan Presisi:</strong>
-                Skor akhir dihitung dengan presisi floating-point penuh (tidak ada pembulatan di tengah proses).
+                Nilai akhir dihitung dengan presisi floating-point penuh (tidak ada pembulatan di tengah proses).
                 Angka 4 desimal di atas adalah tampilan — angka 6 desimal di bawahnya adalah nilai sebenarnya yang tersimpan di database.
                 Perbedaan kecil antara hasil sistem dan Excel (contoh: 0.9386 vs 0.9387) bisa terjadi karena Excel
                 melakukan pembulatan bertahap pada setiap langkah, sedangkan sistem ini mengakumulasi tanpa pembulatan
@@ -416,7 +437,7 @@
                 <span class="w-7 h-7 rounded-full bg-green-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">✓</span>
                 <div>
                     <h2 class="font-bold text-gray-900">Hasil Akhir — Ranking SMART</h2>
-                    <p class="text-xs text-gray-500 mt-0.5">{{ count($hasil) }} kandidat telah diranking berdasarkan skor akhir</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ count($hasil) }} kandidat telah diranking berdasarkan nilai akhir</p>
                 </div>
             </div>
 
@@ -521,6 +542,44 @@ function cetakPDF(event) {
         btn.disabled = false;
         alert('Gagal cetak.');
     });
+}
+
+let sortDirection = {
+    'table-tahap-1': -1,
+    'table-tahap-4': -1,
+    'table-tahap-5': -1
+};
+
+function toggleSortNama(tbodyId, iconId) {
+    const tbody = document.getElementById(tbodyId);
+    const rows = Array.from(tbody.querySelectorAll('.sortable-row'));
+    const icon = document.getElementById(iconId);
+
+    // Ubah arah
+    sortDirection[tbodyId] *= -1;
+    const dir = sortDirection[tbodyId];
+
+    rows.sort((a, b) => {
+        let valA = a.getAttribute('data-nama');
+        let valB = b.getAttribute('data-nama');
+        
+        return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+    });
+
+    // Kosongkan tbody dan masukkan kembali row yang sudah di-sort
+    rows.forEach(row => tbody.appendChild(row));
+
+    // Perbarui penomoran urut (kolom pertama) agar tetap 1, 2, 3...
+    rows.forEach((row, index) => {
+        row.querySelector('td:first-child').textContent = index + 1;
+    });
+
+    // Update icon
+    if (dir === 1) {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>';
+    } else {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path></svg>';
+    }
 }
 </script>
 @endpush

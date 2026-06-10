@@ -50,7 +50,7 @@ class SupervisorControllerTest extends TestCase
                 'nilai_akhir' => (100 - $i) / 100, // 0.99, 0.98, ...
                 'ranking' => $i,
                 'detail_raw' => '[]',
-                'detail_utility' => '[]',
+                'detail_evaluasi' => '[]',
             ]);
         }
     }

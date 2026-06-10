@@ -2,9 +2,9 @@
 namespace App\Exports;
  
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
-use App\Models\PenilaianAdministrasi;
+use App\Models\NilaiKriteriaManual;
 use App\Models\DetailKegiatanMitra;
+use App\Models\Kriteria;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -19,40 +19,53 @@ class NilaiKandidatExport implements FromCollection, WithHeadings, WithStyles, W
  
     public function headings(): array
     {
-        return ['No','Tim','Kode Mitra','Nama Mitra','C1 Ketepatan Waktu','C2 Kualitas Data','C3 Sikap','C4 Jml Kegiatan','C5 Administrasi','Status'];
+        $kriteria = Kriteria::where('id_periode', $this->idPeriode)->orderBy('urutan')->get();
+        $headers = ['No','Tim','Kode Mitra','Nama Mitra'];
+        foreach ($kriteria as $k) {
+            $headers[] = $k->kode . ' ' . $k->nama;
+        }
+        $headers[] = 'Status';
+        return $headers;
     }
  
     public function collection()
     {
         $kandidat = Usulan::with(['mitra','tim'])->where('id_periode', $this->idPeriode)->get()->unique('id_mitra')->values();
-        $nilaiTeknis = PenilaianTeknis::where('id_periode', $this->idPeriode)->get()->groupBy('id_mitra');
-        
-        // PERBAIKAN: Gunakan groupBy, bukan keyBy
-        $nilaiAdmin  = PenilaianAdministrasi::where('id_periode', $this->idPeriode)->get()->groupBy('id_mitra');
+        $nilaiManual = NilaiKriteriaManual::where('id_periode', $this->idPeriode)->get()->groupBy('id_mitra');
+        $kriteria = Kriteria::where('id_periode', $this->idPeriode)->orderBy('urutan')->get();
+        $allKms = DetailKegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $this->idPeriode))->get()->groupBy('id_mitra');
 
-        return $kandidat->map(function($u, $idx) use ($nilaiTeknis, $nilaiAdmin) {
-            $nt = isset($nilaiTeknis[$u->id_mitra]) ? $nilaiTeknis[$u->id_mitra]->first() : null;
-            
-            // PERBAIKAN: Hitung rata-rata C5 dari grup penilaian
-            $naGroup = $nilaiAdmin[$u->id_mitra] ?? collect();
-            $c5Avg = $naGroup->isNotEmpty() ? $naGroup->avg('c5') : null;
+        return $kandidat->map(function($u, $idx) use ($nilaiManual, $kriteria, $allKms) {
+            $nm = collect($nilaiManual[$u->id_mitra] ?? []);
+            $kmGroup = collect($allKms[$u->id_mitra] ?? []);
 
-            $c4 = DetailKegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$u->id_tim)
-                            ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
-
-            $lengkap = $nt && $nt->c1 && $nt->c2 && $nt->c3 && $c5Avg; // Gunakan c5Avg untuk cek kelengkapan
-            return [
+            $row = [
                 $idx + 1,
-                $u->tim->nama_tim,
-                $u->mitra->kode_mitra,
-                $u->mitra->nama,
-                $nt?->c1 ?? '-',
-                $nt?->c2 ?? '-',
-                $nt?->c3 ?? '-',
-                $c4,
-                $c5Avg ? round($c5Avg, 2) : '-', // Tampilkan rata-rata yang sudah dibulatkan
-                $lengkap ? 'Lengkap' : 'Belum Lengkap',
+                $u->tim->nama_tim ?? '-',
+                $u->mitra->kode_mitra ?? '-',
+                $u->mitra->nama ?? '-',
             ];
+
+            $lengkap = true;
+
+            foreach ($kriteria as $k) {
+                if ($k->tipe_input === 'otomatis' || strtoupper($k->kode) === 'C4') {
+                    $row[] = $kmGroup->count();
+                } elseif ($k->tipe_input === 'semi_otomatis' || strtoupper($k->kode) === 'C1') {
+                    $c1vals = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                    $val = $c1vals->isNotEmpty() ? round($c1vals->avg(), 1) : null;
+                    $row[] = $val ?? '-';
+                    if ($val === null) $lengkap = false;
+                } else {
+                    $valK = $nm->where('id_kriteria', $k->id);
+                    $val = $valK->isNotEmpty() ? round($valK->avg('nilai'), 2) : null;
+                    $row[] = $val ?? '-';
+                    if ($val === null) $lengkap = false;
+                }
+            }
+
+            $row[] = $lengkap ? 'Lengkap' : 'Belum Lengkap';
+            return $row;
         });
     }
  

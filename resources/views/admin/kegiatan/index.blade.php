@@ -39,11 +39,20 @@
                     🔒 Aksi Ditutup
                 </span>
             @else
-                <a href="{{ route('admin.kegiatan.create') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] shadow-sm transition">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-                    Tambah Kegiatan
-                </a>
+                <div class="flex flex-wrap gap-2">
+                    {{-- Import Excel --}}
+                    <button onclick="document.getElementById('modal-import').classList.remove('hidden')"
+                        class="inline-flex items-center gap-2 px-4 py-2 border border-green-500 text-green-600 rounded-lg text-sm font-medium hover:bg-green-50 transition">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+                        Import Excel
+                    </button>
+                    
+                    <a href="{{ route('admin.kegiatan.create') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] shadow-sm transition">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        Tambah Kegiatan
+                    </a>
+                </div>
             @endif
         @endif
     </div>
@@ -208,4 +217,110 @@
         </div>
     @endif
 </div>
+
+{{-- ═══════ MODAL IMPORT ═══════ --}}
+<div id="modal-import" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4"
+             style="background: linear-gradient(135deg, #16a34a, #15803d)">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-white/20 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+                </div>
+                <div>
+                    <p class="text-white font-bold">Upload Data Kegiatan</p>
+                    <p class="text-green-200 text-xs">Import data kegiatan dari file Excel</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('modal-import').classList.add('hidden')"
+                class="text-white/70 hover:text-white transition">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+        </div>
+        <form action="{{ route('admin.kegiatan.import') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div class="p-6 space-y-5">
+                {{-- Step 1 --}}
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 mt-0.5">1</div>
+                    <div class="flex-1">
+                        <p class="font-semibold text-gray-900 text-sm">Download Template</p>
+                        <p class="text-xs text-gray-500 mb-2">Download template Excel terlebih dahulu</p>
+                        <a href="{{ route('admin.kegiatan.template') }}"
+                           class="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                            Download Template Excel
+                        </a>
+                    </div>
+                </div>
+                <div class="border-t border-gray-100"></div>
+                {{-- Step 2 --}}
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 mt-0.5">2</div>
+                    <div class="flex-1">
+                        <p class="font-semibold text-gray-900 text-sm">Upload File</p>
+                        <p class="text-xs text-gray-500 mb-2">Pilih file Excel yang sudah diisi</p>
+                        <div id="dropzone"
+                             class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-green-400 hover:bg-green-50 transition cursor-pointer"
+                             onclick="document.getElementById('file-input').click()"
+                             ondragover="event.preventDefault(); this.classList.add('border-green-400','bg-green-50')"
+                             ondragleave="this.classList.remove('border-green-400','bg-green-50')"
+                             ondrop="handleDrop(event)">
+                            <svg class="w-10 h-10 text-gray-400 mx-auto mb-2" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+                            <p id="dropzone-text" class="font-medium text-gray-700 text-sm">Klik untuk pilih file</p>
+                            <p class="text-xs text-gray-400 mt-1">atau drag & drop file di sini</p>
+                            <p class="text-xs text-gray-400 mt-1">Format: .xlsx, .xls (Maks. 5MB)</p>
+                        </div>
+                        <input type="file" id="file-input" name="file" accept=".xlsx,.xls,.csv"
+                               class="hidden" onchange="handleFileSelect(this)">
+                    </div>
+                </div>
+                {{-- Perhatian --}}
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <p class="text-xs font-semibold text-yellow-800 mb-1">⚠️ Perhatian</p>
+                    <ul class="text-xs text-yellow-700 space-y-0.5 list-disc list-inside">
+                        <li>Pastikan format file sesuai dengan template yang diberikan</li>
+                        <li>Format bulan bisa berupa nama bulan (e.g. Februari) atau angka (e.g. 2)</li>
+                        <li>Isian 'tim' dipisahkan koma untuk multiple tim (e.g. "Sosial, IPDS")</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button type="button" onclick="document.getElementById('modal-import').classList.add('hidden')"
+                    class="flex-1 py-2.5 border border-gray-300 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                    Batal
+                </button>
+                <button type="submit" id="btn-submit-import" disabled
+                    class="flex-1 py-2.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-400 cursor-not-allowed transition">
+                    ⚠️ Pilih File Terlebih Dahulu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function handleFileSelect(input) {
+    const file = input.files[0];
+    if (!file) return;
+    updateDropzone(file.name);
+}
+
+function handleDrop(event) {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    document.getElementById('file-input').files = event.dataTransfer.files;
+    updateDropzone(file.name);
+    document.getElementById('dropzone').classList.remove('border-green-400','bg-green-50');
+}
+
+function updateDropzone(filename) {
+    document.getElementById('dropzone-text').textContent = '✓ ' + filename;
+    const btn = document.getElementById('btn-submit-import');
+    btn.disabled = false;
+    btn.className = 'flex-1 py-2.5 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 cursor-pointer transition';
+    btn.textContent = 'Upload & Import Sekarang';
+}
+</script>
 @endsection

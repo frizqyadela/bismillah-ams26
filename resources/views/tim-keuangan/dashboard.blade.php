@@ -46,7 +46,7 @@
         <div class="bg-gradient-to-br {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'from-emerald-50 border-emerald-100' : 'from-amber-50 border-amber-100' }} to-white rounded-2xl border shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
             <div class="flex justify-between items-start">
                 <div>
-                    <p class="text-sm font-medium text-gray-500 mb-1">Sudah Dinilai C5</p>
+                    <p class="text-sm font-medium text-gray-500 mb-1">Kandidat Dinilai</p>
                     <p class="text-3xl font-bold {{ $totalSudahC5 == $totalKandidat && $totalKandidat > 0 ? 'text-emerald-700' : 'text-amber-600' }}">
                         {{ $totalSudahC5 }}/{{ $totalKandidat }}
                     </p>
@@ -133,8 +133,8 @@
                 {{ $panduanSelesai ? '✓' : '1' }}
             </div>
             <div class="flex-1">
-                <p class="text-sm font-bold {{ $panduanSelesai ? 'text-green-800' : 'text-gray-800' }}">Input Nilai Administrasi (C5)</p>
-                <p class="text-xs text-gray-500 mt-0.5">Berikan nilai C5 untuk semua {{ $totalKandidat }} penugasan dari semua tim</p>
+                <p class="text-sm font-bold {{ $panduanSelesai ? 'text-green-800' : 'text-gray-800' }}">Input Nilai Keuangan</p>
+                <p class="text-xs text-gray-500 mt-0.5">Berikan nilai untuk semua {{ $totalKandidat }} penugasan dari semua tim</p>
             </div>
             <a href="{{ route('tim-keuangan.penilaian') }}"
                class="px-4 py-2 text-xs rounded-lg font-bold transition shadow-sm
@@ -176,7 +176,7 @@
             <div class="bg-white rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 p-6 flex flex-col items-center justify-center text-center text-gray-400 min-h-[300px]">
                  <svg class="w-12 h-12 mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                  <p class="font-bold text-gray-500">Grafik Kosong</p>
-                 <p class="text-xs mt-1">Grafik perbandingan tim akan muncul<br>setelah nilai C5 diisi.</p>
+                 <p class="text-xs mt-1">Grafik perbandingan tim akan muncul<br>setelah nilai keuangan diisi.</p>
             </div>
             @endif
 
@@ -191,32 +191,39 @@
 <script>
 @if($periode && isset($rataNilaiTim) && count($rataNilaiTim) > 0)
     // ── Chart Rata-rata Nilai Keuangan per Tim ──────────────
-    const timKeuanganLabels = {!! json_encode(array_column($rataNilaiTim, 'nama_tim')) !!};
-    const timKeuanganData = {!! json_encode(array_column($rataNilaiTim, 'rata_rata')) !!};
+    const timKeuanganLabels = {!! json_encode($rataNilaiTim->pluck('nama_tim')->toArray()) !!};
+    
+    const chartColors = ['rgba(16, 185, 129, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(245, 158, 11, 0.8)', 'rgba(139, 92, 246, 0.8)'];
+    const borderColors = ['#059669', '#2563eb', '#d97706', '#7c3aed'];
+
+    const datasets = [];
+    @foreach($kriteriaKeuangan as $idx => $k)
+    datasets.push({
+        label: '{{ $k->kode }} - {{ explode(" ", $k->nama)[0] }}',
+        data: {!! json_encode($rataNilaiTim->pluck($k->kode)->toArray()) !!},
+        backgroundColor: chartColors[{{ $idx }} % chartColors.length],
+        borderColor: borderColors[{{ $idx }} % borderColors.length],
+        borderWidth: 1,
+        borderRadius: 6,
+        barPercentage: 0.5
+    });
+    @endforeach
 
     new Chart(document.getElementById('chartKeuanganTim'), {
         type: 'bar',
         data: {
             labels: timKeuanganLabels.map(n => n.length > 20 ? n.substring(0, 20) + '…' : n),
-            datasets: [{
-                label: 'Rata-rata Skor C5',
-                data: timKeuanganData,
-                backgroundColor: 'rgba(16, 185, 129, 0.8)', // Warna Emerald Tailwind
-                borderColor: '#059669',
-                borderWidth: 1,
-                borderRadius: 6,
-                barPercentage: 0.5
-            }]
+            datasets: datasets
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { 
-                legend: { display: false },
+                legend: { position: 'top', labels: { font: { family: 'Inter', weight: 'bold' } } },
                 tooltip: {
                     callbacks: {
                         label: function(context) {
-                            return 'Rata-rata: ' + context.raw;
+                            return context.dataset.label + ': ' + context.raw;
                         }
                     }
                 }

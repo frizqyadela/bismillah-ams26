@@ -6,6 +6,10 @@ use App\Models\Kegiatan;
 use App\Models\Periode;
 use App\Models\Tim;
 use App\Models\HasilSmart;
+use App\Models\ActivityLog;
+use App\Imports\KegiatanImport;
+use App\Exports\KegiatanTemplateExport;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 
 class KegiatanController extends Controller
@@ -38,7 +42,7 @@ class KegiatanController extends Controller
             });
         }
 
-        $kegiatan = $query->orderBy('bulan', 'asc')->paginate(15)->withQueryString();
+        $kegiatan = $query->orderBy('tahun_kegiatan', 'asc')->orderBy('bulan', 'asc')->paginate(15)->withQueryString();
 
         $smartDihitung = $periode
             ? HasilSmart::where('id_periode', $periode->id)->exists()
@@ -102,6 +106,23 @@ class KegiatanController extends Controller
         }
 
         // 4. Lanjutkan proses validasi dan penyimpanan asli milikmu
+        // Cek dulu apakah ada di tempat sampah
+        $trashedKegiatan = \App\Models\Kegiatan::onlyTrashed()
+            ->where('nama_kegiatan', $request->nama_kegiatan)
+            ->where('bulan', $request->bulan)
+            ->where('tahun_kegiatan', $request->tahun_kegiatan)
+            ->where('id_periode', $periode->id)
+            ->first();
+
+        if ($trashedKegiatan) {
+            return redirect()->back()->withInput()->with('trash_duplicate', [
+                'id' => $trashedKegiatan->id,
+                'nama' => $trashedKegiatan->nama_kegiatan,
+                'type' => 'kegiatan',
+                'field' => 'Kegiatan dengan nama, bulan, dan tahun'
+            ]);
+        }
+
         $request->validate([
             'nama_kegiatan'  => [
                 'required',
@@ -114,12 +135,20 @@ class KegiatanController extends Controller
                 })
             ],
             'bulan'          => 'required|integer|min:1|max:12',
-            'tahun_kegiatan' => 'required|integer|min:2020|max:2099',
+            'tahun_kegiatan' => 'required|integer|in:' . ($periode->tahun - 1) . ',' . $periode->tahun,
             'tim_ids'        => 'nullable|array',
             'tim_ids.*'      => 'exists:tim,id',
         ], [
             'nama_kegiatan.unique' => 'Gagal! Kegiatan dengan nama, bulan, dan tahun yang sama sudah ada di sistem.'
         ]);
+
+        // Validasi Custom Cut-off Bulan (berdasarkan siklus September AMS)
+        if ($request->tahun_kegiatan == ($periode->tahun - 1) && $request->bulan < 9) {
+            return back()->withInput()->withErrors(['bulan' => 'Kegiatan tahun sebelumnya ('.$request->tahun_kegiatan.') hanya bisa dicatat untuk bulan September - Desember.']);
+        }
+        if ($request->tahun_kegiatan == $periode->tahun && $request->bulan > 9) {
+            return back()->withInput()->withErrors(['bulan' => 'Batas akhir kegiatan untuk periode tahun ini ('.$request->tahun_kegiatan.') adalah bulan September.']);
+        }
 
         $kegiatan = Kegiatan::create([
             'id_periode'     => $periode->id,
@@ -190,6 +219,24 @@ class KegiatanController extends Controller
                 ->with('error', 'Jadwal tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
         }
 
+        $periodeId = $periode ? $periode->id : $kegiatan->id_periode;
+        $trashedKegiatan = \App\Models\Kegiatan::onlyTrashed()
+            ->where('nama_kegiatan', $request->nama_kegiatan)
+            ->where('bulan', $request->bulan)
+            ->where('tahun_kegiatan', $request->tahun_kegiatan)
+            ->where('id_periode', $periodeId)
+            ->where('id', '!=', $kegiatan->id)
+            ->first();
+
+        if ($trashedKegiatan) {
+            return redirect()->back()->withInput()->with('trash_duplicate', [
+                'id' => $trashedKegiatan->id,
+                'nama' => $trashedKegiatan->nama_kegiatan,
+                'type' => 'kegiatan',
+                'field' => 'Kegiatan dengan nama, bulan, dan tahun'
+            ]);
+        }
+
         $request->validate([
             'nama_kegiatan'  => [
                 'required',
@@ -202,12 +249,21 @@ class KegiatanController extends Controller
                 })->ignore($kegiatan->id)
             ],
             'bulan'          => 'required|integer|min:1|max:12',
-            'tahun_kegiatan' => 'required|integer|min:2020|max:2099',
+            'tahun_kegiatan' => 'required|integer|in:' . ($periode ? ($periode->tahun - 1) . ',' . $periode->tahun : date('Y') - 1 . ',' . date('Y')),
             'tim_ids'        => 'nullable|array',
             'tim_ids.*'      => 'exists:tim,id',
         ], [
             'nama_kegiatan.unique' => 'Gagal! Kegiatan dengan nama, bulan, dan tahun yang sama sudah ada di sistem.'
         ]);
+
+        // Validasi Custom Cut-off Bulan (berdasarkan siklus September AMS)
+        $periodeTahun = $periode ? $periode->tahun : $kegiatan->tahun_kegiatan;
+        if ($request->tahun_kegiatan == ($periodeTahun - 1) && $request->bulan < 9) {
+            return back()->withInput()->withErrors(['bulan' => 'Kegiatan tahun sebelumnya ('.$request->tahun_kegiatan.') hanya bisa dicatat untuk bulan September - Desember.']);
+        }
+        if ($request->tahun_kegiatan == $periodeTahun && $request->bulan > 9) {
+            return back()->withInput()->withErrors(['bulan' => 'Batas akhir kegiatan untuk periode tahun ini ('.$request->tahun_kegiatan.') adalah bulan September.']);
+        }
 
         $kegiatan->update($request->only(['nama_kegiatan', 'bulan', 'tahun_kegiatan']));
         $kegiatan->tim()->sync($request->input('tim_ids', []));
@@ -257,5 +313,40 @@ class KegiatanController extends Controller
 
         return redirect()->route('admin.kegiatan.index')
                         ->with('success', 'Kegiatan berhasil dihapus.');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        $importer = new KegiatanImport;
+        Excel::import($importer, $request->file('file'));
+
+        $pesan = "Import selesai: {$importer->berhasil} kegiatan berhasil ditambahkan";
+        if ($importer->duplikat > 0) {
+            $pesan .= ", {$importer->duplikat} dilewati (data sudah ada)";
+        }
+        if ($importer->sampah > 0) {
+            $pesan .= ", {$importer->sampah} data ada di Tempat Sampah (tidak di-import)";
+            session()->flash('trash_import', [
+                'count' => $importer->sampah,
+                'ids' => $importer->sampahIds,
+                'type' => 'kegiatan'
+            ]);
+        }
+
+        ActivityLog::catat('import', 'Kegiatan', 'Import data kegiatan: ' . $importer->berhasil . ' ditambahkan');
+
+        $type = ($importer->berhasil == 0 && ($importer->duplikat > 0 || $importer->sampah > 0)) ? 'error' : 
+               (($importer->berhasil > 0 && ($importer->duplikat > 0 || $importer->sampah > 0)) ? 'warning' : 'success');
+
+        return redirect()->route('admin.kegiatan.index')->with($type, $pesan);
+    }
+
+    public function downloadTemplate()
+    {
+        return Excel::download(new KegiatanTemplateExport, 'template_import_kegiatan.xlsx');
     }
 }

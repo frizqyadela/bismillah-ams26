@@ -13,7 +13,7 @@ class TimController extends Controller
 {
     public function index(Request $request)
     {
-        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        $periodeAktif = Periode::whereIn('status', ['aktif', 'draft'])->orderBy('id', 'desc')->first();
 
         // 1. Buat query dasar
         $query = Tim::with(['pimpinan' => function($q) use ($periodeAktif) {
@@ -56,7 +56,7 @@ class TimController extends Controller
   
     public function create()
     {
-        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        $periodeAktif = Periode::whereIn('status', ['aktif', 'draft'])->orderBy('id', 'desc')->first();
         
         // Cari ketua tim yang BELUM punya tim di periode yang dipilih
         $ketuaList = User::where('role', 'ketua_tim')
@@ -71,12 +71,7 @@ class TimController extends Controller
   
     public function store(Request $request)
     {
-        $request->validate([
-            'nama_tim' => 'required|string|max:100|unique:tim,nama_tim',
-            'id_ketua' => 'nullable|exists:users,id',
-        ]);
-
-        // Cek apakah nama tim ada di tempat sampah
+        // Cek apakah nama tim ada di tempat sampah DULU sebelum validasi unique
         $inTrash = Tim::onlyTrashed()->where('nama_tim', $request->nama_tim)->first();
         if ($inTrash) {
             return redirect()->back()->withInput()->with('trash_duplicate', [
@@ -87,11 +82,16 @@ class TimController extends Controller
             ]);
         }
 
+        $request->validate([
+            'nama_tim' => 'required|string|max:100|unique:tim,nama_tim',
+            'id_ketua' => 'nullable|exists:users,id',
+        ]);
+
         $tim = Tim::create(['nama_tim' => $request->nama_tim]);
 
         // Jika ada ketua yang dipilih, simpan ke pimpinan_tim untuk periode aktif/terbaru
         if ($request->id_ketua) {
-            $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+            $periodeAktif = Periode::whereIn('status', ['aktif', 'draft'])->orderBy('id', 'desc')->first();
             if ($periodeAktif) {
                 PimpinanTim::create([
                     'id_user'    => $request->id_ketua,
@@ -111,7 +111,7 @@ class TimController extends Controller
   
     public function edit(Tim $tim)
     {
-        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        $periodeAktif = Periode::whereIn('status', ['aktif', 'draft'])->orderBy('id', 'desc')->first();
         
         // Cari pimpinan saat ini di periode yang dipilih
         $pimpinanSekarang = null;
@@ -137,6 +137,16 @@ class TimController extends Controller
   
     public function update(Request $request, Tim $tim)
     {
+        $inTrash = Tim::onlyTrashed()->where('nama_tim', $request->nama_tim)->where('id', '!=', $tim->id)->first();
+        if ($inTrash) {
+            return redirect()->back()->withInput()->with('trash_duplicate', [
+                'id' => $inTrash->id,
+                'nama' => $inTrash->nama_tim,
+                'type' => 'tim',
+                'field' => 'Nama Tim'
+            ]);
+        }
+
         $request->validate([
             'nama_tim' => 'required|string|max:100|unique:tim,nama_tim,'.$tim->id,
             'id_ketua' => 'nullable|exists:users,id',
@@ -144,7 +154,7 @@ class TimController extends Controller
  
         $tim->update(['nama_tim' => $request->nama_tim]);
 
-        $periodeAktif = Periode::where('status', 'aktif')->first() ?? Periode::orderBy('tahun', 'desc')->orderBy('id', 'desc')->first();
+        $periodeAktif = Periode::whereIn('status', ['aktif', 'draft'])->orderBy('id', 'desc')->first();
         
         if ($periodeAktif) {
             if ($request->id_ketua) {

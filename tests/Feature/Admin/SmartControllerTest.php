@@ -10,7 +10,7 @@ use App\Models\Tim;
 use App\Models\Mitra;
 use App\Models\Kriteria;
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
+use App\Models\NilaiKriteriaManual;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
 use PHPUnit\Framework\Attributes\Test;
@@ -57,8 +57,8 @@ class SmartControllerTest extends TestCase
     public function ia_bisa_menghitung_nilai_akhir_smart_dan_menyimpannya_berdasarkan_ranking()
     {
         // 1. Kriteria C2 & C3 (Bobot tetap 0.5 masing-masing, Benefit)
-        Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C2', 'nama' => 'C2', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 0.5, 'status_aktif' => true, 'urutan' => 2]);
-        Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C3', 'nama' => 'C3', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 0.5, 'status_aktif' => true, 'urutan' => 3]);
+        $k2 = Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C2', 'nama' => 'C2', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 0.5, 'status_aktif' => true, 'urutan' => 2]);
+        $k3 = Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C3', 'nama' => 'C3', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 0.5, 'status_aktif' => true, 'urutan' => 3]);
 
         // 2. Mitra
         $mitra1 = Mitra::create(['kode_mitra' => 'M01', 'nama' => 'Mitra A', 'status_aktif' => 1]);
@@ -70,9 +70,11 @@ class SmartControllerTest extends TestCase
 
         // 4. Penilaian Teknis
         // M1: C2 = 100, C3 = 50 -> Max C2, Min C3
-        PenilaianTeknis::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra1->id, 'c2' => 100, 'c3' => 50]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra1->id, 'id_kriteria' => $k2->id, 'nilai' => 100]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra1->id, 'id_kriteria' => $k3->id, 'nilai' => 50]);
         // M2: C2 = 50, C3 = 100 -> Min C2, Max C3
-        PenilaianTeknis::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra2->id, 'c2' => 50, 'c3' => 100]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra2->id, 'id_kriteria' => $k2->id, 'nilai' => 50]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra2->id, 'id_kriteria' => $k3->id, 'nilai' => 100]);
 
         // Eksekusi
         $response = $this->actingAs($this->adminUser)->post(route('admin.smart.hitung'));
@@ -94,8 +96,8 @@ class SmartControllerTest extends TestCase
     public function ia_akan_menggunakan_tie_breaker_c4_atau_senioritas_saat_nilai_akhir_seri()
     {
         // Kriteria
-        Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C2', 'nama' => 'C2', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 1, 'status_aktif' => true, 'urutan' => 2]);
-        Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C4', 'nama' => 'C4', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 0, 'status_aktif' => true, 'urutan' => 4]);
+        $k2 = Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C2', 'nama' => 'C2', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 1, 'status_aktif' => true, 'urutan' => 2]);
+        $k4 = Kriteria::create(['id_periode' => $this->periodeAktif->id, 'kode' => 'C4', 'nama' => 'C4', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => false, 'bobot_tetap' => 0, 'status_aktif' => true, 'urutan' => 4]);
 
         // Mitra 1 (Nilai sama, C4 sedikit, Junior)
         $mitra1 = Mitra::create(['kode_mitra' => 'M1', 'nama' => 'M1', 'tahun_bergabung' => 2025, 'status_aktif' => 1]);
@@ -109,9 +111,9 @@ class SmartControllerTest extends TestCase
         Usulan::create(['id_periode' => $this->periodeAktif->id, 'id_mitra' => $mitra3->id, 'id_tim' => $this->tim->id]);
 
         // Beri C2 persis sama (agar seri di Utility 1.0)
-        PenilaianTeknis::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra1->id, 'c2' => 80, 'c3' => 80]);
-        PenilaianTeknis::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra2->id, 'c2' => 80, 'c3' => 80]);
-        PenilaianTeknis::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra3->id, 'c2' => 80, 'c3' => 80]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra1->id, 'id_kriteria' => $k2->id, 'nilai' => 80]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra2->id, 'id_kriteria' => $k2->id, 'nilai' => 80]);
+        NilaiKriteriaManual::create(['id_periode' => $this->periodeAktif->id, 'id_tim' => $this->tim->id, 'id_mitra' => $mitra3->id, 'id_kriteria' => $k2->id, 'nilai' => 80]);
 
         // Untuk C4, dikalkulasi dari DetailKegiatanMitra.
         $kegiatan = \App\Models\Kegiatan::create(['id_periode' => $this->periodeAktif->id, 'nama_kegiatan' => 'K1', 'bulan' => 1, 'tahun_kegiatan' => 2026]);

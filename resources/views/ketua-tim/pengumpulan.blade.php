@@ -80,7 +80,9 @@
     @php
         $namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni',
                       'Juli','Agustus','September','Oktober','November','Desember'];
-        $kegiatanPerBulan = $kegiatan->groupBy('bulan');
+        $kegiatanPerBulan = $kegiatan->groupBy(function($item) {
+            return $item->tahun_kegiatan . '-' . $item->bulan;
+        });
     @endphp
 
     @if($kegiatan->isEmpty())
@@ -96,36 +98,53 @@
         <div class="space-y-6">
             @php $inputIndex = 0; @endphp
 
-            @foreach($kegiatanPerBulan as $bulan => $kegiatanBulan)
+            @foreach($kegiatanPerBulan as $key => $kegiatanBulan)
+            @php
+                $parts = explode('-', $key);
+                $tahunKey = $parts[0];
+                $bulanKey = (int)$parts[1];
+            @endphp
             @foreach($kegiatanBulan as $k)
             @php
                 $mitraList = $kegiatanMitraMap[$k->id] ?? collect();
             @endphp
 
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="bg-gray-50 px-5 py-3 border-b border-gray-200 flex items-center justify-between">
-                    <div>
-                        <span class="font-semibold text-gray-900">{{ $k->nama_kegiatan }}</span>
-                        <span class="ml-2 text-sm text-gray-500">— {{ $namaBulan[$bulan] }} {{ $periode->tahun }}</span>
+            <div x-data="{ open: true, search: '' }" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
+                <div @click="open = !open" class="bg-gray-50 px-5 py-3 border-b border-gray-200 flex items-center justify-between cursor-pointer hover:bg-gray-100 transition select-none">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 text-gray-500 transform transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        <div>
+                            <span class="font-semibold text-gray-900">{{ $k->nama_kegiatan }}</span>
+                            <span class="ml-2 text-sm text-gray-500">— {{ $namaBulan[$bulanKey] }} {{ $tahunKey }}</span>
+                        </div>
                     </div>
                     <span class="text-xs px-2 py-1 rounded-full {{ $mitraList->isEmpty() ? 'bg-gray-100 text-gray-500' : 'bg-blue-100 text-blue-700' }}">
                         {{ $mitraList->count() }} mitra
                     </span>
                 </div>
 
-                @if($mitraList->isEmpty())
-                <div class="p-5 text-center text-gray-400 text-sm">
-                    Belum ada mitra yang di-assign ke kegiatan ini
-                </div>
-                @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                <div x-show="open" x-transition style="display:none;">
+                    @if($mitraList->isEmpty())
+                    <div class="p-5 text-center text-gray-400 text-sm">
+                        Belum ada mitra yang di-assign ke kegiatan ini
+                    </div>
+                    @else
+                    <div class="p-4 border-b border-gray-100 bg-white flex items-center">
+                        <div class="relative w-full max-w-sm">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            </div>
+                            <input x-model="search" type="text" placeholder="Cari nama atau kode mitra..." class="w-full pl-9 pr-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
                         <thead class="bg-gray-50 border-b border-gray-100">
                             <tr>
                                 <th class="text-left py-3 px-4 font-semibold text-gray-600 w-8">No</th>
                                 <th class="text-left py-3 px-4 font-semibold text-gray-600">Nama Mitra</th>
                                 <th class="text-center py-3 px-4 font-semibold text-gray-600 w-44">Deadline Pengumpulan</th>
-                                <th class="text-center py-3 px-4 font-semibold text-gray-600 w-44">Tanggal Pengumpulan</th>
+                                <th class="text-center py-3 px-4 font-semibold text-gray-600 w-60">Tanggal Pengumpulan</th>
                                 <th class="text-center py-3 px-4 font-semibold text-gray-600 w-28">Nilai C1</th>
                             </tr>
                         </thead>
@@ -153,7 +172,7 @@
                                 }
                             @endphp
                             <input type="hidden" name="pengumpulan[{{ $inputIndex }}][id_kegiatan_mitra]" value="{{ $km->id }}">
-                            <tr class="{{ $no % 2 == 0 ? 'bg-white' : 'bg-gray-50' }} border-b border-gray-100 hover:bg-blue-50/20 transition">
+                            <tr x-show="search === '' || '{{ addslashes(strtolower($km->mitra->nama)) }}'.includes(search.toLowerCase()) || '{{ addslashes(strtolower($km->mitra->kode_mitra)) }}'.includes(search.toLowerCase())" class="{{ $no % 2 == 0 ? 'bg-white' : 'bg-gray-50' }} border-b border-gray-100 hover:bg-blue-50/20 transition">
                                 <td class="py-3 px-4 text-gray-400">{{ $no + 1 }}</td>
                                 <td class="py-3 px-4">
                                     <div class="flex items-center gap-2">
@@ -172,20 +191,34 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <div class="relative text-left">
+                                    <div class="flex items-center gap-2 relative text-left">
                                         {{-- INPUT DISABLE JIKA TERKUNCI --}}
-                                        <input type="date"
-                                            name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
-                                            value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
-                                            data-min-date="{{ \Carbon\Carbon::create($periode->tahun, $k->bulan, 1)->format('Y-m-d') }}"
-                                            class="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $terkunci ? 'bg-gray-100 cursor-not-allowed text-center' : 'bg-white text-left' }} date-picker"
-                                            {{ $terkunci ? 'disabled' : '' }}
-                                            onchange="updateC1Preview({{ $km->id }}, this)">
-                                        
-                                        @if(!$terkunci)
-                                        <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none text-gray-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        @php
+                                            $minDateCarbon = \Carbon\Carbon::create($k->tahun_kegiatan, $k->bulan, 1);
+                                            if ($k->bulan == 9 && $k->tahun_kegiatan == ($periode->tahun - 1)) {
+                                                $minDateCarbon = \Carbon\Carbon::create($k->tahun_kegiatan, 9, 27);
+                                            }
+                                        @endphp
+                                        <div class="relative flex-1">
+                                            <input type="date"
+                                                id="input-tgl-{{ $km->id }}"
+                                                name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
+                                                value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
+                                                data-min-date="{{ $minDateCarbon->format('Y-m-d') }}"
+                                                class="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $terkunci ? 'bg-gray-100 cursor-not-allowed text-center' : 'bg-white text-left' }} date-picker"
+                                                {{ $terkunci ? 'disabled' : '' }}
+                                                onchange="updateC1Preview({{ $km->id }}, this)">
+                                            
+                                            @if(!$terkunci)
+                                            <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none text-gray-400">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                            </div>
+                                            @endif
                                         </div>
+                                        @if(!$terkunci)
+                                        <button type="button" title="Isi Tanggal Hari Ini" onclick="setHariIni({{ $km->id }})" class="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200 transition flex-shrink-0">
+                                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7v-5z"/></svg>
+                                        </button>
                                         @endif
                                     </div>
                                 </td>
@@ -207,6 +240,7 @@
                     </table>
                 </div>
                 @endif
+                </div>
             </div>
             @endforeach
             @endforeach
@@ -295,7 +329,7 @@ document.querySelectorAll('input[type="date"]').forEach(function(el) {
     var kmIdMatch = onchangeAttr.match(/updateC1Preview\((\d+)/);
     var kmId = kmIdMatch ? parseInt(kmIdMatch[1]) : null;
 
-    flatpickr(el, {
+    var fp = flatpickr(el, {
         dateFormat: 'Y-m-d',
         altInput: true,
         altFormat: 'd/m/Y',
@@ -303,11 +337,27 @@ document.querySelectorAll('input[type="date"]').forEach(function(el) {
         locale: 'id',
         allowInput: true,
         minDate: el.getAttribute('data-min-date') || null,
+        maxDate: '{{ $periode->tahun }}-09-26', // Batas akhir AMS
         onChange: function(selectedDates, dateStr) {
             if (kmId !== null) updateC1Preview(kmId, el);
         }
     });
+    
+    // Simpan instance ke elemen untuk bisa diakses tombol Set Hari Ini
+    el._flatpickr_instance = fp;
 });
+
+function setHariIni(kmId) {
+    var el = document.getElementById('input-tgl-' + kmId);
+    if(el && el._flatpickr_instance) {
+        var today = new Date();
+        var yyyy = today.getFullYear();
+        var mm = String(today.getMonth() + 1).padStart(2, '0');
+        var dd = String(today.getDate()).padStart(2, '0');
+        var dateStr = yyyy + '-' + mm + '-' + dd;
+        el._flatpickr_instance.setDate(dateStr, true); // true men-trigger onChange
+    }
+}
 </script>
 @endpush
 @endsection

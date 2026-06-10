@@ -42,10 +42,10 @@ class Tim extends Model
         return $this->hasMany(Usulan::class, 'id_tim');
     }
  
-    // Relasi ke penilaian teknis
-    public function penilaianTeknis()
+    // Relasi ke nilai kriteria manual
+    public function nilaiKriteriaManuals()
     {
-        return $this->hasMany(PenilaianTeknis::class, 'id_tim');
+        return $this->hasMany(NilaiKriteriaManual::class, 'id_tim');
     }
  
     // Mitra yang pernah dipakai tim ini (via detail_kegiatan_mitra)

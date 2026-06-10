@@ -53,9 +53,9 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">
                     Tahun <span class="text-red-500">*</span>
                 </label>
-                <input type="number" name="tahun" value="{{ old('tahun', $tahunBaru) }}"
-                    min="2020" max="2099"
-                    class="w-full px-3 py-2 border {{ $errors->has('tahun') ? 'border-red-400' : 'border-gray-300' }} rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="number" name="tahun" value="{{ old('tahun', $tahunBuku) }}" readonly
+                    class="w-full px-3 py-2 border border-gray-300 bg-gray-100 text-gray-500 rounded-lg text-sm cursor-not-allowed focus:outline-none">
+                <p class="text-[10px] text-gray-400 mt-1 italic">* Tahun evaluasi ditetapkan otomatis oleh sistem mengikuti jadwal kalender BPS.</p>
                 @error('tahun') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
  
@@ -85,6 +85,22 @@
                     </span>
                     @endforeach
                 </div>
+                
+                <hr class="border-blue-100 my-2">
+                
+                {{-- Salin Penugasan Ketua Tim --}}
+                <div class="flex items-start gap-3">
+                    <input type="checkbox" name="salin_ketua_tim" id="salin_ketua_tim" value="1"
+                        class="mt-0.5 w-4 h-4 text-blue-600" checked>
+                    <div>
+                        <label for="salin_ketua_tim" class="text-sm font-medium text-gray-800 cursor-pointer">
+                            Salin penugasan Ketua Tim ke tim yang sama
+                        </label>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            Menghindari repotnya assign satu per satu. Jika ada pergantian ketua tim, bisa diubah nanti di menu Data Tim Kerja.
+                        </p>
+                    </div>
+                </div>
             </div>
             @else
             <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-700">
@@ -112,33 +128,6 @@
         const tahunInput = document.querySelector('input[name="tahun"]');
         const namaInput = document.querySelector('input[name="nama_periode"]');
         
-        tahunInput.addEventListener('change', function() {
-            const tahun = parseInt(this.value);
-            const tahunSekarang = new Date().getFullYear();
-            
-            if (tahun !== tahunSekarang) {
-                amsToast({
-                    message: `Gagal! Anda sedang berada di tahun ${tahunSekarang}, jadi tidak bisa membuat periode tahun ${tahun}.`,
-                    type: 'error'
-                });
-                this.value = tahunSekarang;
-                
-                // Trigger fetch ulang untuk tahun sekarang agar nama_periode kembali benar
-                fetch(`{{ route('admin.periode.saran-nama') }}?tahun=${tahunSekarang}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        namaInput.value = data.saran;
-                    });
-            } else {
-                fetch(`{{ route('admin.periode.saran-nama') }}?tahun=${tahun}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        namaInput.value = data.saran;
-                    })
-                    .catch(err => console.error('Gagal mengambil saran nama:', err));
-            }
-        });
-
         // Validasi saat form dikirim
         const form = document.querySelector('form');
         form.addEventListener('submit', function(e) {

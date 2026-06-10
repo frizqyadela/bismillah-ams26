@@ -28,7 +28,7 @@
 {{-- TAMPILAN JIKA FASE AKTIF ATAU SELESAI --}}
 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
     <div>
-        <h1 class="text-2xl font-bold text-gray-900">Input Nilai C5 (Administrasi)</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Input Nilai Administrasi</h1>
         <p class="text-gray-500 text-sm mt-1 italic">
             "Responsivitas Penandatanganan Dokumen (BAST/Translog)" — AMS {{ $periode->tahun }}
         </p>
@@ -41,7 +41,25 @@
         <p class="text-[11px] text-gray-400 mt-1">Batas: {{ \Carbon\Carbon::parse($fase4->tanggal_tutup)->translatedFormat('d M Y') }}</p>
         @endif
     </div>
+    </div>
 </div>
+
+@php
+    $kriteriaAdmin = $kriteria->where('tipe_input', 'manual_keuangan');
+@endphp
+
+@if($kandidat->isNotEmpty() && !$isLocked)
+<div class="flex flex-wrap gap-3 my-4">
+    <a href="{{ route('tim-keuangan.penilaian.template') }}" class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition shadow-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+        Download Template Excel
+    </a>
+    <button type="button" onclick="document.getElementById('importModal').classList.remove('hidden')" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-semibold hover:bg-amber-600 transition shadow-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+        Import Excel
+    </button>
+</div>
+@endif
 
 {{-- ALERT JIKA SUDAH DIKUNCI SMART --}}
 @if($isLocked)
@@ -72,26 +90,78 @@
 </div>
 @endif
 
+@if(session('error_import'))
+<div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm mb-4">
+    <div class="flex items-center gap-2 font-bold mb-2">
+        <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        Terdapat baris yang gagal di-import:
+    </div>
+    <ul class="list-disc list-inside space-y-1 ml-6 text-xs text-red-700">
+        @foreach(session('error_import') as $err)
+            <li>{{ $err }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
+{{-- PERBAIKAN: Dibuat full-width dengan membuang grid-cols-2 --}}
+<div class="mb-6 w-full">
+    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <button onclick="togglePanduan()" class="flex items-center justify-between w-full">
+            <h3 class="font-bold text-gray-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Panduan Pemberian Nilai Administrasi
+            </h3>
+            <svg id="icon-panduan" class="w-5 h-5 text-gray-400 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+        
+        <div id="panduan-content" class="hidden mt-4 space-y-4">
+            @foreach($kriteriaAdmin as $kr)
+            <div class="mb-4">
+                <h4 class="font-bold text-blue-800 text-sm mb-2">{{ $kr->kode }} - {{ $kr->nama }}</h4>
+                <div class="p-4 bg-gray-50 rounded-lg text-sm leading-relaxed text-gray-700 border-l-4 border-blue-500 whitespace-pre-line font-medium">
+                    {!! $kr->rubrik ?? 'Belum ada panduan penilaian.' !!}
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+
 <form action="{{ route('tim-keuangan.simpan-c5') }}" method="POST">
     @csrf
+
+
+
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase">No</th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase">Nama Mitra</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama()">
+                            <div class="flex items-center gap-1">
+                                NAMA MITRA
+                                <span id="sort-icon" class="text-gray-300 group-hover:text-blue-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                </span>
+                            </div>
+                        </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase">Tim / Sektor</th>
-                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase" width="200">Nilai C5 (1-100)</th>
+                        @foreach($kriteriaAdmin as $k)
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase" width="200">Nilai {{ $k->kode }} (1-100)</th>
+                        @endforeach
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody class="divide-y divide-gray-200" id="table-body">
                     @forelse($kandidat as $index => $k)
                     @php
                         $nilaiObj = $nilaiAda->where('id_mitra', $k->id_mitra)->where('id_tim', $k->id_tim)->first();
                         $nilai    = $nilaiObj ? $nilaiObj->c5 : '';
                     @endphp
-                    <tr class="hover:bg-gray-50 transition">
+                    <tr class="hover:bg-gray-50 transition sortable-row" 
+                        data-nama="{{ strtolower($k->mitra->nama ?? '') }}" 
+                        data-kode="{{ strtolower($k->mitra->kode_mitra ?? 'zzzz') }}">
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $loop->iteration }}</td>
                         <td class="px-6 py-4">
                             <div class="text-sm font-bold text-gray-900">{{ $k->mitra->nama }}</div>
@@ -105,13 +175,22 @@
                         <td class="px-6 py-4">
                             <input type="hidden" name="nilai[{{ $index }}][id_mitra]" value="{{ $k->id_mitra }}">
                             <input type="hidden" name="nilai[{{ $index }}][id_tim]" value="{{ $k->id_tim }}">
-                            <input type="number" 
-                                   name="nilai[{{ $index }}][c5]" 
-                                   value="{{ old('nilai.'.$index.'.c5', $nilai) }}"
-                                   min="1" max="100" step="0.01" required
-                                   class="w-full px-3 py-2 text-center text-sm font-bold border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 {{ $isLocked ? 'bg-gray-100 cursor-not-allowed text-gray-400' : 'bg-white text-blue-600' }}"
-                                   placeholder="..."
-                                   {{ $isLocked ? 'disabled' : '' }}>
+                            @foreach($kriteriaAdmin as $kr)
+                            @php
+                                $nilaiObj = $nilaiAda->where('id_mitra', $k->id_mitra)->where('id_tim', $k->id_tim)->where('id_kriteria', $kr->id)->first();
+                                $nilai    = $nilaiObj ? $nilaiObj->nilai : '';
+                            @endphp
+                            <div class="mb-2">
+                                <label class="text-xs text-gray-500 block mb-1 font-bold">{{ $kr->kode }}</label>
+                                <input type="number" 
+                                       name="nilai[{{ $index }}][{{ $kr->id }}]" 
+                                       value="{{ old('nilai.'.$index.'.'.$kr->id, $nilai) }}"
+                                       min="1" max="100" step="0.01" required
+                                       class="w-full px-3 py-2 text-center text-sm font-bold border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 {{ $isLocked ? 'bg-gray-100 cursor-not-allowed text-gray-400' : 'bg-white text-blue-600' }}"
+                                       placeholder="..."
+                                       {{ $isLocked ? 'disabled' : '' }}>
+                            </div>
+                            @endforeach
                         </td>
                     </tr>
                     @empty
@@ -138,35 +217,37 @@
     </div>
 </form>
 
-{{-- PERBAIKAN: Dibuat full-width dengan membuang grid-cols-2 --}}
-<div class="mt-6 w-full">
-    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <button onclick="togglePanduan()" class="flex items-center justify-between w-full">
-            <h3 class="font-bold text-gray-900 flex items-center gap-2">
-                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                Panduan Pemberian Nilai C5
-            </h3>
-            <svg id="icon-panduan" class="w-5 h-5 text-gray-400 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-        </button>
-        
-        <div id="panduan-content" class="mt-4 space-y-4">
-            <div class="p-4 bg-gray-50 rounded-lg text-sm leading-relaxed text-gray-700 border-l-4 border-blue-500 whitespace-pre-line font-medium">
-                {!! $kriteria->where('kode', 'C5')->first()->rubrik ?? 'Belum ada panduan penilaian.' !!}
+@endif
+</div>
+
+{{-- Modal Import Excel --}}
+<div id="importModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+            <h3 class="font-bold text-gray-800">Import Nilai Excel</h3>
+            <button type="button" onclick="document.getElementById('importModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form action="{{ route('tim-keuangan.penilaian.import') }}" method="POST" enctype="multipart/form-data" class="p-6">
+            @csrf
+            <div class="mb-4 text-sm text-gray-600">
+                <p class="mb-2">1. Download Template Excel terlebih dahulu.</p>
+                <p class="mb-2">2. Isi nilai pada kolom yang disediakan (1-100).</p>
+                <p>3. Upload kembali file Excel yang sudah diisi di bawah ini.</p>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Pilih File Excel (.xlsx, .xls, .csv)</label>
+                <input type="file" name="file" accept=".xlsx, .xls, .csv" required class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
             </div>
 
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
-                <p class="font-semibold mb-1">Dokumen yang dinilai meliputi:</p>
-                <ul class="list-disc list-inside space-y-0.5 text-xs">
-                    <li>Respons dalam memenuhi panggilan (via telepon/pesan)</li>
-                    <li>Kecepatan datang ke kantor untuk tanda tangan BAST</li>
-                    <li>Kelengkapan berkas Translog (perjalanan dinas)</li>
-                    <li>Proaktifitas dalam menyelesaikan kewajiban administrasi</li>
-                </ul>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('importModal').classList.add('hidden')" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-[#002b6a] text-white text-sm font-bold rounded-lg hover:bg-[#001f4f] transition">Import Data</button>
             </div>
-        </div>
+        </form>
     </div>
-</div>
-@endif
 </div>
 
 @push('scripts')
@@ -176,6 +257,41 @@ function togglePanduan() {
     const icon    = document.getElementById('icon-panduan');
     content.classList.toggle('hidden');
     icon.style.transform = content.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+}
+
+let sortDirection = -1; // -1 default, first click makes it 1 (asc)
+
+function toggleSortNama() {
+    const tbody = document.getElementById('table-body');
+    const rows = Array.from(tbody.getElementsByClassName('sortable-row'));
+    const icon = document.getElementById('sort-icon');
+
+    // Ubah arah
+    sortDirection = sortDirection * -1;
+
+    rows.sort((a, b) => {
+        let valA = a.getAttribute('data-nama');
+        let valB = b.getAttribute('data-nama');
+        
+        // Sorting natural (angka diurutkan sebagai angka, misal Mitra 2 < Mitra 10)
+        let compare = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        return compare * sortDirection;
+    });
+
+    // Kosongkan tbody dan masukkan kembali row yang sudah di-sort
+    rows.forEach(row => tbody.appendChild(row));
+
+    // Perbarui penomoran urut (kolom pertama) agar tetap 1, 2, 3...
+    rows.forEach((row, index) => {
+        row.querySelector('td:first-child').textContent = index + 1;
+    });
+
+    // Update icon panah
+    if (sortDirection === 1) {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>'; // Panah A-Z
+    } else {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path></svg>'; // Panah Z-A
+    }
 }
 </script>
 @endpush

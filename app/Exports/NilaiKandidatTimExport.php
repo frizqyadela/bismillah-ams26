@@ -2,8 +2,8 @@
 namespace App\Exports;
 
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
-use App\Models\PenilaianAdministrasi;
+use App\Models\NilaiKriteriaManual;
+use App\Models\Kriteria;
 use App\Models\DetailKegiatanMitra;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -19,7 +19,12 @@ class NilaiKandidatTimExport implements FromCollection, WithHeadings, WithStyles
 
     public function headings(): array
     {
-        return ['No','Kode Mitra','Nama Mitra','C1 Ketepatan Waktu','C2 Kualitas Data','C3 Sikap','C4 Jml Kegiatan'];
+        $kriteria = Kriteria::where('id_periode', $this->idPeriode)->whereIn('tipe_input', ['otomatis', 'semi_otomatis', 'manual_ketua'])->orderBy('urutan')->get();
+        $headers = ['No','Kode Mitra','Nama Mitra'];
+        foreach ($kriteria as $k) {
+            $headers[] = $k->kode . ' ' . $k->nama;
+        }
+        return $headers;
     }
 
     public function collection()
@@ -29,26 +34,38 @@ class NilaiKandidatTimExport implements FromCollection, WithHeadings, WithStyles
             ->where('id_tim', $this->idTim)
             ->get();
 
-        $nilaiTeknis = PenilaianTeknis::where('id_periode', $this->idPeriode)
+        $nilaiManual = NilaiKriteriaManual::where('id_periode', $this->idPeriode)
             ->where('id_tim', $this->idTim)
             ->get()
-            ->keyBy('id_mitra');
+            ->groupBy('id_mitra');
         
-        return $kandidat->map(function($u, $idx) use ($nilaiTeknis) {
-            $nt = $nilaiTeknis->get($u->id_mitra);
+        $kriteria = Kriteria::where('id_periode', $this->idPeriode)->whereIn('tipe_input', ['otomatis', 'semi_otomatis', 'manual_ketua'])->orderBy('urutan')->get();
+        $allKms = DetailKegiatanMitra::where('id_tim', $this->idTim)->whereHas('kegiatan', fn($q) => $q->where('id_periode', $this->idPeriode))->get()->groupBy('id_mitra');
 
-            $c4 = DetailKegiatanMitra::where('id_mitra',$u->id_mitra)->where('id_tim',$this->idTim)
-                            ->whereHas('kegiatan',fn($q)=>$q->where('id_periode',$this->idPeriode))->count();
-            
-            return [
+        return $kandidat->map(function($u, $idx) use ($nilaiManual, $kriteria, $allKms) {
+            $nm = collect($nilaiManual[$u->id_mitra] ?? []);
+            $kmGroup = collect($allKms[$u->id_mitra] ?? []);
+
+            $row = [
                 $idx + 1,
                 $u->mitra->kode_mitra ?? '-',
                 $u->mitra->nama,
-                $nt?->c1 ?? '-',
-                $nt?->c2 ?? '-',
-                $nt?->c3 ?? '-',
-                $c4,
             ];
+
+            foreach ($kriteria as $k) {
+                if ($k->tipe_input === 'otomatis' || strtoupper($k->kode) === 'C4') {
+                    $row[] = $kmGroup->count();
+                } elseif ($k->tipe_input === 'semi_otomatis' || strtoupper($k->kode) === 'C1') {
+                    $c1vals = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                    $val = $c1vals->isNotEmpty() ? round($c1vals->avg(), 1) : null;
+                    $row[] = $val ?? '-';
+                } else {
+                    $valK = $nm->where('id_kriteria', $k->id);
+                    $val = $valK->isNotEmpty() ? round($valK->avg('nilai'), 2) : null;
+                    $row[] = $val ?? '-';
+                }
+            }
+            return $row;
         });
     }
 

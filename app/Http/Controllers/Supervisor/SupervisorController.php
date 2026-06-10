@@ -79,7 +79,10 @@ class SupervisorController extends Controller
             $tims = \App\Models\Tim::with(['pimpinan.user'])->get();
             foreach ($tims as $t) {
                 $countUsul = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $t->id)->count();
-                $countNilai = \App\Models\PenilaianTeknis::where('id_periode', $periode->id)->where('id_tim', $t->id)->count();
+                $countNilai = \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id)
+                    ->where('id_tim', $t->id)
+                    ->whereHas('kriteria', fn($q) => $q->where('tipe_input', 'manual_ketua'))
+                    ->distinct('id_mitra')->count('id_mitra');
                 $isLocked = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $t->id)->where('dikunci', 1)->exists();
                 
                 $status = 'belum';
@@ -411,7 +414,7 @@ class SupervisorController extends Controller
                 'nama'       => $h->mitra->nama,
                 'kode_mitra' => $h->mitra->kode_mitra,
                 'raw'        => json_decode($h->detail_raw, true),
-                'utility'    => json_decode($h->detail_utility, true), 
+                'utility'    => json_decode($h->detail_evaluasi, true), 
                 'ranking_asli' => $h->ranking,
                 'nilai_asli'   => (float) $h->nilai_akhir,
                 'tahun_bergabung' => $h->mitra->tahun_bergabung ?? 2024,

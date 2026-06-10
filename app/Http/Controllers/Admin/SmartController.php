@@ -6,8 +6,7 @@ use App\Models\Periode;
 use App\Models\Usulan;
 use App\Models\Kriteria;
 use App\Models\AhpHasilKriteria;
-use App\Models\PenilaianTeknis;
-use App\Models\PenilaianAdministrasi;
+use App\Models\NilaiKriteriaManual;
 use App\Models\DetailKegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;
@@ -60,8 +59,7 @@ class SmartController extends Controller
 
         // --- OPTIMASI: Bulk Fetch Data ---
         $idMitras = $usulan->pluck('id_mitra')->toArray();
-        $nilaiTeknis = PenilaianTeknis::where('id_periode', $periode->id)->whereIn('id_mitra', $idMitras)->get()->groupBy('id_mitra');
-        $nilaiAdminGrouped  = PenilaianAdministrasi::where('id_periode', $periode->id)->whereIn('id_mitra', $idMitras)->get()->groupBy('id_mitra');
+        $nilaiManualGrouped = NilaiKriteriaManual::where('id_periode', $periode->id)->whereIn('id_mitra', $idMitras)->get()->groupBy('id_mitra');
         $allKms = DetailKegiatanMitra::whereIn('id_mitra', $idMitras)
                     ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                     ->get()
@@ -69,9 +67,7 @@ class SmartController extends Controller
 
         $rawNilai = [];
         foreach ($usulan as $u) {
-            $ntGroup = $nilaiTeknis->get($u->id_mitra);
-            $naGroup = $nilaiAdminGrouped->get($u->id_mitra);
-            $c5Avg = $naGroup && $naGroup->isNotEmpty() ? round($naGroup->avg('c5'), 2) : 0;
+            $nmGroup = $nilaiManualGrouped->get($u->id_mitra) ?? collect();
 
             // SNAPSHOT: Simpan nama tim di sini agar riwayat tidak berubah jika tim diganti namanya di masa depan
             $row = [
@@ -87,16 +83,14 @@ class SmartController extends Controller
             foreach ($kriteria as $k) {
                 $kodeKriteria = strtoupper(trim($k->kode));
 
-                if ($kodeKriteria === 'C4') {
+                if ($k->tipe_input === 'otomatis' || $kodeKriteria === 'C4') {
                     $row[$k->kode] = $kmGroup->count();
-                } elseif ($kodeKriteria === 'C1') {
+                } elseif ($k->tipe_input === 'semi_otomatis' || $kodeKriteria === 'C1') {
                     $c1vals = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
                     $row[$k->kode] = $c1vals->isNotEmpty() ? round($c1vals->avg(), 2) : 0;
-                } elseif ($kodeKriteria === 'C5') {
-                    $row[$k->kode] = (float) $c5Avg;
                 } else {
-                    $col = strtolower($k->kode);
-                    $row[$k->kode] = $ntGroup && $ntGroup->isNotEmpty() ? (float) round($ntGroup->avg($col), 2) : 0;
+                    $nilaiKriteriaIni = $nmGroup->where('id_kriteria', $k->id);
+                    $row[$k->kode] = $nilaiKriteriaIni->isNotEmpty() ? (float) round($nilaiKriteriaIni->avg('nilai'), 2) : 0;
                 }
             }
             $rawNilai[$u->id_mitra] = $row;
@@ -181,7 +175,7 @@ class SmartController extends Controller
                 'id_mitra'       => $h['id_mitra'],
                 'nilai_akhir'    => $h['nilai_akhir'],
                 'ranking'        => $h['ranking'],
-                'detail_utility' => json_encode($h['utility']),
+                'detail_evaluasi' => json_encode($h['utility']),
                 'detail_raw'     => json_encode($h['raw']),
             ]);
         }
@@ -258,7 +252,7 @@ class SmartController extends Controller
 
             foreach ($hasil as $h) {
                 $raw     = json_decode($h->detail_raw, true) ?? [];
-                $utility = json_decode($h->detail_utility, true) ?? [];
+                $utility = json_decode($h->detail_evaluasi, true) ?? [];
 
                 $rawNilai[$h->id_mitra] = array_merge([
                     'id_mitra'   => $h->id_mitra, 
@@ -342,7 +336,7 @@ class SmartController extends Controller
                 'nama'       => $h->mitra->nama ?? 'Mitra Tidak Ditemukan',
                 'kode_mitra' => $h->mitra->kode_mitra ?? '-',
                 'raw'        => json_decode($h->detail_raw, true),
-                'utility'    => json_decode($h->detail_utility, true), 
+                'utility'    => json_decode($h->detail_evaluasi, true), 
                 'ranking_asli' => $h->ranking,
                 'nilai_asli'   => (float) $h->nilai_akhir,
                 'tahun_bergabung' => $h->mitra->tahun_bergabung ?? 2024,

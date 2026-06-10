@@ -187,7 +187,7 @@
     <button type="button"
         onclick="amsConfirm({
             title: 'Reset Data {{ $p->nama_periode }}?',
-            message: 'Ini akan menghapus semua usulan, nilai C1–C5, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong><br><br>Masukkan password Anda:',
+            message: 'Ini akan menghapus semua usulan, nilai kriteria, kegiatan mitra, dan hasil SMART.<br><br><strong style=color:#dc2626>Aksi ini tidak bisa dibatalkan!</strong><br><br>Masukkan password Anda:',
             type: 'reset',
             showInput: true, {{-- INI WAJIB: Agar kotak input muncul di modal --}}
             confirmText: 'Ya, Reset Semua',

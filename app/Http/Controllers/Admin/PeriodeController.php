@@ -48,12 +48,7 @@ class PeriodeController extends Controller
                              ->with('error', 'Gagal! Anda masih memiliki periode yang belum selesai dikonfigurasi ('.$draftPeriode->nama_periode.'). Selesaikan draft tersebut terlebih dahulu sebelum membuat periode baru.');
         }
 
-        $tahunBaru = date('Y');
-        
-        // Hitung batch untuk tahun ini
-        $existingCount = Periode::where('tahun', $tahunBaru)->count();
-        $saranNama = "AMS " . $tahunBaru . ($existingCount > 0 ? "-" . ($existingCount + 1) : "");
-
+        // Pastikan kita mengambil periode yang benar-benar punya kriteria AKTIF
         // Pastikan kita mengambil periode yang benar-benar punya kriteria AKTIF
         $periodeSebelumnya = Periode::whereHas('kriteria', function($q) {
                 $q->where('status_aktif', true);
@@ -65,31 +60,40 @@ class PeriodeController extends Controller
             ->orderBy('id', 'desc')
             ->first();
 
-        return view('admin.periode.create', compact('tahunBaru', 'saranNama', 'periodeSebelumnya'));
+        // Penentuan Tahun Buku berdasarkan siklus 27 September
+        $now = now();
+        $tahunBuku = ($now->month > 9 || ($now->month == 9 && $now->day >= 27)) ? $now->year + 1 : $now->year;
+        
+        // Hitung batch untuk tahun ini
+        $existingCount = Periode::where('tahun', $tahunBuku)->count();
+        $saranNama = "AMS " . $tahunBuku . ($existingCount > 0 ? "-" . ($existingCount + 1) : "");
+
+        return view('admin.periode.create', compact('tahunBuku', 'saranNama', 'periodeSebelumnya'));
     }
  
     // ── Simpan periode baru → redirect ke langkah 2 ─────────────
     public function store(Request $request)
     {
-        $tahunSekarang = date('Y');
+        $now = now();
+        $tahunBuku = ($now->month > 9 || ($now->month == 9 && $now->day >= 27)) ? $now->year + 1 : $now->year;
 
         $existingCount = Periode::where('tahun', $request->tahun)->count();
         $urutanSeharusnya = "AMS " . $request->tahun . ($existingCount > 0 ? "-" . ($existingCount + 1) : "");
 
         $request->validate([
-            'tahun'        => 'required|integer|in:' . $tahunSekarang,
+            'tahun'        => 'required|integer|in:' . $tahunBuku,
             'nama_periode' => [
                 'required', 
                 'string', 
                 \Illuminate\Validation\Rule::unique('periode', 'nama_periode'),
                 function ($attribute, $value, $fail) use ($urutanSeharusnya) {
                     if ($value !== $urutanSeharusnya) {
-                        $fail('Nama periode tidak boleh melompat atau tidak sesuai urutan. Nama yang seharusnya adalah: ' . $urutanSeharusnya);
+                        $fail('Nama periode tidak sesuai. Saran: ' . $urutanSeharusnya);
                     }
                 }
             ],
         ], [
-            'tahun.in'            => 'Gagal! Anda sedang berada di tahun ' . $tahunSekarang . ', jadi tidak bisa membuat periode tahun lain.',
+            'tahun.in'            => 'Sistem mengunci tahun periode ke ' . $tahunBuku . ' karena siklus baru dimulai setiap 27 September.',
             'nama_periode.unique' => 'Nama periode "'.$request->nama_periode.'" sudah ada di sistem.',
         ]);
  
@@ -133,6 +137,18 @@ class PeriodeController extends Controller
                     ]);
                 }
             }
+
+            // Jika opsi salin ketua tim dicentang
+            if ($request->salin_ketua_tim) {
+                $pimpinanAsal = \App\Models\PimpinanTim::where('id_periode', $request->id_periode_asal)->get();
+                foreach ($pimpinanAsal as $p) {
+                    \App\Models\PimpinanTim::create([
+                        'id_user'    => $p->id_user,
+                        'id_tim'     => $p->id_tim,
+                        'id_periode' => $periode->id,
+                    ]);
+                }
+            }
         }
  
         return redirect()->route('admin.periode.kriteria', $periode->id)
@@ -169,37 +185,16 @@ class PeriodeController extends Controller
             return back()->with('error', 'Akses Ditolak! Kriteria tidak dapat ditambah karena perhitungan SMART sudah dilakukan.');
         }
         
-        // Tambahan Batasan Maksimal 5 Kriteria
-        $jumlahKriteria = Kriteria::where('id_periode', $periode->id)->count();
-        if ($jumlahKriteria >= 5) {
-            return back()->with('error', 'Gagal! Sistem saat ini dibatasi maksimal 5 kriteria sesuai dengan struktur tabel penilaian (C1 hingga C5).');
-        }
+
 
         $request->validate([
-            'kode'          => 'required|string|max:5|in:C1,C2,C3,C4,C5',
+            'kode'          => 'required|string|max:5',
             'nama'          => 'required|string|max:100',
-            'tipe_input'    => [
-                'required',
-                'in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
-                function ($attribute, $value, $fail) use ($request) {
-                    $kode = strtoupper($request->kode);
-                    $map = [
-                        'C1' => 'semi_otomatis',
-                        'C2' => 'manual_ketua',
-                        'C3' => 'manual_ketua',
-                        'C4' => 'otomatis',
-                        'C5' => 'manual_keuangan',
-                    ];
-                    if (isset($map[$kode]) && $map[$kode] !== $value) {
-                        $fail("Untuk keamanan database, tipe input Kriteria {$kode} diwajibkan menggunakan '{$map[$kode]}'.");
-                    }
-                }
-            ],
+            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
             'tipe_kriteria' => 'required|in:benefit,cost',
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
         ], [
-            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.',
             'bobot_tetap.required_if' => 'Bobot tetap wajib diisi jika kriteria tidak dimasukkan ke dalam perhitungan AHP.'
         ]);
  
@@ -241,30 +236,13 @@ class PeriodeController extends Controller
         }
 
         $request->validate([
-            'kode'          => 'required|string|max:5|in:C1,C2,C3,C4,C5',
+            'kode'          => 'required|string|max:5',
             'nama'          => 'required|string|max:100',
-            'tipe_input'    => [
-                'required',
-                'in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
-                function ($attribute, $value, $fail) use ($request) {
-                    $kode = strtoupper($request->kode);
-                    $map = [
-                        'C1' => 'semi_otomatis',
-                        'C2' => 'manual_ketua',
-                        'C3' => 'manual_ketua',
-                        'C4' => 'otomatis',
-                        'C5' => 'manual_keuangan',
-                    ];
-                    if (isset($map[$kode]) && $map[$kode] !== $value) {
-                        $fail("Untuk keamanan database, tipe input Kriteria {$kode} diwajibkan menggunakan '{$map[$kode]}'.");
-                    }
-                }
-            ],
+            'tipe_input'    => 'required|in:manual_ketua,manual_keuangan,otomatis,semi_otomatis',
             'tipe_kriteria' => 'required|in:benefit,cost',
             'masuk_ahp'     => 'required|boolean',
             'bobot_tetap'   => 'required_if:masuk_ahp,0|nullable|numeric|min:0|max:1',
         ], [
-            'kode.in' => 'Kode kriteria wajib salah satu dari: C1, C2, C3, C4, C5.',
             'bobot_tetap.required_if' => 'Bobot tetap wajib diisi jika kriteria tidak dimasukkan ke dalam perhitungan AHP.'
         ]);
 
@@ -328,11 +306,11 @@ class PeriodeController extends Controller
                              ->with('error', 'Akses Ditolak! Perhitungan SMART sudah dilakukan. Pengaturan bobot AHP tidak dapat diakses.');
         }
 
-        // Gembok kelengkapan Kriteria (Wajib 5)
+        // Gembok kelengkapan Kriteria (Wajib >= 2)
         $totalKriteria = Kriteria::where('id_periode', $periode->id)->count();
-        if ($totalKriteria < 5) {
+        if ($totalKriteria < 2) {
             return redirect()->route('admin.periode.kriteria', $periode->id)
-                             ->with('error', 'Akses Ditolak! Anda baru memasukkan ' . $totalKriteria . ' kriteria. Sistem mewajibkan pas 5 kriteria (C1-C5) sebelum lanjut ke perbandingan AHP.');
+                             ->with('error', 'Akses Ditolak! Anda baru memasukkan ' . $totalKriteria . ' kriteria. Sistem mewajibkan minimal 2 kriteria sebelum lanjut ke perbandingan AHP.');
         }
 
         $kriteria = Kriteria::where('id_periode', $periode->id)
@@ -368,11 +346,11 @@ class PeriodeController extends Controller
                 ->with('error', 'Bobot AHP tidak dapat diubah karena perhitungan SMART sudah dilakukan.');
         }
 
-        // Gembok kelengkapan Kriteria (Wajib 5)
+        // Gembok kelengkapan Kriteria (Wajib >= 2)
         $totalKriteria = Kriteria::where('id_periode', $periode->id)->count();
-        if ($totalKriteria < 5) {
+        if ($totalKriteria < 2) {
             return redirect()->route('admin.periode.kriteria', $periode->id)
-                             ->with('error', 'Gagal! Anda baru memasukkan ' . $totalKriteria . ' kriteria. Sistem mewajibkan pas 5 kriteria (C1-C5) sebelum menghitung bobot AHP.');
+                             ->with('error', 'Gagal! Anda baru memasukkan ' . $totalKriteria . ' kriteria. Sistem mewajibkan minimal 2 kriteria sebelum menghitung bobot AHP.');
         }
 
         $kriteria = Kriteria::where('id_periode', $periode->id)
@@ -439,7 +417,7 @@ class PeriodeController extends Controller
  
         // CI dan CR
         $ci = ($lambdaMax - $n) / ($n - 1);
-        $riTable = [0, 0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49];
+        $riTable = [0, 0, 0, 0.52, 0.89, 1.11, 1.25, 1.35, 1.40, 1.45, 1.49];
         $ri = $riTable[$n] ?? 1.49;
         $cr = $ri > 0 ? $ci / $ri : 0;
         $valid = $cr <= 0.10;
@@ -529,8 +507,9 @@ class PeriodeController extends Controller
         }
 
         $year = $periode->tahun;
-        $startYear = "$year-01-01";
-        $endYear = "$year-12-31";
+        $prevYear = $year - 1;
+        $startYear = "$prevYear-09-27";
+        $endYear = "$year-09-26";
 
         $request->validate([
             'fase2_buka'   => "required|date|after_or_equal:$startYear|before_or_equal:$endYear",
@@ -538,14 +517,14 @@ class PeriodeController extends Controller
             'fase3_tutup'  => "required|date|after:fase3_buka|before_or_equal:$endYear",
             'fase4_tutup'  => "required|date|after:fase3_tutup|before_or_equal:$endYear",
         ], [
-            'fase2_buka.after_or_equal'  => "Tanggal buka Fase 2 tidak boleh sebelum awal tahun $year.",
-            'fase2_buka.before_or_equal' => "Tanggal buka Fase 2 tidak boleh setelah akhir tahun $year.",
+            'fase2_buka.after_or_equal'  => "Tanggal buka Fase 2 tidak boleh sebelum 27 September tahun $prevYear.",
+            'fase2_buka.before_or_equal' => "Tanggal buka Fase 2 tidak boleh setelah 26 September tahun $year.",
             'fase3_buka.after'           => 'Fase 3 harus dibuka setelah Fase 2.',
-            'fase3_buka.before_or_equal' => "Tanggal buka Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase3_buka.before_or_equal' => "Tanggal buka Fase 3 tidak boleh setelah 26 September tahun $year.",
             'fase3_tutup.after'          => 'Fase 3 ditutup harus setelah Fase 3 dibuka.',
-            'fase3_tutup.before_or_equal'=> "Tanggal tutup Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase3_tutup.before_or_equal'=> "Tanggal tutup Fase 3 tidak boleh setelah 26 September tahun $year.",
             'fase4_tutup.after'          => 'Fase 4 ditutup harus setelah Fase 3 ditutup.',
-            'fase4_tutup.before_or_equal'=> "Tanggal tutup Fase 4 tidak boleh setelah akhir tahun $year.",
+            'fase4_tutup.before_or_equal'=> "Tanggal tutup Fase 4 tidak boleh setelah 26 September tahun $year.",
         ]);
  
         FasePeriode::where('id_periode', $periode->id)->delete();
@@ -683,7 +662,7 @@ class PeriodeController extends Controller
         }
 
         // ── RI Table ─────────────────────────────────────────────
-        $riTable = [0, 0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49];
+        $riTable = [0, 0, 0, 0.52, 0.89, 1.11, 1.25, 1.35, 1.40, 1.45, 1.49];
         $ri      = $riTable[$n] ?? 1.49;
 
         return view('admin.periode.proses-ahp', compact(
@@ -754,8 +733,9 @@ class PeriodeController extends Controller
         }
 
         $year = $periode->tahun;
-        $startYear = "$year-01-01";
-        $endYear = "$year-12-31";
+        $prevYear = $year - 1;
+        $startYear = "$prevYear-09-27";
+        $endYear = "$year-09-26";
 
         $request->validate([
             'fase2_buka'  => "required|date|after_or_equal:$startYear|before_or_equal:$endYear",
@@ -763,14 +743,14 @@ class PeriodeController extends Controller
             'fase3_tutup' => "required|date|after:fase3_buka|before_or_equal:$endYear",
             'fase4_tutup' => "required|date|after:fase3_tutup|before_or_equal:$endYear",
         ], [
-            'fase2_buka.after_or_equal'  => "Tanggal buka Fase 2 tidak boleh sebelum awal tahun $year.",
-            'fase2_buka.before_or_equal' => "Tanggal buka Fase 2 tidak boleh setelah akhir tahun $year.",
+            'fase2_buka.after_or_equal'  => "Tanggal buka Fase 2 tidak boleh sebelum 27 September tahun $prevYear.",
+            'fase2_buka.before_or_equal' => "Tanggal buka Fase 2 tidak boleh setelah 26 September tahun $year.",
             'fase3_buka.after'           => 'Fase 3 harus dibuka setelah Fase 2.',
-            'fase3_buka.before_or_equal' => "Tanggal buka Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase3_buka.before_or_equal' => "Tanggal buka Fase 3 tidak boleh setelah 26 September tahun $year.",
             'fase3_tutup.after'          => 'Fase 3 ditutup harus setelah Fase 3 dibuka.',
-            'fase3_tutup.before_or_equal'=> "Tanggal tutup Fase 3 tidak boleh setelah akhir tahun $year.",
+            'fase3_tutup.before_or_equal'=> "Tanggal tutup Fase 3 tidak boleh setelah 26 September tahun $year.",
             'fase4_tutup.after'          => 'Fase 4 ditutup harus setelah Fase 3 ditutup.',
-            'fase4_tutup.before_or_equal'=> "Tanggal tutup Fase 4 tidak boleh setelah akhir tahun $year.",
+            'fase4_tutup.before_or_equal'=> "Tanggal tutup Fase 4 tidak boleh setelah 26 September tahun $year.",
         ]);
 
         FasePeriode::where('id_periode', $periode->id)->delete();
@@ -823,8 +803,7 @@ class PeriodeController extends Controller
         }
 
         // 4. EKSEKUSI PENGHAPUSAN (Jika lolos semua satpam di atas)
-        \App\Models\PenilaianTeknis::where('id_periode', $periode->id)->delete();
-        \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)->delete();
+        \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id)->delete();
         \App\Models\Usulan::where('id_periode', $periode->id)->delete();
         \App\Models\HasilSmart::where('id_periode', $periode->id)->delete();
         \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)->delete();

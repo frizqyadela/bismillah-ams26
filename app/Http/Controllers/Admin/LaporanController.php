@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Periode;
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
-use App\Models\PenilaianAdministrasi;
 use App\Models\DetailKegiatanMitra;
 use App\Models\HasilSmart;
 use App\Models\KonfirmasiTeladan;

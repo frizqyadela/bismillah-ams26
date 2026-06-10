@@ -2,7 +2,8 @@
 namespace App\Exports;
 
 use App\Models\Usulan;
-use App\Models\PenilaianAdministrasi;
+use App\Models\NilaiKriteriaManual;
+use App\Models\Kriteria;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -18,13 +19,23 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
 
     public function headings(): array
     {
-        return ['No', 'Kode Mitra', 'Nama Mitra', 'Tim', 'Nilai C5', 'Kategori'];
+        $kriteria = Kriteria::where('id_periode', $this->idPeriode)->where('tipe_input', 'manual_keuangan')->orderBy('urutan')->get();
+        $headers = ['No', 'Kode Mitra', 'Nama Mitra', 'Tim'];
+        foreach ($kriteria as $k) {
+            $headers[] = 'Nilai ' . $k->kode;
+        }
+        $headers[] = 'Rata-rata Administrasi';
+        $headers[] = 'Kategori';
+        return $headers;
     }
 
     public function collection()
     {
+        $kriteria = Kriteria::where('id_periode', $this->idPeriode)->where('tipe_input', 'manual_keuangan')->orderBy('urutan')->get();
+        
         // 1. Ambil semua penilaian administrasi
-        $nilaiAda = PenilaianAdministrasi::where('id_periode', $this->idPeriode)
+        $nilaiAda = NilaiKriteriaManual::where('id_periode', $this->idPeriode)
+                        ->whereIn('id_kriteria', $kriteria->pluck('id'))
                         ->get()->groupBy('id_mitra');
 
         $kandidat = Usulan::with(['mitra', 'tim'])
@@ -33,22 +44,34 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
                         ->get()
                         ->unique('id_mitra')
                         ->values()
-                        ->sortByDesc(fn($u) => isset($nilaiAda[$u->id_mitra]) ? $nilaiAda[$u->id_mitra]->avg('c5') : 0)
+                        ->sortByDesc(fn($u) => isset($nilaiAda[$u->id_mitra]) ? $nilaiAda[$u->id_mitra]->avg('nilai') : 0)
                         ->values();
 
-        return $kandidat->map(function($u, $idx) use ($nilaiAda) {
+        return $kandidat->map(function($u, $idx) use ($nilaiAda, $kriteria) {
             // Ambil grup nilai untuk mitra ini
             $grupNilai = $nilaiAda[$u->id_mitra] ?? collect();
             
             // 2. PERBAIKAN LOGIKA: Cek apakah filter tim sedang aktif
             if ($this->idTim) {
-                // Jika sedang filter Tim, ambil nilai C5 khusus dari tim tersebut
-                $penilaian = $grupNilai->where('id_tim', $this->idTim)->first();
-                $c5 = $penilaian ? $penilaian->c5 : 0;
+                $penilaian = $grupNilai->where('id_tim', $this->idTim);
             } else {
-                // Jika rekap global (idTim null), baru gunakan rata-rata
-                $c5 = $grupNilai->isNotEmpty() ? $grupNilai->avg('c5') : 0;
+                $penilaian = $grupNilai;
             }
+
+            $row = [
+                $idx + 1,
+                $u->mitra->kode_mitra,
+                $u->mitra->nama,
+                $u->tim->nama_tim,
+            ];
+
+            foreach ($kriteria as $k) {
+                $valK = $penilaian->where('id_kriteria', $k->id);
+                $val = $valK->isNotEmpty() ? round($valK->avg('nilai'), 2) : 0;
+                $row[] = $val > 0 ? $val : '-';
+            }
+            
+            $c5 = $penilaian->isNotEmpty() ? $penilaian->avg('nilai') : 0;
             
             $kategori = $c5 >= 90 ? 'Sangat Baik'
                     : ($c5 >= 80 ? 'Baik'
@@ -56,14 +79,10 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
                     : ($c5 > 0   ? 'Kurang'
                     : 'Belum Dinilai')));
 
-            return [
-                $idx + 1,
-                $u->mitra->kode_mitra,
-                $u->mitra->nama,
-                $u->tim->nama_tim,
-                $c5 > 0 ? round($c5, 2) : '-',
-                $kategori,
-            ];
+            $row[] = $c5 > 0 ? round($c5, 2) : '-';
+            $row[] = $kategori;
+
+            return $row;
         });
     }
 
@@ -84,8 +103,6 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
             'B' => 15,
             'C' => 35,
             'D' => 30,
-            'E' => 12,
-            'F' => 15,
         ];
     }
 }

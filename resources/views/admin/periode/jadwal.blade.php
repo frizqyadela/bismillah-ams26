@@ -62,7 +62,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">Dibuka <span class="text-red-500">*</span></label>
                         <div class="relative">
                             <input type="date" name="fase2_buka"
-                                value="{{ old('fase2_buka', $fase['2']->tanggal_buka ?? date('Y-01-01')) }}"
+                                value="{{ old('fase2_buka', $fase['2']->tanggal_buka ?? ($periode->tahun - 1) . '-09-27') }}"
                                 class="w-full pl-3 pr-10 py-2 border border-blue-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                             <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -91,7 +91,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">Dibuka <span class="text-red-500">*</span></label>
                         <div class="relative">
                             <input type="date" name="fase3_buka"
-                                value="{{ old('fase3_buka', $fase['3']->tanggal_buka ?? date('Y-09-01')) }}"
+                                value="{{ old('fase3_buka', $fase['3']->tanggal_buka ?? $periode->tahun . '-09-01') }}"
                                 class="w-full pl-3 pr-10 py-2 border border-orange-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white">
                             <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -103,7 +103,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">Ditutup <span class="text-red-500">*</span></label>
                         <div class="relative">
                             <input type="date" name="fase3_tutup"
-                                value="{{ old('fase3_tutup', $fase['3']->tanggal_tutup ?? date('Y-09-07')) }}"
+                                value="{{ old('fase3_tutup', $fase['3']->tanggal_tutup ?? $periode->tahun . '-09-07') }}"
                                 class="w-full pl-3 pr-10 py-2 border border-orange-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white">
                             <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -119,8 +119,8 @@
                 <div class="flex items-center gap-2 mb-3">
                     <div class="w-7 h-7 bg-green-600 rounded-full flex items-center justify-center text-white text-xs font-bold">4</div>
                     <div>
-                        <p class="text-sm font-semibold text-gray-900">Fase 4 — Input Nilai C1–C5</p>
-                        <p class="text-xs text-gray-500">Ketua tim input C1/C2/C3, Tim Keuangan input C5</p>
+                        <p class="text-sm font-semibold text-gray-900">Fase 4 — Input Nilai Manual</p>
+                        <p class="text-xs text-gray-500">Ketua tim & Tim Keuangan mengisi nilai kriteria</p>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -132,7 +132,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">Ditutup <span class="text-red-500">*</span></label>
                         <div class="relative">
                             <input type="date" name="fase4_tutup"
-                                value="{{ old('fase4_tutup', $fase['4']->tanggal_tutup ?? date('Y-09-12')) }}"
+                                value="{{ old('fase4_tutup', $fase['4']->tanggal_tutup ?? $periode->tahun . '-09-12') }}"
                                 class="w-full pl-3 pr-10 py-2 border border-green-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white">
                             <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -186,8 +186,8 @@ document.querySelectorAll('input[type="date"]').forEach(function(el) {
         defaultDate: savedVal || null,
         locale: 'id',
         allowInput: true,
-        minDate: '{{ $periode->tahun }}-01-01',
-        maxDate: '{{ $periode->tahun }}-12-31',
+        minDate: '{{ $periode->tahun - 1 }}-09-27',
+        maxDate: '{{ $periode->tahun }}-09-26',
     });
 });
 </script>

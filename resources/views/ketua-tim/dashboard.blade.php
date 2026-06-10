@@ -32,7 +32,7 @@
     @else
 
         {{-- 3. STAT CARDS --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-5 gap-6">
             {{-- Card 1: Mitra --}}
             <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl border border-blue-100 shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
                 <div class="flex justify-between items-start">
@@ -61,7 +61,24 @@
                 <p class="text-xs text-gray-400 mt-3 font-medium">Di-assign ke tim ini</p>
             </div>
 
-            {{-- Card 3: Usulan --}}
+            {{-- Card 3: Pengumpulan Dokumen --}}
+            <div class="bg-gradient-to-br {{ $dokumenTerkumpul == $dokumenTarget && $dokumenTarget > 0 ? 'from-teal-50 border-teal-100' : 'from-cyan-50 border-cyan-100' }} to-white rounded-2xl border shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 mb-1">Tgl Pengumpulan Terisi</p>
+                        <p class="text-3xl font-bold {{ $dokumenTerkumpul == $dokumenTarget && $dokumenTarget > 0 ? 'text-teal-700' : 'text-cyan-800' }}">{{ $dokumenTerkumpul }}/{{ $dokumenTarget }}</p>
+                    </div>
+                    <div class="w-10 h-10 bg-white shadow-sm rounded-full flex items-center justify-center border {{ $dokumenTerkumpul == $dokumenTarget && $dokumenTarget > 0 ? 'border-teal-100' : 'border-cyan-100' }}">
+                        <svg class="w-5 h-5 {{ $dokumenTerkumpul == $dokumenTarget && $dokumenTarget > 0 ? 'text-teal-500' : 'text-cyan-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    </div>
+                </div>
+                <span class="inline-block mt-3 px-3 py-1 text-[10px] font-bold tracking-wider uppercase rounded-full shadow-sm w-fit
+                    {{ $dokumenTerkumpul == $dokumenTarget && $dokumenTarget > 0 ? 'bg-teal-100 text-teal-700 border border-teal-200' : 'bg-cyan-100 text-cyan-700 border border-cyan-200' }}">
+                    {{ $dokumenTarget == 0 ? 'Belum Ada' : ($dokumenTerkumpul == $dokumenTarget ? 'Selesai ✓' : 'Proses') }}
+                </span>
+            </div>
+
+            {{-- Card 4: Usulan --}}
             <div class="bg-gradient-to-br {{ $usulanDikunci ? 'from-emerald-50 border-emerald-100' : 'from-amber-50 border-amber-100' }} to-white rounded-2xl border shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
                 <div class="flex justify-between items-start">
                     <div>
@@ -78,7 +95,7 @@
                 </span>
             </div>
 
-            {{-- Card 4: Nilai --}}
+            {{-- Card 5: Nilai --}}
             <div class="bg-gradient-to-br {{ $totalNilai == 5 ? 'from-green-50 border-green-100' : 'from-slate-50 border-slate-200' }} to-white rounded-2xl border shadow-sm hover:shadow-md transition duration-300 p-6 flex flex-col justify-between">
                 <div class="flex justify-between items-start">
                     <div>
@@ -137,10 +154,11 @@
                     $langkah = [
                         ['no'=>1, 'judul'=>'Tandai Keikutsertaan Mitra', 'desc'=>'Pilih kegiatan survei dan centang mitra yang ikut.', 'route'=>'ketua-tim.kegiatan', 'done'=> $totalMitra > 0],
                         
-                        // PERBAIKAN: Hanya hijau jika statusnya benar-benar sudah dikunci/disubmit
-                        ['no'=>2, 'judul'=>'Usulkan 5 Kandidat Terbaik', 'desc'=>'Pilih 5 mitra terbaik dari daftar mitra timmu.', 'route'=>'ketua-tim.usulan', 'done'=> $usulanDikunci],
+                        ['no'=>2, 'judul'=>'Catat Tanggal Pengumpulan', 'desc'=>'Pilih tanggal pengumpulan dokumen untuk merekam rekam jejak waktu.', 'route'=>'ketua-tim.pengumpulan', 'done'=> ($dokumenTarget > 0 && $dokumenTerkumpul == $dokumenTarget)],
+
+                        ['no'=>3, 'judul'=>'Usulkan 5 Kandidat Terbaik', 'desc'=>'Pilih 5 mitra terbaik dari daftar mitra timmu.', 'route'=>'ketua-tim.usulan', 'done'=> $usulanDikunci],
                         
-                        ['no'=>3, 'judul'=>'Input Nilai C1, C2, C3', 'desc'=>'Berikan nilai untuk 5 kandidat yang diusulkan.', 'route'=>'ketua-tim.nilai', 'done'=> $totalNilai == 5],
+                        ['no'=>4, 'judul'=>'Input Nilai Kriteria Manual', 'desc'=>'Berikan nilai untuk 5 kandidat yang diusulkan.', 'route'=>'ketua-tim.nilai', 'done'=> $totalNilai == 5],
                     ];
                 @endphp
                 @foreach($langkah as $l)
@@ -260,20 +278,33 @@
         setInterval(updateClock, 1000);
 
         // 1. Radar Chart
-        @if(isset($radarData) && $radarData->isNotEmpty())
+        @if(isset($radarData) && $radarData->isNotEmpty() && isset($kriteriaAktif) && $kriteriaAktif->isNotEmpty())
         const radarCtx = document.getElementById('chartRadar');
         if(radarCtx) {
             const radarBorders = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+            
+            const radarLabels = {!! json_encode($kriteriaAktif->map(fn($k) => $k->kode . ' (' . explode(' ', $k->nama)[0] . ')')) !!};
+            
+            const radarDatasets = {!! json_encode($radarData->map(function($d) use ($kriteriaAktif) {
+                $dataPoint = [];
+                foreach($kriteriaAktif as $k) {
+                    $val = $d[$k->kode] ?? 0;
+                    if ($k->kode === 'C4' && $val <= 10) $val = $val * 10;
+                    $dataPoint[] = $val;
+                }
+                return ['label' => $d['nama'], 'data' => $dataPoint];
+            })) !!}.map((ds, i) => ({
+                ...ds,
+                borderColor: radarBorders[i % radarBorders.length],
+                backgroundColor: 'rgba(0,0,0,0)',
+                borderWidth: 2
+            }));
+
             new Chart(radarCtx, {
                 type: 'radar',
                 data: {
-                    labels: ['C1 (Waktu)', 'C2 (Kualitas)', 'C3 (Sikap)', 'C4 (Kegiatan)'],
-                    datasets: {!! json_encode($radarData->map(fn($d) => ['label'=>$d['nama'], 'data'=>[$d['c1'],$d['c2'],$d['c3'],$d['c4']]])) !!}.map((ds, i) => ({
-                        ...ds,
-                        borderColor: radarBorders[i % 5],
-                        backgroundColor: 'rgba(0,0,0,0)',
-                        borderWidth: 2
-                    }))
+                    labels: radarLabels,
+                    datasets: radarDatasets
                 },
                 options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 100 } } }
             });

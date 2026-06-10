@@ -43,6 +43,8 @@ Route::middleware(['auth', 'role:admin', 'prevent-back'])->prefix('admin')->name
     Route::patch('/akun/{akun}/reset-password', [AkunController::class, 'resetPassword'])->name('akun.reset-password');
     Route::patch('/akun/{akun}/toggle', [AkunController::class, 'toggleStatus'])->name('akun.toggle');
     Route::resource('/akun', AkunController::class);
+    Route::get('/kegiatan/template', [KegiatanController::class, 'downloadTemplate'])->name('kegiatan.template');
+    Route::post('/kegiatan/import', [KegiatanController::class, 'import'])->name('kegiatan.import');
     Route::resource('/kegiatan', KegiatanController::class);
     Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
     Route::get('/periode/saran-nama', [PeriodeController::class, 'getSaranNama'])->name('periode.saran-nama');
@@ -98,6 +100,8 @@ Route::middleware(['auth', 'role:ketua_tim', 'prevent-back'])->prefix('ketua-tim
     Route::post('/kegiatan/{kegiatan}/tandai', [KetuaTimController::class, 'tandaiMitra'])->name('tandai-mitra');
     Route::delete('/detail-kegiatan-mitra/{kegiatanMitra}', [KetuaTimController::class, 'hapusTandai'])->name('hapus-tandai');
     Route::post('/kegiatan/{kegiatan}/assign-bulk', [KetuaTimController::class, 'assignBulk'])->name('assign-bulk');
+    Route::get('/kegiatan/{kegiatan}/template-mitra', [KetuaTimController::class, 'downloadTemplateAssign'])->name('kegiatan.template-mitra');
+    Route::post('/kegiatan/{kegiatan}/import-mitra', [KetuaTimController::class, 'importAssignExcel'])->name('kegiatan.import-mitra');
     Route::get('/usulan', [KetuaTimController::class, 'usulan'])->name('usulan');
     Route::post('/usulan/submit', [KetuaTimController::class, 'submitNominasi'])->name('submit-nominasi');
     Route::post('/usulan', [KetuaTimController::class, 'simpanUsulan'])->name('simpan-usulan');
@@ -114,6 +118,8 @@ Route::middleware(['auth', 'role:tim_keuangan', 'prevent-back'])->prefix('tim-ke
     Route::get('/dashboard', [TimKeuanganController::class, 'dashboard'])->name('dashboard');
     Route::get('/penilaian', [TimKeuanganController::class, 'penilaian'])->name('penilaian');
     Route::post('/penilaian', [TimKeuanganController::class, 'simpanC5'])->name('simpan-c5');
+    Route::get('/penilaian/template', [TimKeuanganController::class, 'downloadTemplate'])->name('penilaian.template');
+    Route::post('/penilaian/import', [TimKeuanganController::class, 'importExcel'])->name('penilaian.import');
     Route::get('/rekap', [TimKeuanganController::class, 'rekap'])->name('rekap');
     Route::get('/rekap/export', [TimKeuanganController::class, 'exportRekap'])->name('rekap.export');
 });
@@ -149,6 +155,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
 
 // Route publik — tidak perlu login
 Route::get('/hasil-ams', [PublikController::class, 'hasil'])->name('publik.hasil');
+Route::get('/sertifikat/verifikasi/{nomor}', [PublikController::class, 'verifikasi'])->name('sertifikat.verifikasi')->where('nomor', '.*');
 
 Route::middleware(['auth', 'role:admin,supervisor'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/periode/{periode}/ahp/proses', [PeriodeController::class, 'prosesAhp'])->name('periode.proses-ahp');

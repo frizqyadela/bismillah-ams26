@@ -4,7 +4,7 @@ namespace App\Http\Controllers\TimKeuangan;
 use App\Http\Controllers\Controller;
 use App\Models\Periode;
 use App\Models\Usulan;
-use App\Models\PenilaianAdministrasi;
+
 use App\Models\FasePeriode;
 use App\Models\HasilSmart; // Tambahkan ini
 use App\Models\ActivityLog;
@@ -28,13 +28,29 @@ class TimKeuanganController extends Controller
         $totalKandidat  = 0;
         $totalSudahC5   = 0;
         $faseAktif      = null;
-        $topKandidatKeuangan = [];
-        $rataNilaiTim   = [];
+        $rataNilaiTim   = collect();
+        $kriteriaKeuangan = collect();
  
         if ($periode) {
-            $totalKandidat = \App\Models\Usulan::where('id_periode', $periode->id)->count();
-            $totalSudahC5 = \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)->count();
- 
+            $totalKandidat = \App\Models\Usulan::where('id_periode', $periode->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
+
+            $kriteriaKeuangan = \App\Models\Kriteria::where('id_periode', $periode->id)
+                ->where('tipe_input', 'manual_keuangan')
+                ->orderBy('urutan')->get();
+            
+            $idKriteriaKeuangan = $kriteriaKeuangan->pluck('id')->toArray();
+
+            if (count($idKriteriaKeuangan) > 0) {
+                // Total kandidat yang sudah dinilai SEMUA kriteria keuangan
+                $totalSudahC5 = \App\Models\Usulan::where('id_periode', $periode->id)->where('dikunci', 1)
+                    ->whereHas('mitra', function ($q) use ($periode, $idKriteriaKeuangan) {
+                        $q->whereHas('nilaiKriteriaManuals', function ($q2) use ($periode, $idKriteriaKeuangan) {
+                            $q2->where('id_periode', $periode->id)
+                               ->whereIn('id_kriteria', $idKriteriaKeuangan);
+                        }, '>=', count($idKriteriaKeuangan));
+                    })->distinct('id_mitra')->count('id_mitra');
+            }
+
             $faseAktif = \App\Models\FasePeriode::where('id_periode', $periode->id)
                                     ->where('tanggal_buka', '<=', now())
                                     ->whereDate('tanggal_tutup', '>=', now()->toDateString())
@@ -42,35 +58,26 @@ class TimKeuanganController extends Controller
 
             $semuaTim = \App\Models\Tim::all();
 
-            $topKandidatKeuangan = \App\Models\PenilaianAdministrasi::with(['mitra'])
-                ->where('id_periode', $periode->id)
-                ->orderByDesc('c5')
-                ->take(5)
-                ->get()
-                ->map(function($p) use ($semuaTim) {
-                    $tim = $semuaTim->firstWhere('id', $p->id_tim);
-                    return [
-                        'nama'  => $p->mitra->nama ?? '-',
-                        'tim'   => $tim ? $tim->nama_tim : '-',
-                        'nilai' => $p->c5
-                    ];
-                })->toArray();
-
-            $semuaNilaiC5 = \App\Models\PenilaianAdministrasi::where('id_periode', $periode->id)
+            $semuaNilai = \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id)
+                                ->whereIn('id_kriteria', $idKriteriaKeuangan)
                                 ->get()
                                 ->groupBy('id_tim');
 
-            $rataNilaiTim = $semuaTim->map(function($t) use ($semuaNilaiC5) {
-                $nilaiTimIni = $semuaNilaiC5->get($t->id);
-                return [
-                    'nama_tim'  => $t->nama_tim,
-                    'rata_rata' => $nilaiTimIni && $nilaiTimIni->isNotEmpty() ? round($nilaiTimIni->avg('c5'), 2) : 0,
-                ];
-            })->filter(fn($t) => $t['rata_rata'] > 0)->values()->toArray();
+            $rataNilaiTim = $semuaTim->map(function($t) use ($semuaNilai, $kriteriaKeuangan) {
+                $nilaiTimIni = $semuaNilai->get($t->id) ?? collect();
+                
+                $row = ['nama_tim' => $t->nama_tim, 'has_score' => false];
+                foreach ($kriteriaKeuangan as $k) {
+                    $avg = $nilaiTimIni->filter(fn($n) => $n->id_kriteria == $k->id)->avg('nilai');
+                    $row[$k->kode] = round($avg ?? 0, 1);
+                    if ($row[$k->kode] > 0) $row['has_score'] = true;
+                }
+                return $row;
+            })->filter(fn($t) => $t['has_score'])->values();
         }
  
         return view('tim-keuangan.dashboard', compact(
-            'periode', 'totalKandidat', 'totalSudahC5', 'faseAktif', 'rataNilaiTim' // Tambahkan ini
+            'periode', 'totalKandidat', 'totalSudahC5', 'faseAktif', 'rataNilaiTim', 'kriteriaKeuangan'
         ));
     }
  
@@ -107,7 +114,8 @@ class TimKeuanganController extends Controller
                           ->where('id_periode', $periode->id)
                           ->get();
  
-        $nilaiAda = PenilaianAdministrasi::where('id_periode', $periode->id)
+        $nilaiAda = \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id)
+                                         ->whereHas('kriteria', fn($q) => $q->where('tipe_input', 'manual_keuangan'))
                                          ->get();
  
         $kriteria = \App\Models\Kriteria::where('id_periode', $periode->id)->get();
@@ -128,42 +136,111 @@ class TimKeuanganController extends Controller
             return back()->with('error', '🔒 Gagal Simpan: Penilaian sudah dikunci oleh Admin karena perhitungan SMART sudah dilakukan.');
         }
  
-        $request->validate([
+        $kriteriaAdmin = \App\Models\Kriteria::where('id_periode', $periode->id)
+            ->where('tipe_input', 'manual_keuangan')->where('status_aktif', true)->get();
+
+        $rules = [
             'nilai'            => 'required|array',
             'nilai.*.id_mitra' => 'required|exists:mitra,id',
             'nilai.*.id_tim'   => 'required|exists:tim,id',
-            'nilai.*.c5'       => 'required|numeric|min:1|max:100',
-        ], [
-            'nilai.*.c5.required' => 'Nilai C5 wajib diisi untuk semua kandidat.',
-            'nilai.*.c5.min'      => 'Nilai C5 minimal 1.',
-            'nilai.*.c5.max'      => 'Nilai C5 maksimal 100.',
-        ]);
+        ];
+        $messages = [];
+        
+        foreach ($kriteriaAdmin as $k) {
+            $rules['nilai.*.' . $k->id] = 'required|numeric|min:1|max:100';
+            $messages['nilai.*.' . $k->id . '.required'] = "Nilai {$k->kode} ({$k->nama}) wajib diisi.";
+        }
+
+        $request->validate($rules, $messages);
  
         foreach ($request->nilai as $item) {
-            PenilaianAdministrasi::updateOrCreate(
-                [
-                    'id_periode' => $periode->id,
-                    'id_mitra'   => $item['id_mitra'],
-                    'id_tim'     => $item['id_tim'],
-                ],
-                [
-                    'c5'         => $item['c5'],
-                ]
-            );
+            foreach ($kriteriaAdmin as $k) {
+                if (isset($item[$k->id])) {
+                    \App\Models\NilaiKriteriaManual::updateOrCreate(
+                        [
+                            'id_periode'  => $periode->id,
+                            'id_mitra'    => $item['id_mitra'],
+                            'id_tim'      => $item['id_tim'],
+                            'id_kriteria' => $k->id,
+                        ],
+                        [
+                            'id_penilai' => Auth::id(),
+                            'nilai'      => $item[$k->id]
+                        ]
+                    );
+                }
+            }
         }
 
         $jumlah = count($request->nilai);
         ActivityLog::catat('ubah', 'Penilaian Administrasi',
-            Auth::user()->nama . ' mengisi nilai C5 (administrasi) untuk ' . $jumlah . ' penugasan periode ' . $periode->nama_periode
+            Auth::user()->nama . ' mengisi nilai administrasi untuk ' . $jumlah . ' penugasan periode ' . $periode->nama_periode
         );
  
-        return back()->with('success', 'Nilai C5 berhasil disimpan.');
+        return back()->with('success', 'Nilai administrasi berhasil disimpan.');
+    }
+
+    // ── Export Template ──────────────────────────────────────────
+    public function downloadTemplate()
+    {
+        $periode = $this->getPeriodeAktif();
+        if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
+
+        $filename = 'Template_Penilaian_Keuangan_' . str_replace(' ', '_', $periode->nama_periode) . '.xlsx';
+        return Excel::download(new \App\Exports\TemplateNilaiKeuanganExport($periode->id), $filename);
+    }
+
+    // ── Import Excel ─────────────────────────────────────────────
+    public function importExcel(Request $request)
+    {
+        $periode = $this->getPeriodeAktif();
+        if (!$periode) return back()->with('error', 'Periode tidak aktif.');
+
+        if (HasilSmart::where('id_periode', $periode->id)->exists()) {
+            return back()->with('error', '🔒 Gagal Import: Penilaian sudah dikunci oleh Admin karena perhitungan SMART sudah dilakukan.');
+        }
+
+        $fase4 = FasePeriode::where('id_periode', $periode->id)->where('fase', '4')->first();
+        if ($fase4) {
+            $now = now();
+            if ($now->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay())) {
+                return back()->with('error', 'Gagal Import: Masa penilaian (Fase 4) telah berakhir.');
+            }
+        }
+
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv',
+        ]);
+
+        $importer = new \App\Imports\NilaiKeuanganImport($periode->id);
+        Excel::import($importer, $request->file('file'));
+
+        $pesan = "Import selesai: {$importer->berhasil} data usulan berhasil diperbarui.";
+        if ($importer->dilewati > 0) {
+            $pesan .= " ({$importer->dilewati} baris dilewati karena data tidak lengkap/tidak valid).";
+        }
+
+        ActivityLog::catat('import', 'Penilaian Administrasi', 
+            Auth::user()->nama . ' mengimpor ' . $importer->berhasil . ' data nilai keuangan periode ' . $periode->nama_periode
+        );
+
+        if (!empty($importer->gagal)) {
+            return redirect()->back()->with('success', $pesan)->with('error_import', $importer->gagal);
+        }
+
+        return redirect()->back()->with('success', $pesan);
     }
 
     public function rekap(Request $request)
     {
         $periode = $this->getPeriodeAktif();
-        $nilaiAda = PenilaianAdministrasi::where('id_periode', $periode?->id)->get()->groupBy('id_mitra');
+        $kriteriaAdmin = \App\Models\Kriteria::where('id_periode', $periode?->id)->where('tipe_input', 'manual_keuangan')->first();
+        $idKriteriaAdmin = $kriteriaAdmin ? $kriteriaAdmin->id : null;
+
+        $nilaiAda = \App\Models\NilaiKriteriaManual::where('id_periode', $periode?->id)
+            ->where('id_kriteria', $idKriteriaAdmin)
+            ->get()->groupBy('id_mitra');
+
         $timList  = \App\Models\Tim::orderBy('nama_tim')->get();
 
         $semuaUsulan = Usulan::with(['mitra', 'tim'])
@@ -175,14 +252,14 @@ class TimKeuanganController extends Controller
             $naGroup = $nilaiAda->get($first->id_mitra);
             
             $rincianC5 = $group->map(function($u) use ($naGroup) {
-                $nilai = $naGroup ? $naGroup->where('id_tim', $u->id_tim)->first()?->c5 : 0;
+                $nilai = $naGroup ? $naGroup->where('id_tim', $u->id_tim)->first()?->nilai : 0;
                 return [
                     'nama_tim' => $u->tim->nama_tim,
                     'nilai'    => $nilai ?? 0
                 ];
             })->values()->toArray();
 
-            $c5Final = $naGroup && $naGroup->isNotEmpty() ? round($naGroup->avg('c5'), 2) : 0;
+            $c5Final = $naGroup && $naGroup->isNotEmpty() ? round($naGroup->avg('nilai'), 2) : 0;
             
             return [
                 'id_mitra'   => $first->id_mitra,
@@ -207,7 +284,7 @@ class TimKeuanganController extends Controller
             $timKandidat = $semuaUsulan->filter(fn($u) => $u->id_tim == $t->id);
             $nilaiList   = $timKandidat->map(function($u) use ($nilaiAda) {
                 $na = $nilaiAda->get($u->id_mitra)?->where('id_tim', $u->id_tim)->first();
-                return $na->c5 ?? 0;
+                return $na->nilai ?? 0;
             })->filter(fn($v) => $v > 0);
             
             return [

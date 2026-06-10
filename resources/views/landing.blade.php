@@ -404,8 +404,8 @@
                 ['fase'=>'1', 'judul'=>'Setup Data', 'desc'=>'Import data mitra, buat tim, tambah kegiatan survei untuk periode berjalan', 'role'=>'Admin', 'warna'=>'bg-blue-100 text-blue-700'],
                 ['fase'=>'2', 'judul'=>'Pencatatan Kegiatan', 'desc'=>'Ketua tim menandai mitra yang ikut kegiatan survei', 'role'=>'Ketua Tim', 'warna'=>'bg-green-100 text-green-700'],
                 ['fase'=>'3', 'judul'=>'Pengusulan Kandidat', 'desc'=>'Ketua tim mengusulkan 5 kandidat terbaik dari timnya', 'role'=>'Ketua Tim', 'warna'=>'bg-yellow-100 text-yellow-700'],
-                ['fase'=>'4a', 'judul'=>'Input Ketepatan Waktu (C1)', 'desc'=>'Ketua tim input tanggal pengumpulan dokumen per mitra, sistem hitung C1 otomatis', 'role'=>'Ketua Tim', 'warna'=>'bg-orange-100 text-orange-700'],
-                ['fase'=>'4b', 'judul'=>'Input Nilai C2, C3 & C5', 'desc'=>'Ketua tim input C2/C3, Tim Keuangan input C5, C4 sudah otomatis dari sistem', 'role'=>'Ketua Tim + Keuangan', 'warna'=>'bg-red-100 text-red-700'],
+                ['fase'=>'4a', 'judul'=>'Input Ketepatan Waktu', 'desc'=>'Ketua tim input tanggal pengumpulan dokumen per mitra, sistem hitung Nilai Keterlambatan otomatis', 'role'=>'Ketua Tim', 'warna'=>'bg-orange-100 text-orange-700'],
+                ['fase'=>'4b', 'judul'=>'Input Nilai Manual', 'desc'=>'Ketua tim dan Tim Keuangan menginput nilai kriteria penilaian berdasarkan hasil observasi dan kualitas dokumen', 'role'=>'Ketua Tim + Keuangan', 'warna'=>'bg-red-100 text-red-700'],
                 ['fase'=>'5', 'judul'=>'Perhitungan SMART', 'desc'=>'Sistem menghitung nilai akhir dan ranking menggunakan metode SMART', 'role'=>'Sistem', 'warna'=>'bg-indigo-100 text-indigo-700'],
                 ['fase'=>'6', 'judul'=>'Konfirmasi & Pengumuman', 'desc'=>'Kepala BPS mengkonfirmasi Top 5 dan hasil diumumkan ke publik', 'role'=>'Kepala BPS', 'warna'=>'bg-red-100 text-red-700'],
             ];
@@ -474,7 +474,7 @@
             </div>
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                 <h4 class="font-bold text-gray-900 mb-2">Bagaimana sistem menjamin objektivitas penilaian?</h4>
-                <p class="text-sm text-gray-500 leading-relaxed">Penilaian kriteria C1 dan C4 dilakukan 100% otomatis oleh sistem berdasarkan data kegiatan, sementara kriteria kualitatif lainnya didukung oleh justifikasi tertulis dari Ketua Tim yang dapat ditinjau oleh pimpinan.</p>
+                <p class="text-sm text-gray-500 leading-relaxed">Penilaian kriteria Kuantitatif (seperti jumlah kegiatan dan keterlambatan) dilakukan 100% otomatis oleh sistem, sementara kriteria Kualitatif lainnya didukung oleh justifikasi tertulis dari Ketua Tim yang dapat ditinjau oleh pimpinan.</p>
             </div>
         </div>
     </div>

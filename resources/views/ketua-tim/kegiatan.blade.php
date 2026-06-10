@@ -9,7 +9,6 @@
         <p class="text-gray-500 text-sm mt-1">Tandai mitra yang ikut kegiatan survei tim Anda</p>
     </div>
 
-    {{-- DIKEMBALIKAN KE KODINGAN ASLI MILIKMU --}}
     @if(session('success'))
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
@@ -21,6 +20,20 @@
     <div class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
         {{ session('error') }}
+    </div>
+    @endif
+
+    @if(session('error_import_assign'))
+    <div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+        <div class="flex items-center gap-3 font-bold mb-2">
+            <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            Terdapat error pada file Excel yang diunggah:
+        </div>
+        <ul class="list-disc pl-10 space-y-1">
+            @foreach(session('error_import_assign') as $err)
+                <li>{!! $err !!}</li>
+            @endforeach
+        </ul>
     </div>
     @endif
     {{-- BATAS KODINGAN ASLI --}}
@@ -58,7 +71,9 @@
     @php
         $namaBulan = ['','JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI',
                       'JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
-        $kegiatanPerBulan = $kegiatan->groupBy('bulan');
+        $kegiatanPerBulan = $kegiatan->groupBy(function($item) {
+            return $item->tahun_kegiatan . '-' . $item->bulan;
+        });
     @endphp
 
     <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800">
@@ -67,7 +82,12 @@
 
     {{-- Timeline per bulan --}}
     <div class="space-y-8">
-        @foreach($kegiatanPerBulan as $bulan => $kegiatanBulan)
+        @foreach($kegiatanPerBulan as $key => $kegiatanBulan)
+        @php
+            $parts = explode('-', $key);
+            $tahunKey = $parts[0];
+            $bulanKey = (int)$parts[1];
+        @endphp
         <div class="flex gap-4">
             {{-- Dot timeline --}}
             <div class="flex flex-col items-center">
@@ -80,7 +100,7 @@
             {{-- Konten bulan --}}
             <div class="flex-1 pb-6">
                 <h2 class="text-base font-bold text-gray-800 mb-3">
-                    {{ $namaBulan[$bulan] }} {{ $periode->tahun }}
+                    {{ $namaBulan[$bulanKey] }} {{ $tahunKey }}
                 </h2>
 
                 <div class="space-y-3">
@@ -110,7 +130,13 @@
                                 <span class="text-xs text-amber-600 font-medium">🔒 Terkunci</span>
                                 @elseif(!$fase2Tutup)
                                 <button type="button"
-                                    onclick="openModal({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ $namaBulan[$bulan] }} {{ $periode->tahun }}', '{{ route('ketua-tim.assign-bulk', $k->id) }}', {{ $bulan }}, {{ $periode->tahun }})"
+                                    onclick="openModalImport({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ route('ketua-tim.kegiatan.template-mitra', $k->id) }}', '{{ route('ketua-tim.kegiatan.import-mitra', $k->id) }}')"
+                                    class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition flex items-center gap-1.5" title="Import via Excel">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                    <span class="hidden sm:inline">Import</span>
+                                </button>
+                                <button type="button"
+                                    onclick="openModal({{ $k->id }}, '{{ addslashes($k->nama_kegiatan) }}', '{{ $namaBulan[$bulanKey] }} {{ $tahunKey }}', '{{ route('ketua-tim.assign-bulk', $k->id) }}', {{ $bulanKey }}, {{ $tahunKey }})"
                                     class="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
                                     Assign Mitra
                                 </button>
@@ -120,14 +146,50 @@
                             </div>
                         </div>
 
-                        {{-- Badge mitra --}}
+                        {{-- Daftar mitra terstruktur (Collapsible Table) --}}
                         @if($jumlahMitra > 0)
-                        <div class="flex flex-wrap gap-1.5 mt-3 pl-5">
-                            @foreach($mitraKegiatan as $km)
-                            <span class="px-2 py-0.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded-full font-mono">
-                                {{ $km->mitra->kode_mitra ?? '-' }}
-                            </span>
-                            @endforeach
+                        <div x-data="{ open: false }" class="mt-4">
+                            <button @click="open = !open" type="button" class="flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800 transition bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-lg border border-blue-200 shadow-sm focus:outline-none">
+                                <span x-text="open ? 'Sembunyikan Daftar Mitra' : 'Lihat Daftar Mitra ({{ $jumlahMitra }})'"></span>
+                                <svg class="w-4 h-4 transform transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            
+                            <div x-show="open" x-transition style="display:none;" class="mt-3">
+                                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-sm text-left whitespace-nowrap">
+                                            <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+                                                <tr>
+                                                    <th class="px-5 py-3.5 font-bold">Nama Mitra</th>
+                                                    <th class="px-5 py-3.5 font-bold w-32">Kode Mitra</th>
+                                                    <th class="px-5 py-3.5 font-bold w-48 text-right">Tanggal Deadline</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-gray-100">
+                                                @foreach($mitraKegiatan as $km)
+                                                <tr class="hover:bg-blue-50/30 transition">
+                                                    <td class="px-5 py-3 font-semibold text-gray-800">{{ $km->mitra->nama }}</td>
+                                                    <td class="px-5 py-3 font-mono text-[11px] text-gray-500">{{ $km->mitra->kode_mitra ?? '-' }}</td>
+                                                    <td class="px-5 py-3 text-right">
+                                                        @if(is_null($km->tanggal_deadline))
+                                                        <span class="inline-flex items-center gap-1.5 text-xs text-red-600 bg-red-50 px-2 py-1 rounded border border-red-100 font-medium">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                            Belum diset
+                                                        </span>
+                                                        @else
+                                                        <span class="inline-flex items-center gap-1.5 text-xs text-blue-700 font-medium">
+                                                            <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                                            {{ \Carbon\Carbon::parse($km->tanggal_deadline)->format('d M Y') }}
+                                                        </span>
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         @endif
                     </div>
@@ -249,6 +311,62 @@
     <div id="form-inputs"></div>
 </form>
 
+{{-- ═══════ MODAL IMPORT EXCEL ═══════ --}}
+<div id="modal-import" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden flex flex-col">
+        <div class="p-6 border-b border-gray-200 bg-gray-50 flex-shrink-0">
+            <div class="flex items-start justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Import Assign Mitra</h3>
+                    <p class="text-sm text-gray-500 mt-0.5" id="modal-import-subtitle">Kegiatan</p>
+                </div>
+                <button onclick="closeModalImport()" class="p-1 rounded-lg hover:bg-gray-200 text-gray-500 transition">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <form id="form-import" method="POST" enctype="multipart/form-data" class="flex flex-col">
+            @csrf
+            <div class="p-6 flex-1 overflow-y-auto">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-5 text-sm text-blue-800">
+                    <p class="font-bold mb-1">Langkah-langkah:</p>
+                    <ol class="list-decimal pl-4 space-y-1">
+                        <li>Unduh template Excel yang sudah terisi data seluruh mitra aktif.</li>
+                        <li>Isi kolom <strong>Tanggal Deadline</strong> hanya untuk mitra yang ditugaskan pada kegiatan ini. Format YYYY-MM-DD.</li>
+                        <li>Biarkan kosong atau hapus baris mitra yang tidak ikut kegiatan.</li>
+                        <li>Simpan dan unggah kembali file Excel tersebut di bawah ini.</li>
+                    </ol>
+                </div>
+
+                <div class="mb-5 flex justify-center">
+                    <a href="#" id="btn-download-template" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition">
+                        <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Unduh Template Excel
+                    </a>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Upload File Excel</label>
+                    <input type="file" name="file" accept=".xls,.xlsx,.csv" required
+                        class="block w-full text-sm text-gray-500
+                        file:mr-4 file:py-2 file:px-4
+                        file:rounded-full file:border-0
+                        file:text-sm file:font-semibold
+                        file:bg-blue-50 file:text-blue-700
+                        hover:file:bg-blue-100 cursor-pointer
+                        border border-gray-300 rounded-lg p-1">
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
+                <button type="button" onclick="closeModalImport()" class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Mulai Import</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @endsection
 
 @push('styles')
@@ -313,11 +431,24 @@ function openModal(kegiatanId, namaKegiatan, bulanTahun, url, bulan, tahun) {
     currentUrl = url;
     
     // Tentukan tanggal minimum (tanggal 1 di bulan kegiatan)
-    const minDateStr = tahun + '-' + String(bulan).padStart(2, '0') + '-01';
+    let minDateStr = tahun + '-' + String(bulan).padStart(2, '0') + '-01';
+    
+    // Khusus bulan September tahun sebelumnya, mulai dari 27 September
+    if (bulan === 9 && tahun === {{ $periode->tahun - 1 }}) {
+        minDateStr = tahun + '-09-27';
+    }
+    
+    const maxDateStr = '{{ $periode->tahun }}-09-26'; // Batas akhir AMS
     
     // Setel minDate untuk picker global dan semua baris
-    if(fpGlobal) fpGlobal.set('minDate', minDateStr);
-    Object.values(fpRows).forEach(fp => fp.set('minDate', minDateStr));
+    if(fpGlobal) {
+        fpGlobal.set('minDate', minDateStr);
+        fpGlobal.set('maxDate', maxDateStr);
+    }
+    Object.values(fpRows).forEach(fp => {
+        fp.set('minDate', minDateStr);
+        fp.set('maxDate', maxDateStr);
+    });
 
     const infoKegiatan = dataAssign[kegiatanId] || {};
     selectedMitra = new Set(Object.keys(infoKegiatan).map(Number));
@@ -517,6 +648,18 @@ function simpanAssign() {
         inputs.appendChild(inputDate);
     });
     form.submit();
+}
+
+function openModalImport(kegiatanId, namaKegiatan, urlTemplate, urlImport) {
+    document.getElementById('modal-import-subtitle').textContent = namaKegiatan;
+    document.getElementById('btn-download-template').href = urlTemplate;
+    document.getElementById('form-import').action = urlImport;
+    document.getElementById('modal-import').classList.remove('hidden');
+}
+
+function closeModalImport() {
+    document.getElementById('modal-import').classList.add('hidden');
+    document.getElementById('form-import').reset();
 }
 </script>
 @endpush

@@ -46,17 +46,16 @@
                             <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-wide">
                                 <span class="text-gray-600" x-text="k.kode + ' - ' + k.nama"></span>
                                 <div class="flex items-center gap-1">
-                                    <input type="number" min="0" max="100" step="1" 
+                                    <input type="number" min="0" max="100" step="0.01" 
                                         x-model.number="weights[k.kode]" 
                                         @input="normalizeWeights(k.kode)"
-                                        class="w-14 text-right px-2 py-0.5 text-blue-700 bg-blue-50 border border-blue-200 rounded outline-none focus:border-blue-500 font-bold text-xs"
+                                        class="w-16 text-right px-2 py-0.5 text-blue-700 bg-blue-50 border border-blue-200 rounded outline-none focus:border-blue-500 font-bold text-xs"
                                         title="Ketik angka bobot (0-100)">
                                     <span class="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">%</span>
                                 </div>
                             </div>
-                            <input type="range" min="0" max="100" step="1" 
+                            <input type="range" min="0" max="100" step="0.01" 
                                    x-model.number="weights[k.kode]" 
-
                                    @input="normalizeWeights(k.kode)"
                                    class="w-full h-1.5 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-blue-600">
                         </div>
@@ -66,10 +65,16 @@
                 <div class="mt-6 pt-4 border-t border-gray-100">
                     <div class="flex justify-between items-center text-sm">
                         <span class="text-gray-500 font-medium">Total Bobot:</span>
-                        <span :class="totalWeight == 100 ? 'text-emerald-600' : 'text-rose-600'" class="font-black text-xl" x-text="totalWeight + '%'"></span>
+                        <div class="flex items-center gap-3">
+                            <button x-show="Math.abs(totalWeight - 100) >= 0.01" @click="autoBalance()" 
+                                class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded text-[10px] font-bold uppercase transition">
+                                Seimbangkan (100%)
+                            </button>
+                            <span :class="Math.abs(totalWeight - 100) < 0.01 ? 'text-emerald-600' : 'text-rose-600'" class="font-black text-xl" x-text="totalWeight.toFixed(2) + '%'"></span>
+                        </div>
                     </div>
-                    <p x-show="totalWeight != 100" class="text-[10px] text-rose-500 mt-1 italic font-medium">
-                        * Total bobot harus 100% agar perhitungan valid.
+                    <p x-show="Math.abs(totalWeight - 100) >= 0.01" class="text-[10px] text-rose-500 mt-1 italic font-medium">
+                        * Total bobot saat ini <span x-text="totalWeight < 100 ? 'kurang' : 'lebih'"></span> dari 100%. Skor simulasi akan dihitung secara proporsional.
                     </p>
                 </div>
             </div>
@@ -167,68 +172,70 @@ function sensitivityAnalysis() {
         totalWeight: 100,
 
         init() {
-            // Konversi bobot 0.x ke persen 1-100
+            // Konversi bobot 0.x ke persen 1-100 dengan presisi 4 desimal
             for (let kode in this.initialWeights) {
-                this.weights[kode] = Math.round(this.initialWeights[kode] * 100);
+                this.weights[kode] = parseFloat((this.initialWeights[kode] * 100).toFixed(4));
             }
             this.calculateTotal();
         },
 
         resetWeights() {
             for (let kode in this.initialWeights) {
-                this.weights[kode] = Math.round(this.initialWeights[kode] * 100);
+                this.weights[kode] = parseFloat((this.initialWeights[kode] * 100).toFixed(4));
             }
             this.calculateTotal();
         },
 
         normalizeWeights(changedKode) {
-            let val = parseInt(this.weights[changedKode]);
-            if (isNaN(val)) return; // Jangan normalisasi jika input kosong/invalid
+            let val = parseFloat(this.weights[changedKode]);
+            if (isNaN(val)) return; 
             if (val > 100) { val = 100; this.weights[changedKode] = 100; }
             if (val < 0) { val = 0; this.weights[changedKode] = 0; }
 
+            // Hapus auto-adjust yang mengganggu, biarkan user menset slider sebebasnya
+            this.calculateTotal();
+        },
+
+        autoBalance() {
             let total = this.calculateTotal();
-            if (total === 100) return;
+            if (total === 0 || Math.abs(total - 100) < 0.01) return;
 
-            let remainingTotal = 100 - val;
-            let otherKriteria = this.kriteria.filter(k => k.kode !== changedKode);
-            let currentOtherTotal = otherKriteria.reduce((sum, k) => sum + parseInt(this.weights[k.kode]), 0);
-
-            if (currentOtherTotal === 0) {
-                // Jika semua nol, bagi rata sisa bobot
-                let avg = Math.floor(remainingTotal / otherKriteria.length);
-                otherKriteria.forEach(k => this.weights[k.kode] = avg);
-            } else {
-                // Proporsional adjustment
-                otherKriteria.forEach(k => {
-                    let prop = parseInt(this.weights[k.kode]) / currentOtherTotal;
-                    this.weights[k.kode] = Math.round(prop * remainingTotal);
-                });
+            let newWeights = {};
+            let newTotal = 0;
+            let keys = Object.keys(this.weights);
+            
+            for (let i = 0; i < keys.length - 1; i++) {
+                let k = keys[i];
+                let prop = parseFloat(this.weights[k]) / total;
+                newWeights[k] = parseFloat((prop * 100).toFixed(4));
+                newTotal += newWeights[k];
             }
-
-            // Final check to fix rounding errors
-            this.totalWeight = this.calculateTotal();
-            if (this.totalWeight !== 100) {
-                let diff = 100 - this.totalWeight;
-                this.weights[otherKriteria[0].kode] += diff;
-            }
-            this.totalWeight = this.calculateTotal();
+            
+            // Atasi selisih pembulatan di elemen terakhir agar pas 100%
+            let lastKey = keys[keys.length - 1];
+            newWeights[lastKey] = parseFloat((100 - newTotal).toFixed(4));
+            
+            this.weights = newWeights;
+            this.calculateTotal();
         },
 
         calculateTotal() {
             let sum = 0;
             for (let kode in this.weights) {
-                sum += parseInt(this.weights[kode]);
+                sum += parseFloat(this.weights[kode]);
             }
-            this.totalWeight = sum;
-            return sum;
+            this.totalWeight = parseFloat(sum.toFixed(4));
+            return this.totalWeight;
         },
 
         get simulatedData() {
+            let actualTotal = this.totalWeight === 0 ? 1 : this.totalWeight; // Mencegah division by zero
+
             let data = this.mitra.map(m => {
                 let score = 0;
                 for (let kode in this.weights) {
-                    let w = parseInt(this.weights[kode]) / 100;
+                    // Menggunakan proporsi bobot aktual terhadap total agar skor valid (0-1) meski total != 100
+                    let w = (parseFloat(this.weights[kode]) / actualTotal);
                     let u = m.utility[kode] || 0;
                     score += w * u;
                 }

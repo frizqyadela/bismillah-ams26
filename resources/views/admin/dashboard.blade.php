@@ -380,53 +380,44 @@
                 
                 <div class="grid grid-cols-1 gap-4 flex-1">
                     @php
-                        $kriteria = [
-                            'C1' => [
-                                'label' => 'C1 — Ketepatan Waktu', 
-                                'persen' => $biProgress['c1'], 
-                                'color' => 'blue', 
-                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>'
-                            ],
-                            'C2' => [
-                                'label' => 'C2 — Kualitas Data', 
-                                'persen' => $biProgress['c2'], 
-                                'color' => 'indigo', 
-                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04M12 2.944a11.955 11.955 0 01-8.618 3.04m17.236 0L12 21.056l-8.618-15.072"></path>'
-                            ],
-                            'C3' => [
-                                'label' => 'C3 — Sikap & Etika', 
-                                'persen' => $biProgress['c3'], 
-                                'color' => 'violet', 
-                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>'
-                            ],
-                            'C5' => [
-                                'label' => 'C5 — Administrasi', 
-                                'persen' => $biProgress['c5'], 
-                                'color' => 'emerald', 
-                                'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>'
-                            ],
+                        // Mapping statis agar Tailwind JIT bisa mendeteksi class-nya
+                        $colorClasses = [
+                            ['bg' => 'bg-blue-500', 'bgLight' => 'bg-blue-100', 'text' => 'text-blue-600', 'textDark' => 'text-blue-700', 'border' => 'border-blue-200/50', 'borderLight' => 'border-blue-100'],
+                            ['bg' => 'bg-indigo-500', 'bgLight' => 'bg-indigo-100', 'text' => 'text-indigo-600', 'textDark' => 'text-indigo-700', 'border' => 'border-indigo-200/50', 'borderLight' => 'border-indigo-100'],
+                            ['bg' => 'bg-violet-500', 'bgLight' => 'bg-violet-100', 'text' => 'text-violet-600', 'textDark' => 'text-violet-700', 'border' => 'border-violet-200/50', 'borderLight' => 'border-violet-100'],
+                            ['bg' => 'bg-emerald-500', 'bgLight' => 'bg-emerald-100', 'text' => 'text-emerald-600', 'textDark' => 'text-emerald-700', 'border' => 'border-emerald-200/50', 'borderLight' => 'border-emerald-100'],
+                            ['bg' => 'bg-amber-500', 'bgLight' => 'bg-amber-100', 'text' => 'text-amber-600', 'textDark' => 'text-amber-700', 'border' => 'border-amber-200/50', 'borderLight' => 'border-amber-100'],
+                            ['bg' => 'bg-rose-500', 'bgLight' => 'bg-rose-100', 'text' => 'text-rose-600', 'textDark' => 'text-rose-700', 'border' => 'border-rose-200/50', 'borderLight' => 'border-rose-100'],
+                            ['bg' => 'bg-teal-500', 'bgLight' => 'bg-teal-100', 'text' => 'text-teal-600', 'textDark' => 'text-teal-700', 'border' => 'border-teal-200/50', 'borderLight' => 'border-teal-100'],
+                            ['bg' => 'bg-cyan-500', 'bgLight' => 'bg-cyan-100', 'text' => 'text-cyan-600', 'textDark' => 'text-cyan-700', 'border' => 'border-cyan-200/50', 'borderLight' => 'border-cyan-100'],
                         ];
                     @endphp
                     
-                    @foreach($kriteria as $key => $k)
-                    <div class="p-4 bg-gray-50 border border-gray-100 rounded-xl flex flex-col justify-center transition-all hover:shadow-sm">
-                        <div class="flex justify-between items-center mb-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-{{ $k['color'] }}-100 flex items-center justify-center text-{{ $k['color'] }}-600 shadow-sm border border-{{ $k['color'] }}-200/50">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        {!! $k['icon'] !!}
-                                    </svg>
+                    @if(isset($kriteriaAktif) && $kriteriaAktif->isNotEmpty())
+                        @foreach($kriteriaAktif as $index => $k)
+                            @php
+                                $c = $colorClasses[$index % count($colorClasses)];
+                                $persen = $biProgress[$k->kode] ?? 0;
+                            @endphp
+                            <div class="p-4 bg-gray-50 border border-gray-100 rounded-xl flex flex-col justify-center transition-all hover:shadow-sm">
+                                <div class="flex justify-between items-center mb-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-xl {{ $c['bgLight'] }} flex items-center justify-center {{ $c['text'] }} shadow-sm border {{ $c['border'] }} font-black text-sm">
+                                            {{ $k->kode }}
+                                        </div>
+                                        <span class="text-sm font-bold text-gray-800 leading-tight">{{ $k->nama }}</span>
+                                    </div>
+                                    <span class="text-xs font-black {{ $c['textDark'] }} bg-white px-2.5 py-1 rounded-lg border {{ $c['borderLight'] }} shadow-sm">{{ $persen }}%</span>
                                 </div>
-                                <span class="text-sm font-bold text-gray-800 leading-tight">{{ $k['label'] }}</span>
+                                <div class="w-full bg-white rounded-full h-2.5 border border-gray-100 overflow-hidden shadow-inner">
+                                    <div class="{{ $c['bg'] }} h-full rounded-full transition-all duration-1000 shadow-[0_0_8px_rgba(0,0,0,0.05)]" 
+                                         style="width: {{ $persen }}%;"></div>
+                                </div>
                             </div>
-                            <span class="text-xs font-black text-{{ $k['color'] }}-700 bg-white px-2.5 py-1 rounded-lg border border-{{ $k['color'] }}-100 shadow-sm">{{ $k['persen'] }}%</span>
-                        </div>
-                        <div class="w-full bg-white rounded-full h-2.5 border border-gray-100 overflow-hidden shadow-inner">
-                            <div class="bg-{{ $k['color'] }}-500 h-full rounded-full transition-all duration-1000 shadow-[0_0_8px_rgba(0,0,0,0.05)]" 
-                                 style="width: {{ $k['persen'] }}%;"></div>
-                        </div>
-                    </div>
-                    @endforeach
+                        @endforeach
+                    @else
+                        <div class="text-center text-gray-400 py-4 text-sm italic">Belum ada kriteria yang dikonfigurasi.</div>
+                    @endif
                 </div>
             </div>
 
@@ -453,7 +444,7 @@
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h3 class="font-bold text-gray-900">Nilai Rata-rata per Tim</h3>
-                    <p class="text-xs text-gray-400 mt-0.5">Perbandingan rata-rata C1, C2, C3, C5 antar tim</p>
+                    <p class="text-xs text-gray-400 mt-0.5">Perbandingan rata-rata nilai kriteria antar tim</p>
                 </div>
                 <span class="px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider rounded-full">Bar Chart</span>
             </div>
@@ -520,19 +511,31 @@
 <script>
 @if($periode)
 
-@if($biNilaiPerTim->isNotEmpty())
+@if($biNilaiPerTim->isNotEmpty() && isset($kriteriaAktif) && $kriteriaAktif->isNotEmpty())
 // ── Chart Nilai Rata-rata per Tim (Bar grouped) ──────────────
 const timLabels = {!! json_encode($biNilaiPerTim->pluck('nama_tim')->map(fn($n) => strlen($n) > 25 ? substr($n,0,25).'…' : $n)) !!};
+const chartColors = ['#007BC5', '#79C142', '#F37A20']; // Biru, Hijau, Oranye BPS
+
+const timDatasets = [];
+let colorIndex = 0;
+@foreach($kriteriaAktif as $idx => $k)
+    // Hanya tampilkan kriteria manual di chart bar tim (opsional, bisa semua jika mau)
+    @if(str_starts_with($k->tipe_input, 'manual'))
+    timDatasets.push({
+        label: '{{ $k->kode }}',
+        data: {!! json_encode($biNilaiPerTim->pluck($k->kode)) !!},
+        backgroundColor: chartColors[colorIndex % chartColors.length],
+        borderRadius: 4
+    });
+    colorIndex++;
+    @endif
+@endforeach
+
 new Chart(document.getElementById('chartNilaiTim'), {
     type: 'bar',
     data: {
         labels: timLabels,
-       datasets: [
-    { label: 'C1', data: {!! json_encode($biNilaiPerTim->pluck('c1')) !!}, backgroundColor: '#3b82f6', borderRadius: 4 }, // Biru
-    { label: 'C2', data: {!! json_encode($biNilaiPerTim->pluck('c2')) !!}, backgroundColor: '#a855f7', borderRadius: 4 }, // Ungu
-    { label: 'C3', data: {!! json_encode($biNilaiPerTim->pluck('c3')) !!}, backgroundColor: '#f97316', borderRadius: 4 }, // Oranye
-    { label: 'C5', data: {!! json_encode($biNilaiPerTim->pluck('c5')) !!}, backgroundColor: '#84cc16', borderRadius: 4 }, // Hijau
-]
+        datasets: timDatasets
     },
     options: {
         responsive: true,
@@ -546,30 +549,40 @@ new Chart(document.getElementById('chartNilaiTim'), {
 });
 @endif
 
-@if($biRadarTop5->isNotEmpty())
+@if($biRadarTop5->isNotEmpty() && isset($kriteriaAktif) && $kriteriaAktif->isNotEmpty())
 // ── Radar Chart Top 5 Kandidat ───────────────────────────────
 const radarColors = [
     'rgba(59,130,246,0.2)', 'rgba(99,102,241,0.2)', 'rgba(168,85,247,0.2)',
     'rgba(236,72,153,0.2)', 'rgba(16,185,129,0.2)'
 ];
 const radarBorders = ['#3b82f6','#6366f1','#a855f7','#ec4899','#10b981'];
-const radarLabels = ['C1 Ketepatan', 'C2 Kualitas', 'C3 Sikap', 'C4 Kegiatan', 'C5 Administrasi'];
+
+const radarLabels = {!! json_encode($kriteriaAktif->map(fn($k) => $k->kode . ' ' . explode(' ', $k->nama)[0])) !!};
+
+const radarDatasets = {!! json_encode($biRadarTop5->map(function($k) use ($kriteriaAktif) { 
+    $dataPoint = [];
+    foreach($kriteriaAktif as $kriteria) {
+        $val = $k[$kriteria->kode] ?? 0;
+        $dataPoint[] = $val;
+    }
+    return [
+        'label' => '#'.$k['ranking'].' '.Str::limit($k['nama'], 18),
+        'data'  => $dataPoint,
+    ]; 
+})->values()) !!}.map((ds, i) => ({
+    ...ds,
+    backgroundColor: radarColors[i % radarColors.length],
+    borderColor: radarBorders[i % radarBorders.length],
+    borderWidth: 2,
+    pointRadius: 3,
+    pointBackgroundColor: radarBorders[i % radarBorders.length],
+}));
 
 new Chart(document.getElementById('chartRadar'), {
     type: 'radar',
     data: {
         labels: radarLabels,
-        datasets: {!! json_encode($biRadarTop5->map(function($k, $i) { return [
-            'label' => '#'.$k['ranking'].' '.Str::limit($k['nama'], 18),
-            'data'  => [$k['c1'], $k['c2'], $k['c3'], min($k['c4']*10, 100), $k['c5']],
-        ]; })->values()) !!}.map((ds, i) => ({
-            ...ds,
-            backgroundColor: radarColors[i],
-            borderColor: radarBorders[i],
-            borderWidth: 2,
-            pointRadius: 3,
-            pointBackgroundColor: radarBorders[i],
-        }))
+        datasets: radarDatasets
     },
     options: {
         responsive: true,

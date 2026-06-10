@@ -56,7 +56,7 @@
                     <svg class="w-5 h-5 text-green-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
                 </div>
                 <div>
-                    <p class="text-sm font-semibold text-gray-900">Nilai C1–C5 Kandidat</p>
+                    <p class="text-sm font-semibold text-gray-900">Nilai Kriteria Kandidat</p>
                     <p class="text-xs text-gray-400">Excel — semua nilai per kandidat</p>
                 </div>
             </a>

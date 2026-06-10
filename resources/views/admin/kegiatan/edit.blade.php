@@ -26,7 +26,7 @@
                 </label>
                 <input type="text" name="nama_kegiatan" value="{{ old('nama_kegiatan', $kegiatan->nama_kegiatan) }}"
                     class="w-full px-3 py-2 border {{ $errors->has('nama_kegiatan') ? 'border-red-400' : 'border-gray-300' }} rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                @error('nama_kegiatan') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                @error('nama_kegiatan') <p class="text-red-500 text-xs mt-1">{!! $message !!}</p> @enderror
             </div>
 
             <div class="grid grid-cols-2 gap-4">
@@ -49,10 +49,15 @@
                     <label class="block text-sm font-medium text-gray-700 mb-1">
                         Tahun <span class="text-red-500">*</span>
                     </label>
-                    <input type="number" name="tahun_kegiatan"
-                        value="{{ old('tahun_kegiatan', $kegiatan->tahun_kegiatan) }}"
-                        min="2020" max="2099"
+                    <select name="tahun_kegiatan"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="{{ $periode->tahun - 1 }}" {{ old('tahun_kegiatan', $kegiatan->tahun_kegiatan) == ($periode->tahun - 1) ? 'selected' : '' }}>
+                            {{ $periode->tahun - 1 }}
+                        </option>
+                        <option value="{{ $periode->tahun }}" {{ old('tahun_kegiatan', $kegiatan->tahun_kegiatan) == $periode->tahun ? 'selected' : '' }}>
+                            {{ $periode->tahun }}
+                        </option>
+                    </select>
                     @error('tahun_kegiatan') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>

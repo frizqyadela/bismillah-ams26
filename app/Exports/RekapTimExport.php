@@ -3,7 +3,7 @@ namespace App\Exports;
  
 use App\Models\Tim;
 use App\Models\Usulan;
-use App\Models\PenilaianTeknis;
+use App\Models\NilaiKriteriaManual;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -30,7 +30,10 @@ class RekapTimExport implements FromCollection, WithHeadings, WithStyles, WithTi
 
         return $timList->map(function($t, $idx) {
             $usulan      = Usulan::where('id_periode',$this->idPeriode)->where('id_tim',$t->id)->count();
-            $nilaiTerisi = PenilaianTeknis::where('id_periode',$this->idPeriode)->where('id_tim',$t->id)->count();
+            $nilaiTerisi = NilaiKriteriaManual::where('id_periode', $this->idPeriode)
+                ->where('id_tim', $t->id)
+                ->whereHas('kriteria', fn($q) => $q->where('tipe_input', 'manual_ketua'))
+                ->distinct('id_mitra')->count('id_mitra');
             
             // Ambil nama ketua dari relasi pimpinan periode tersebut
             $namaKetua   = $t->pimpinan->first()?->user?->nama ?? '-';

@@ -349,13 +349,13 @@
                             </div>
                             <div class="kriteria-utility">
                                 <div class="kriteria-utility-val">{{ number_format($k['utility'], 4) }}</div>
-                                <div class="kriteria-utility-lbl">Nilai Utilitas</div>
+                                <div class="kriteria-utility-lbl">Nilai Evaluasi</div>
                             </div>
                         </div>
 
                         <div class="kriteria-card-body">
                             <div class="calc-row">
-                                <div class="calc-chip">Utilitas: <span>{{ number_format($k['utility'], 4) }}</span></div>
+                                <div class="calc-chip">Nilai Evaluasi: <span>{{ number_format($k['utility'], 4) }}</span></div>
                                 <div class="calc-op">×</div>
                                 <div class="calc-chip">Bobot: <span>{{ number_format($k['bobot'], 4) }}</span></div>
                                 <div class="calc-op">=</div>

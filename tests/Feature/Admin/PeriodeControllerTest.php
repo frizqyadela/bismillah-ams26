@@ -24,6 +24,14 @@ class PeriodeControllerTest extends TestCase
             'status_aktif' => 1,
             'password' => bcrypt('password123') // Untuk pengujian reset data
         ]);
+
+        for ($i = 1; $i <= 5; $i++) {
+            \App\Models\Mitra::create([
+                'kode_mitra' => 'MIT-' . $i,
+                'nama' => 'Mitra ' . $i,
+                'status_aktif' => 1
+            ]);
+        }
     }
 
     #[Test]

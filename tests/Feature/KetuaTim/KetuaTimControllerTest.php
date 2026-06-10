@@ -13,6 +13,7 @@ use App\Models\FasePeriode;
 use App\Models\Usulan;
 use App\Models\DetailKegiatanMitra;
 use App\Models\DetailKegiatanTim;
+use App\Models\Kriteria;
 use PHPUnit\Framework\Attributes\Test;
 
 class KetuaTimControllerTest extends TestCase
@@ -22,6 +23,8 @@ class KetuaTimControllerTest extends TestCase
     protected $ketuaUser;
     protected $tim;
     protected $periodeAktif;
+    protected $kriteriaC2;
+    protected $kriteriaC3;
 
     protected function setUp(): void
     {
@@ -64,6 +67,27 @@ class KetuaTimControllerTest extends TestCase
             'fase' => '4',
             'tanggal_buka' => now()->subDays(5),
             'tanggal_tutup' => now()->addDays(5),
+        ]);
+
+        $this->kriteriaC2 = Kriteria::create([
+            'id_periode' => $this->periodeAktif->id,
+            'kode' => 'C2',
+            'nama' => 'Pemahaman IT',
+            'tipe_input' => 'manual_ketua',
+            'tipe_kriteria' => 'benefit',
+            'masuk_ahp' => 1,
+            'status_aktif' => 1,
+            'urutan' => 2
+        ]);
+        $this->kriteriaC3 = Kriteria::create([
+            'id_periode' => $this->periodeAktif->id,
+            'kode' => 'C3',
+            'nama' => 'Komunikasi',
+            'tipe_input' => 'manual_ketua',
+            'tipe_kriteria' => 'benefit',
+            'masuk_ahp' => 1,
+            'status_aktif' => 1,
+            'urutan' => 3
         ]);
     }
 
@@ -202,14 +226,14 @@ class KetuaTimControllerTest extends TestCase
             'nilai' => [
                 [
                     'id_mitra' => $mitra->id,
-                    'c2' => 80,
-                    'c3' => 90
+                    $this->kriteriaC2->id => 80,
+                    $this->kriteriaC3->id => 90
                 ]
             ]
         ]);
 
         $response->assertSessionHas('error');
-        $this->assertDatabaseMissing('penilaian_teknis', [
+        $this->assertDatabaseMissing('nilai_kriteria_manuals', [
             'id_mitra' => $mitra->id
         ]);
     }
@@ -235,19 +259,26 @@ class KetuaTimControllerTest extends TestCase
             'nilai' => [
                 [
                     'id_mitra' => $mitra->id,
-                    'c2' => 85,
-                    'c3' => 90
+                    $this->kriteriaC2->id => 85,
+                    $this->kriteriaC3->id => 90
                 ]
             ]
         ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseHas('penilaian_teknis', [
+        $this->assertDatabaseHas('nilai_kriteria_manuals', [
             'id_periode' => $this->periodeAktif->id,
             'id_tim' => $this->tim->id,
             'id_mitra' => $mitra->id,
-            'c2' => 85,
-            'c3' => 90
+            'id_kriteria' => $this->kriteriaC2->id,
+            'nilai' => 85
+        ]);
+        $this->assertDatabaseHas('nilai_kriteria_manuals', [
+            'id_periode' => $this->periodeAktif->id,
+            'id_tim' => $this->tim->id,
+            'id_mitra' => $mitra->id,
+            'id_kriteria' => $this->kriteriaC3->id,
+            'nilai' => 90
         ]);
     }
 }

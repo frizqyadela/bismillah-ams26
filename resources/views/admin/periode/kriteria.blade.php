@@ -60,8 +60,8 @@
                                 {{ $k->tipe_input === 'otomatis'      ? 'bg-green-100 text-green-700' :
                                    ($k->tipe_input === 'semi_otomatis' ? 'bg-amber-100 text-amber-700' :
                                    ($k->tipe_input === 'manual_ketua'  ? 'bg-blue-100 text-blue-700'  : 'bg-yellow-100 text-yellow-700')) }}">
-                                {{ $k->tipe_input === 'otomatis'       ? 'Otomatis penuh (C4)' :
-                                   ($k->tipe_input === 'semi_otomatis'  ? 'Semi-otomatis (C1)' :
+                                {{ $k->tipe_input === 'otomatis'       ? 'Otomatis penuh' :
+                                   ($k->tipe_input === 'semi_otomatis'  ? 'Semi-otomatis' :
                                    ($k->tipe_input === 'manual_ketua'   ? 'Manual – Ketua Tim' : 'Manual – Tim Keuangan')) }}
                             </span>
                             @if($k->masuk_ahp)
@@ -168,10 +168,10 @@
                     <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Input <span class="text-red-500">*</span></label>
                     <select name="tipe_input" id="tipe_input" onchange="handleTipeInput(this.value)"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="manual_ketua">Manual – Ketua Tim (C2, C3)</option>
-                        <option value="manual_keuangan">Manual – Tim Keuangan (C5)</option>
-                        <option value="semi_otomatis">Semi-otomatis – sistem hitung dari tanggal (C1)</option>
-                        <option value="otomatis">Otomatis penuh – sistem hitung dari database (C4)</option>
+                        <option value="manual_ketua">Manual – Dinilai oleh Ketua Tim</option>
+                        <option value="manual_keuangan">Manual – Dinilai oleh Tim Keuangan</option>
+                        <option value="semi_otomatis">Semi-otomatis – Hitung berdasar Keterlambatan Hari</option>
+                        <option value="otomatis">Otomatis penuh – Hitung dari rekam jejak Kegiatan Mitra</option>
                     </select>
                     <div id="info-tipe" class="mt-2 text-xs rounded-lg px-3 py-2 bg-blue-50 text-blue-800 border border-blue-200">
                         Ketua Tim menginput nilai C2/C3 langsung di form penilaian (skala 1–100).
@@ -282,10 +282,10 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Input <span class="text-red-500">*</span></label>
                         <select name="tipe_input" id="edit_tipe_input" onchange="handleEditTipeInput(this.value)"
                             class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="manual_ketua">Manual – Ketua Tim (C2, C3)</option>
-                            <option value="manual_keuangan">Manual – Tim Keuangan (C5)</option>
-                            <option value="semi_otomatis">Semi-otomatis – sistem hitung dari tanggal (C1)</option>
-                            <option value="otomatis">Otomatis penuh – sistem hitung dari database (C4)</option>
+                            <option value="manual_ketua">Manual – Dinilai oleh Ketua Tim</option>
+                            <option value="manual_keuangan">Manual – Dinilai oleh Tim Keuangan</option>
+                            <option value="semi_otomatis">Semi-otomatis – Hitung berdasar Keterlambatan Hari</option>
+                            <option value="otomatis">Otomatis penuh – Hitung dari rekam jejak Kegiatan Mitra</option>
                         </select>
                     </div>
                     <div>
@@ -361,10 +361,10 @@
 @push('scripts')
 <script>
 const tipeInfoMap = {
-    'manual_ketua':    'Ketua Tim menginput nilai langsung di form penilaian (skala 1–100). Contoh: C2 (Kualitas Data), C3 (Sikap).',
-    'manual_keuangan': 'Tim Keuangan menginput nilai langsung di form penilaian (skala 1–100). Contoh: C5 (Administrasi).',
-    'semi_otomatis':   'Ketua Tim menginput tanggal deadline dan tanggal pengumpulan dokumen per mitra. Sistem menghitung nilai otomatis: 100 – (hari telat × {poin}), minimal 0. Contoh: C1 (Ketepatan Waktu).',
-    'otomatis':        'Nilai dihitung murni oleh sistem tanpa input apapun dari pengguna. Dihitung dari COUNT keikutsertaan mitra di kegiatan. Contoh: C4 (Jumlah Kegiatan).',
+    'manual_ketua':    'Ketua Tim menginput nilai langsung di form penilaian (skala 1–100).',
+    'manual_keuangan': 'Tim Keuangan menginput nilai langsung di form penilaian (skala 1–100).',
+    'semi_otomatis':   'Sistem menghitung keterlambatan. Ketua Tim menginput tanggal pengumpulan. Rumus: 100 – (hari telat × {poin}), minimal 0.',
+    'otomatis':        'Nilai dihitung murni oleh sistem tanpa input manual. Saat ini menggunakan logika: jumlah keikutsertaan mitra di kegiatan BPS.',
 };
 
 const kriteriaPresets = {

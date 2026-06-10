@@ -11,6 +11,7 @@ use App\Models\Mitra;
 use App\Models\Usulan;
 use App\Models\FasePeriode;
 use App\Models\HasilSmart;
+use App\Models\Kriteria;
 use PHPUnit\Framework\Attributes\Test;
 
 class TimKeuanganControllerTest extends TestCase
@@ -21,6 +22,7 @@ class TimKeuanganControllerTest extends TestCase
     protected $periodeAktif;
     protected $tim;
     protected $mitra;
+    protected $kriteriaC5;
 
     protected function setUp(): void
     {
@@ -64,6 +66,17 @@ class TimKeuanganControllerTest extends TestCase
             'id_mitra' => $this->mitra->id,
             'dikunci' => 1
         ]);
+        
+        $this->kriteriaC5 = Kriteria::create([
+            'id_periode' => $this->periodeAktif->id,
+            'kode' => 'C5',
+            'nama' => 'Sikap',
+            'tipe_input' => 'manual_keuangan',
+            'tipe_kriteria' => 'benefit',
+            'masuk_ahp' => 1,
+            'status_aktif' => 1,
+            'urutan' => 5
+        ]);
     }
 
     #[Test]
@@ -75,17 +88,18 @@ class TimKeuanganControllerTest extends TestCase
                 [
                     'id_mitra' => $this->mitra->id,
                     'id_tim' => $this->tim->id,
-                    'c5' => 95
+                    $this->kriteriaC5->id => 95
                 ]
             ]
         ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseHas('penilaian_administrasi', [
+        $this->assertDatabaseHas('nilai_kriteria_manuals', [
             'id_periode' => $this->periodeAktif->id,
             'id_tim' => $this->tim->id,
             'id_mitra' => $this->mitra->id,
-            'c5' => 95
+            'id_kriteria' => $this->kriteriaC5->id,
+            'nilai' => 95
         ]);
     }
 
@@ -99,7 +113,7 @@ class TimKeuanganControllerTest extends TestCase
             'nilai_akhir' => 0.850,
             'ranking' => 1,
             'detail_raw' => '[]',
-            'detail_utility' => '[]',
+            'detail_evaluasi' => '[]',
         ]);
 
         // Karena kita set withoutExceptionHandling(), jika ada validasi/error kita harus catch
@@ -115,14 +129,14 @@ class TimKeuanganControllerTest extends TestCase
                 [
                     'id_mitra' => $this->mitra->id,
                     'id_tim' => $this->tim->id,
-                    'c5' => 100
+                    $this->kriteriaC5->id => 100
                 ]
             ]
         ]);
 
         $response->assertSessionHas('error');
-        $this->assertDatabaseMissing('penilaian_administrasi', [
-            'c5' => 100
+        $this->assertDatabaseMissing('nilai_kriteria_manuals', [
+            'nilai' => 100
         ]);
     }
 }

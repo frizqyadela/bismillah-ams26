@@ -81,7 +81,7 @@
 
 {{-- Header --}}
 <div class="bg-gradient-to-r from-[#002b6a] to-[#2E75B6] rounded-xl p-6 text-white shadow-lg">
-    <h1 class="text-2xl font-bold mb-1">📝 Input Nilai Teknis (C1, C2, C3)</h1>
+    <h1 class="text-2xl font-bold mb-1">📝 Input Nilai Teknis </h1>
     <p class="text-blue-100 text-sm">Input nilai untuk 5 kandidat terbaik yang telah dinominasikan</p>
     <div class="flex flex-wrap items-center justify-between gap-4 mt-3">
         <div class="flex flex-wrap items-center gap-4 text-blue-100 text-sm">
@@ -127,6 +127,25 @@
         </p>
     </div>
 </div>
+{{-- Panduan Rubrik --}}
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
+    <button type="button" onclick="togglePanduan()"
+        class="w-full flex items-center justify-between p-5 hover:bg-gray-50 transition text-left">
+        <h2 class="text-base font-bold text-gray-900">📖 Panduan Pengisian Nilai</h2>
+        <svg id="icon-panduan" class="w-5 h-5 text-gray-400 transition-transform rotate-[-90deg]" fill="currentColor" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+    </button>
+    <div id="panduan-content" class="hidden border-t border-gray-200 p-5 space-y-4">
+        @foreach($kriteria->whereIn('tipe_input', ['manual_ketua', 'semi_otomatis'])->sortBy('urutan') as $k)
+        <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
+            <h3 class="font-bold text-[#002b6a] mb-2">{{ $k->kode }} — {{ $k->nama }}:</h3>
+            <div class="text-sm text-gray-700 whitespace-pre-line">
+                {!! $k->rubrik ?? 'Belum ada panduan khusus untuk kriteria ini.' !!}
+            </div>
+        </div>
+        @endforeach
+    </div>
+</div>
+
 
 {{-- Tabel Input Nilai --}}
 <form action="{{ route('ketua-tim.simpan-nilai') }}" method="POST" id="form-nilai" class="mt-6">
@@ -137,81 +156,87 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="text-left py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-10">No</th>
-                        <th class="text-left py-4 px-4 font-semibold text-gray-700 border-r border-gray-100">Nama Mitra</th>
-
-                        {{-- C1 --}}
-                        <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
-                            <div class="flex items-center justify-center gap-1">
-                                C1 — Ket. Waktu
-                                <button type="button" onclick="toggleTooltip('tt-c1')"
-                                    class="text-gray-400 hover:text-gray-600">
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-                                </button>
-                            </div>
-                            <div class="text-xs text-green-600 font-normal">(otomatis)</div>
-                            <div id="tt-c1" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
-                                {!! $kriteria->where('kode', 'C1')->first()->rubrik ?? 'Dihitung otomatis.' !!}
+                        <th class="text-left py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 cursor-pointer hover:bg-gray-100 transition group select-none" onclick="toggleSortNama()">
+                            <div class="flex items-center gap-1">
+                                NAMA MITRA
+                                <span id="sort-icon" class="text-gray-300 group-hover:text-blue-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                                </span>
                             </div>
                         </th>
 
-                        {{-- C2 --}}
-                        <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
-                            <div class="flex items-center justify-center gap-1">
-                                C2 — Kual. Data
-                                <button type="button" onclick="toggleTooltip('tt-c2')"
-                                    class="text-gray-400 hover:text-gray-600">
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-                                </button>
-                            </div>
-                            <div class="text-xs text-gray-400 font-normal">(1–100)</div>
-                            <div id="tt-c2" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
-                                {!! $kriteria->where('kode', 'C2')->first()->rubrik ?? 'Input nilai 1-100' !!}
-                            </div>
-                        </th>
-
-                        {{-- C3 --}}
-                        <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
-                            <div class="flex items-center justify-center gap-1">
-                                C3 — Sikap
-                                <button type="button" onclick="toggleTooltip('tt-c3')"
-                                    class="text-gray-400 hover:text-gray-600">
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-                                </button>
-                            </div>
-                            <div class="text-xs text-gray-400 font-normal">(1–100)</div>
-                            <div id="tt-c3" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
-                                {!! $kriteria->where('kode', 'C3')->first()->rubrik ?? 'Input nilai 1-100' !!}
-                            </div>
-                        </th>
-
-                        {{-- C4 --}}
-                        <th class="text-center py-4 px-4 font-semibold text-gray-700 w-32">
-                            <div class="flex items-center justify-center gap-1">
-                                C4 — Jml Kegiatan
-                                <button type="button" onclick="toggleTooltip('tt-c4')"
-                                    class="text-gray-400 hover:text-gray-600">
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-                                </button>
-                            </div>
-                            <div class="text-xs text-gray-400 font-normal">(otomatis)</div>
-                            <div id="tt-c4" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
-                                Dihitung otomatis dari jumlah kegiatan survei yang diikuti mitra
-                            </div>
-                        </th>
+                        @php $kriteriaList = $kriteria->sortBy('urutan'); @endphp
+                        @foreach($kriteriaList as $k)
+                            @if($k->kode === 'C1')
+                                {{-- C1 --}}
+                                <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
+                                    <div class="flex items-center justify-center gap-1">
+                                        C1 — Ket. Waktu
+                                        <button type="button" onclick="toggleTooltip('tt-c1')"
+                                            class="text-gray-400 hover:text-gray-600">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="text-xs text-green-600 font-normal">(otomatis)</div>
+                                    <div id="tt-c1" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
+                                        {!! $k->rubrik ?? 'Dihitung otomatis.' !!}
+                                    </div>
+                                </th>
+                            @elseif($k->kode === 'C4')
+                                {{-- C4 --}}
+                                <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-32">
+                                    <div class="flex items-center justify-center gap-1">
+                                        C4 — Jml Kegiatan
+                                        <button type="button" onclick="toggleTooltip('tt-c4')"
+                                            class="text-gray-400 hover:text-gray-600">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="text-xs text-gray-400 font-normal">(otomatis)</div>
+                                    <div id="tt-c4" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal">
+                                        Dihitung otomatis dari jumlah kegiatan survei yang diikuti mitra
+                                    </div>
+                                </th>
+                            @elseif($k->tipe_input === 'manual_ketua')
+                                {{-- Generic Manual Criteria --}}
+                                <th class="text-center py-4 px-4 font-semibold text-gray-700 border-r border-gray-100 w-36">
+                                    <div class="flex items-center justify-center gap-1">
+                                        {{ $k->kode }} — {{ substr($k->nama, 0, 10) }}{{ strlen($k->nama) > 10 ? '.' : '' }}
+                                        <button type="button" onclick="toggleTooltip('tt-{{ strtolower($k->kode) }}')"
+                                            class="text-gray-400 hover:text-gray-600">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="text-xs text-gray-400 font-normal">(1–100)</div>
+                                    <div id="tt-{{ strtolower($k->kode) }}" class="hidden text-xs text-left bg-gray-800 text-white p-2 rounded mt-1 font-normal whitespace-pre-line">
+                                        {!! $k->rubrik ?? 'Input nilai 1-100' !!}
+                                    </div>
+                                </th>
+                            @endif
+                        @endforeach
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="table-body">
                     @foreach($kandidat as $idx => $u)
                     @php
-                        $nm = $nilaiAda[$u->id_mitra] ?? null;
+                        $nm_list = $nilaiAda[$u->id_mitra] ?? collect();
                         $c4 = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
                                 ->where('id_tim', $tim->id)
                                 ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
                                 ->count();
-                        $sudahDiisi = $nm && $nm->c1 && $nm->c2 && $nm->c3;
+                        
+                        $manualKriterias = $kriteria->where('tipe_input', 'manual_ketua');
+                        $semuaDiisi = true;
+                        foreach($manualKriterias as $k) {
+                            if(!$nm_list->where('id_kriteria', $k->id)->first()) {
+                                $semuaDiisi = false;
+                                break;
+                            }
+                        }
+                        $sudahDiisi = $semuaDiisi && $manualKriterias->count() > 0;
                     @endphp
                     <input type="hidden" name="nilai[{{ $idx }}][id_mitra]" value="{{ $u->id_mitra }}">
-                    <tr class="{{ $idx % 2 == 0 ? 'bg-white' : 'bg-gray-50' }} border-b border-gray-100 hover:bg-blue-50/30 transition">
+                    <tr class="bg-white even:bg-gray-50 border-b border-gray-100 hover:bg-blue-50/30 transition sortable-row" data-nama="{{ strtolower($u->mitra->nama) }}">
                         <td class="py-4 px-4 text-gray-500 text-sm border-r border-gray-100">{{ $idx+1 }}</td>
                         <td class="py-4 px-4 border-r border-gray-100">
                             <div class="flex items-center gap-2">
@@ -228,60 +253,59 @@
                             </div>
                         </td>
 
-                        {{-- Kolom Nilai C1 --}}
-                        <td class="py-4 px-4 text-center border-r border-gray-100">
-                            @php
-                                $kmsC1 = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
-                                    ->where('id_tim', $tim->id)
-                                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                                    ->get();
-                                $c1Values = $kmsC1->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
-                                $c1Auto = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : null;
-                            @endphp
-                            
-                            @if($c1Auto !== null)
-                                <button type="button" onclick="openC1Detail({{ $u->id_mitra }}, '{{ addslashes($u->mitra->nama) }}')"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-bold transition
-                                {{ $c1Auto >= 80 ? 'bg-green-100 text-green-700 hover:bg-green-200' : ($c1Auto >= 50 ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200' : 'bg-red-100 text-red-700 hover:bg-red-200') }}">
-                                    {{ $c1Auto }}
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                                </button>
-                                <div class="text-xs text-gray-400 mt-1">Rata-rata {{ $c1Values->count() }} kegiatan</div>
-                            @else
-                                <a href="{{ route('ketua-tim.pengumpulan') }}"
-                                    class="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-orange-800 font-medium">
-                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
-                                    Isi deadline dulu
-                                </a>
+                        @foreach($kriteriaList as $k)
+                            @if($k->kode === 'C1')
+                                <td class="py-4 px-4 text-center border-r border-gray-100">
+                                    @php
+                                        $kmsC1 = \App\Models\DetailKegiatanMitra::where('id_mitra', $u->id_mitra)
+                                            ->where('id_tim', $tim->id)
+                                            ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+                                            ->get();
+                                        $c1Values = $kmsC1->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
+                                        $c1Auto = $c1Values->isNotEmpty() ? round($c1Values->avg(), 1) : null;
+                                    @endphp
+                                    
+                                    @if($c1Auto !== null)
+                                        <button type="button" onclick="openC1Detail({{ $u->id_mitra }}, '{{ addslashes($u->mitra->nama) }}')"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-bold transition
+                                        {{ $c1Auto >= 80 ? 'bg-green-100 text-green-700 hover:bg-green-200' : ($c1Auto >= 50 ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200' : 'bg-red-100 text-red-700 hover:bg-red-200') }}">
+                                            {{ $c1Auto }}
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                                        </button>
+                                        <div class="text-xs text-gray-400 mt-1">Rata-rata {{ $c1Values->count() }} kegiatan</div>
+                                    @else
+                                        <a href="{{ route('ketua-tim.pengumpulan') }}"
+                                            class="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-orange-800 font-medium">
+                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                                            Isi deadline dulu
+                                        </a>
+                                    @endif
+                                </td>
+                            @elseif($k->kode === 'C4')
+                                <td class="py-4 px-4 text-center border-r border-gray-100">
+                                    <button type="button"
+                                        onclick="openC4Detail({{ $u->id_mitra }}, '{{ addslashes($u->mitra->nama) }}')"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold hover:bg-blue-200 transition">
+                                        {{ $c4 }}
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                                    </button>
+                                </td>
+                            @elseif($k->tipe_input === 'manual_ketua')
+                                @php
+                                    $nItem = $nm_list->where('id_kriteria', $k->id)->first();
+                                    $val = $nItem ? $nItem->nilai : '';
+                                @endphp
+                                <td class="py-4 px-4 text-center border-r border-gray-100">
+                                    <input type="number" name="nilai[{{ $idx }}][{{ $k->id }}]" 
+                                        value="{{ old("nilai.{$idx}.{$k->id}", $val) }}"
+                                        {{ $isReadOnly ? 'disabled' : '' }}
+                                        min="1" max="100" step="0.01"
+                                        placeholder="0"
+                                        class="w-20 px-2 py-2 border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                                        {{ $isReadOnly ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'border-gray-300' }}">
+                                </td>
                             @endif
-                        </td>
-
-                        <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c2]" 
-                                value="{{ old("nilai.$idx.c2", $nm?->c2) }}"
-                                {{ $isReadOnly ? 'disabled' : '' }}
-                                min="1" max="100" step="0.01"
-                                placeholder="0"
-                                class="w-20 px-2 py-2 border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-                                {{ $isReadOnly ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'border-gray-300' }}">
-                        </td>
-                        <td class="py-4 px-4 text-center border-r border-gray-100">
-                            <input type="number" name="nilai[{{ $idx }}][c3]" 
-                                value="{{ old("nilai.$idx.c3", $nm?->c3) }}"
-                                {{ $isReadOnly ? 'disabled' : '' }}
-                                min="1" max="100" step="0.01"
-                                placeholder="0"
-                                class="w-20 px-2 py-2 border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-                                {{ $isReadOnly ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'border-gray-300' }}">
-                        </td>
-                        <td class="py-4 px-4 text-center">
-                            <button type="button"
-                                onclick="openC4Detail({{ $u->id_mitra }}, '{{ addslashes($u->mitra->nama) }}')"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold hover:bg-blue-200 transition">
-                                {{ $c4 }}
-                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                            </button>
-                        </td>
+                        @endforeach
                     </tr>
                     @endforeach
                 </tbody>
@@ -316,24 +340,6 @@
     </div>
 </form>
 
-{{-- Panduan Rubrik --}}
-<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
-    <button type="button" onclick="togglePanduan()"
-        class="w-full flex items-center justify-between p-5 hover:bg-gray-50 transition text-left">
-        <h2 class="text-base font-bold text-gray-900">📖 Panduan Pengisian Nilai</h2>
-        <svg id="icon-panduan" class="w-5 h-5 text-gray-400 transition-transform rotate-[-90deg]" fill="currentColor" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
-    </button>
-    <div id="panduan-content" class="hidden border-t border-gray-200 p-5 space-y-4">
-        @foreach($kriteria->whereIn('tipe_input', ['manual_ketua', 'semi_otomatis'])->sortBy('urutan') as $k)
-        <div class="bg-gray-50 rounded-lg p-4 border border-gray-100">
-            <h3 class="font-bold text-[#002b6a] mb-2">{{ $k->kode }} — {{ $k->nama }}:</h3>
-            <div class="text-sm text-gray-700 whitespace-pre-line">
-                {!! $k->rubrik ?? 'Belum ada panduan khusus untuk kriteria ini.' !!}
-            </div>
-        </div>
-        @endforeach
-    </div>
-</div>
 
 @endif
 </div>
@@ -563,6 +569,40 @@ function togglePanduan() {
     const icon    = document.getElementById('icon-panduan');
     content.classList.toggle('hidden');
     icon.style.transform = content.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+}
+
+let sortDirection = -1; // -1 default, first click makes it 1 (asc)
+
+function toggleSortNama() {
+    const tbody = document.getElementById('table-body');
+    const rows = Array.from(tbody.getElementsByClassName('sortable-row'));
+    const icon = document.getElementById('sort-icon');
+
+    // Ubah arah
+    sortDirection = sortDirection * -1;
+
+    rows.sort((a, b) => {
+        let valA = a.getAttribute('data-nama');
+        let valB = b.getAttribute('data-nama');
+        
+        let compare = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        return compare * sortDirection;
+    });
+
+    // Kosongkan tbody dan masukkan kembali row yang sudah di-sort
+    rows.forEach(row => tbody.appendChild(row));
+
+    // Perbarui penomoran urut (kolom pertama) agar tetap 1, 2, 3...
+    rows.forEach((row, index) => {
+        row.querySelector('td:first-child').textContent = index + 1;
+    });
+
+    // Update icon
+    if (sortDirection === 1) {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path></svg>';
+    } else {
+        icon.innerHTML = '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path></svg>';
+    }
 }
 </script>
 @endpush
