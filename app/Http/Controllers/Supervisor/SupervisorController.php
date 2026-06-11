@@ -326,10 +326,10 @@ class SupervisorController extends Controller
         $periodeList = Periode::whereIn('status', ['aktif', 'selesai'])
                             ->orderBy('tahun', 'desc')->get();
  
-        $tahunDipilih = request('tahun');
+        $periodeDipilih = request('periode_id');
  
         $periodeQuery = Periode::whereIn('status', ['aktif', 'selesai'])
-                            ->when($tahunDipilih, fn($q) => $q->where('tahun', $tahunDipilih))
+                            ->when($periodeDipilih, fn($q) => $q->where('id', $periodeDipilih))
                             ->orderBy('tahun', 'desc')->get();
  
         $riwayat = collect();
@@ -343,7 +343,7 @@ class SupervisorController extends Controller
             }
         }
  
-        return view('supervisor.riwayat', compact('periodeList', 'riwayat', 'tahunDipilih'));
+        return view('supervisor.riwayat', compact('periodeList', 'riwayat', 'periodeDipilih'));
     }
  
     public function cetakRiwayat(Periode $periode)

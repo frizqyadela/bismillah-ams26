@@ -10,16 +10,16 @@
         <p class="text-gray-500 text-sm mt-1">Arsip mitra teladan terpilih tiap tahun</p>
     </div>
 
-    {{-- Filter tahun --}}
+    {{-- Filter Periode --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
         <form method="GET" action="{{ route('admin.riwayat.index') }}" class="flex flex-wrap gap-3 items-center">
-            <label class="text-sm font-medium text-gray-700">Filter Tahun:</label>
-            <select name="tahun"
+            <label class="text-sm font-medium text-gray-700">Filter Periode:</label>
+            <select name="periode_id"
                 class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">Semua Tahun</option>
+                <option value="">Semua Periode</option>
                 @foreach($periodeList as $p)
-                <option value="{{ $p->tahun }}" {{ $tahunDipilih == $p->tahun ? 'selected' : '' }}>
-                    AMS {{ $p->tahun }}
+                <option value="{{ $p->id }}" {{ $periodeDipilih == $p->id ? 'selected' : '' }}>
+                    {{ $p->nama_periode ?: 'AMS ' . $p->tahun }}
                 </option>
                 @endforeach
             </select>
@@ -27,7 +27,7 @@
                 class="px-4 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
                 Tampilkan
             </button>
-            @if($tahunDipilih)
+            @if($periodeDipilih)
             <a href="{{ route('admin.riwayat.index') }}"
                class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
                 Reset
@@ -46,7 +46,7 @@
                     <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
                 </div>
                 <div>
-                    <h2 class="text-lg font-bold text-white">Anugrah Mitra Statistik {{ $periode->tahun }}</h2>
+                    <h2 class="text-lg font-bold text-white">{{ $periode->nama_periode ?: 'Anugrah Mitra Statistik ' . $periode->tahun }}</h2>
                     <p class="text-blue-200 text-xs">{{ $teladan->count() }} mitra teladan terpilih</p>
                 </div>
             </div>

@@ -226,7 +226,7 @@
 
                     <p class="cert-label">Sertifikat Penghargaan</p>
                     <h1 class="cert-title">Mitra<br>Teladan</h1>
-                    <p class="cert-subtitle">Anugerah Mitra Statistik {{ $periode->tahun }}</p>
+                    <p class="cert-subtitle">{{ $periode->nama_periode ?: 'Anugrah Mitra Statistik ' . $periode->tahun }}</p>
 
                     <p class="cert-given">Diberikan kepada:</p>
                     <h2 class="cert-name">{{ $konfirmasi->mitra->nama }}</h2>
@@ -243,7 +243,7 @@
                         <div>
                             <div class="cert-achievement-rank">Peringkat {{ $konfirmasi->ranking_final }} dari 5</div>
                             <div class="cert-achievement-label">Top 5 Mitra Teladan</div>
-                            <div class="cert-achievement-period">Periode AMS Tahun {{ $periode->tahun }}</div>
+                            <div class="cert-achievement-period">Periode {{ $periode->nama_periode ?: 'AMS Tahun ' . $periode->tahun }}</div>
                         </div>
                     </div>
                 </div>
@@ -326,7 +326,7 @@
             <p class="p2-subtitle">
                 Breakdown kriteria metode SMART untuk
                 <span>{{ $konfirmasi->mitra->nama }}</span>
-                &mdash; Periode {{ $periode->tahun }}
+                &mdash; {{ $periode->nama_periode ?: 'Periode ' . $periode->tahun }}
             </p>
 
             <div class="kriteria-grid">

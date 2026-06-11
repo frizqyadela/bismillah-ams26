@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Resmi AMS {{ $periode->tahun }} — BPS Kota Padang</title>
+    <title>Laporan Resmi {{ $periode->nama_periode ?: 'AMS ' . $periode->tahun }} — BPS Kota Padang</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; font-size: 11px; color: #111; }
@@ -125,14 +125,14 @@
 
     {{-- Judul --}}
     <h2 class="judul-laporan">Laporan Hasil Anugrah Mitra Statistik (AMS)</h2>
-    <h3>Periode {{ $periode->tahun }} — BPS Kota Padang</h3>
+    <h3>{{ $periode->nama_periode ?: 'Periode ' . $periode->tahun }} — BPS Kota Padang</h3>
 
     {{-- Info AHP --}}
     <div class="info-box">
         <div class="info-grid">
             <div class="info-item">
                 <p>Periode</p>
-                <p>AMS {{ $periode->tahun }}</p>
+                <p>{{ $periode->nama_periode ?: 'AMS ' . $periode->tahun }}</p>
             </div>
             <div class="info-item">
                 <p>Metode</p>

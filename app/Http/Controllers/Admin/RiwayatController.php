@@ -15,11 +15,11 @@ class RiwayatController extends Controller
                               ->orderBy('tahun', 'desc')
                               ->get();
  
-        $tahunDipilih = $request->tahun;
+        $periodeDipilih = $request->periode_id;
  
         // Ambil semua periode yang relevan
         $periodeQuery = Periode::whereIn('status', ['aktif', 'selesai'])
-                               ->when($tahunDipilih, fn($q) => $q->where('tahun', $tahunDipilih))
+                               ->when($periodeDipilih, fn($q) => $q->where('id', $periodeDipilih))
                                ->orderBy('tahun', 'desc')
                                ->get();
  
@@ -38,6 +38,6 @@ class RiwayatController extends Controller
             }
         }
  
-        return view('admin.riwayat.index', compact('periodeList', 'riwayat', 'tahunDipilih'));
+        return view('admin.riwayat.index', compact('periodeList', 'riwayat', 'periodeDipilih'));
     }
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Semua Sertifikat — AMS {{ $periode->tahun }}</title>
+    <title>Cetak Semua Sertifikat — {{ $periode->nama_periode ?: 'AMS ' . $periode->tahun }}</title>
 
     {{-- Google Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,7 +200,7 @@
 <body>
 
     <div class="toolbar">
-        <span class="toolbar-title">🎓 Cetak Semua Sertifikat — AMS {{ $periode->tahun }} ({{ $sertifikatData->count() }} Mitra)</span>
+        <span class="toolbar-title">🎓 Cetak Semua Sertifikat — {{ $periode->nama_periode ?: 'AMS ' . $periode->tahun }} ({{ $sertifikatData->count() }} Mitra)</span>
         <a href="{{ route('admin.laporan.index') }}" class="btn btn-ghost">← Kembali</a>
         <button onclick="window.print()" class="btn btn-primary">🖨 Cetak / Save PDF</button>
     </div>
@@ -233,7 +233,7 @@
                         </div>
                         <p class="cert-label">Sertifikat Penghargaan</p>
                         <h1 class="cert-title">Mitra<br>Teladan</h1>
-                        <p class="cert-subtitle">Anugerah Mitra Statistik {{ $periode->tahun }}</p>
+                        <p class="cert-subtitle">{{ $periode->nama_periode ?: 'Anugrah Mitra Statistik ' . $periode->tahun }}</p>
                         <p class="cert-given">Diberikan kepada:</p>
                         <h2 class="cert-name">{{ $k->mitra->nama }}</h2>
                         <p class="cert-id">Kode Mitra: {{ $k->mitra->kode_mitra }}</p>
@@ -242,7 +242,7 @@
                             <div>
                                 <div class="cert-achievement-rank">Peringkat {{ $k->ranking_final }} dari 5</div>
                                 <div class="cert-achievement-label">Top 5 Mitra Teladan</div>
-                                <div class="cert-achievement-period">Periode AMS Tahun {{ $periode->tahun }}</div>
+                                <div class="cert-achievement-period">Periode {{ $periode->nama_periode ?: 'AMS Tahun ' . $periode->tahun }}</div>
                             </div>
                         </div>
                     </div>
@@ -301,7 +301,7 @@
                 </div>
                 
                 <h2 class="p2-title">Rincian Penilaian</h2>
-                <p class="p2-subtitle">Breakdown kriteria metode SMART untuk <span>{{ $k->mitra->nama }}</span> &mdash; Periode {{ $periode->tahun }}</p>
+                <p class="p2-subtitle">Breakdown kriteria metode SMART untuk <span>{{ $k->mitra->nama }}</span> &mdash; {{ $periode->nama_periode ?: 'Periode ' . $periode->tahun }}</p>
                 
                 <div class="kriteria-grid">
                     @foreach ($breakdown as $b)
