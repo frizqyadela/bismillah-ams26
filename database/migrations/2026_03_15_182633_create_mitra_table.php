@@ -6,9 +6,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('mitra', function (Blueprint $table) {
-            $table->id();
+            $table->string('kode_mitra', 20)->primary();
             $table->string('nama', 100);
-            $table->string('sobat_id', 20)->unique()->comment('Kode unik mitra dari sistem BPS');
             $table->string('no_hp', 20)->nullable();
             $table->text('alamat')->nullable();
             $table->boolean('status_aktif')->default(true);

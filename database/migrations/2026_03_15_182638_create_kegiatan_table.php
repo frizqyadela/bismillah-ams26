@@ -6,8 +6,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('kegiatan', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('id_periode')->constrained('periode')->cascadeOnDelete();
+            $table->uuid('id_kegiatan')->primary();
+            $table->uuid('id_periode');
+            $table->foreign('id_periode')->references('id_periode')->on('periode')->cascadeOnDelete();
             $table->string('nama_kegiatan', 150);
             $table->date('tanggal_mulai');
             $table->date('tanggal_selesai');

@@ -4,12 +4,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
- 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+  
 class Tim extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, HasUuids;
  
     protected $table = 'tim';
+    protected $primaryKey = 'id_tim';
     protected $fillable = ['nama_tim'];
  
     // Relasi ke pimpinan_tim (dinamis per periode)
@@ -26,7 +28,7 @@ class Tim extends Model
         $periodeAktif = Periode::where('status', 'aktif')->first();
         if (!$periodeAktif) return null;
 
-        $pimpinan = $this->pimpinan()->where('id_periode', $periodeAktif->id)->first();
+        $pimpinan = $this->pimpinan()->where('id_periode', $periodeAktif->id_periode)->first();
         return $pimpinan ? $pimpinan->user : null;
     }
  
@@ -51,7 +53,7 @@ class Tim extends Model
     // Mitra yang pernah dipakai tim ini (via detail_kegiatan_mitra)
     public function riwayatMitra()
     {
-        return $this->belongsToMany(Mitra::class, 'detail_kegiatan_mitra', 'id_tim', 'id_mitra')
+        return $this->belongsToMany(Mitra::class, 'detail_kegiatan_mitra', 'id_tim', 'kode_mitra')
                     ->distinct();
     }
 

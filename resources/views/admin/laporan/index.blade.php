@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Ranking & Laporan')
-
+ 
 @section('content')
 <div class="space-y-6">
-
+ 
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Ranking & Laporan</h1>
         <p class="text-gray-500 text-sm mt-1">
@@ -15,21 +15,21 @@
             @endif
         </p>
     </div>
-
+ 
     @if(session('success'))
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         {{ session('success') }}
     </div>
     @endif
-
+ 
     {{-- KONDISI 1: JIKA BELUM ADA PERIODE ATAU MASIH DRAFT --}}
     @if(!$periode || $periode->status === 'draft')
         <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg text-sm flex items-center gap-3">
             <svg class="w-5 h-5 text-yellow-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-2h2v2h-2zm0-4V7h2v6h-2z"/></svg>
             <span>Belum ada hasil perhitungan. Periode saat ini masih berstatus <strong>Draf</strong> atau belum dibuat.</span>
         </div>
-
+ 
     {{-- KONDISI 2: PERIODE SUDAH AKTIF TAPI BELUM HITUNG SMART --}}
     @elseif($hasil->isEmpty())
         <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
@@ -41,16 +41,16 @@
                 Ke Monitoring Nilai →
             </a>
         </div>
-
+ 
     {{-- KONDISI 3: HASIL SUDAH ADA (TAMPILKAN TOMBOL EKSPOR & TABEL) --}}
     @else
-
+ 
     {{-- Tombol ekspor --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
         <h2 class="font-bold text-gray-900 mb-4">📥 Ekspor Laporan</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-
-            <a href="{{ route('admin.laporan.export-nilai', ['periode_id' => $periode->id]) }}"
+ 
+            <a href="{{ route('admin.laporan.export-nilai', ['periode_id' => $periode->id_periode]) }}"
                class="flex items-center gap-3 p-4 border border-green-200 rounded-xl hover:bg-green-50 transition group">
                 <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-green-200 transition">
                     <svg class="w-5 h-5 text-green-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -60,8 +60,8 @@
                     <p class="text-xs text-gray-400">Excel — semua nilai per kandidat</p>
                 </div>
             </a>
-
-            <a href="{{ route('admin.laporan.export-ranking', ['periode_id' => $periode->id]) }}"
+ 
+            <a href="{{ route('admin.laporan.export-ranking', ['periode_id' => $periode->id_periode]) }}"
                class="flex items-center gap-3 p-4 border border-blue-200 rounded-xl hover:bg-blue-50 transition group">
                 <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-blue-200 transition">
                     <svg class="w-5 h-5 text-blue-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -71,8 +71,8 @@
                     <p class="text-xs text-gray-400">Excel — ranking lengkap semua finalis</p>
                 </div>
             </a>
-
-            <a href="{{ route('admin.laporan.export-rekap-tim', ['periode_id' => $periode->id]) }}"
+ 
+            <a href="{{ route('admin.laporan.export-rekap-tim', ['periode_id' => $periode->id_periode]) }}"
                class="flex items-center gap-3 p-4 border border-purple-200 rounded-xl hover:bg-purple-50 transition group">
                 <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-purple-200 transition">
                     <svg class="w-5 h-5 text-purple-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -82,8 +82,8 @@
                     <p class="text-xs text-gray-400">Excel — progres tiap tim</p>
                 </div>
             </a>
-
-            <a href="{{ route('admin.laporan.export-kegiatan', ['periode_id' => $periode->id]) }}"
+ 
+            <a href="{{ route('admin.laporan.export-kegiatan', ['periode_id' => $periode->id_periode]) }}"
                class="flex items-center gap-3 p-4 border border-orange-200 rounded-xl hover:bg-orange-50 transition group">
                 <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-orange-200 transition">
                     <svg class="w-5 h-5 text-orange-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -93,8 +93,8 @@
                     <p class="text-xs text-gray-400">Excel — daftar kegiatan tiap mitra</p>
                 </div>
             </a>
-
-            <a href="{{ route('admin.laporan.export-pdf', ['periode_id' => $periode->id]) }}" target="_blank"
+ 
+            <a href="{{ route('admin.laporan.export-pdf', ['periode_id' => $periode->id_periode]) }}" target="_blank"
                class="flex items-center gap-3 p-4 border border-red-200 rounded-xl hover:bg-red-50 transition group">
                 <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-red-200 transition">
                     <svg class="w-5 h-5 text-red-700" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
@@ -104,16 +104,16 @@
                     <p class="text-xs text-gray-400">PDF — kop surat + tanda tangan</p>
                 </div>
             </a>
-
+ 
         </div>
     </div>
-
+ 
     {{-- Top 5 Teladan + Tombol Cetak Sertifikat --}}
     @if($teladan->count() > 0)
     <div>
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h2 class="text-base font-bold text-gray-900">🏆 Mitra Teladan Terpilih</h2>
-            <a href="{{ route('admin.sertifikat.cetak-semua', $periode->id) }}"
+            <a href="{{ route('admin.sertifikat.cetak-semua', $periode->id_periode) }}"
                target="_blank"
                class="inline-flex items-center gap-2 px-4 py-2 bg-[#002b6a] text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition shadow-sm">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
@@ -123,11 +123,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
             @foreach($teladan as $t)
             @php 
-                $hs = \App\Models\HasilSmart::where('id_periode',$periode->id)->where('id_mitra',$t->id_mitra)->first(); 
+                $hs = \App\Models\HasilSmart::where('id_periode',$periode->id_periode)->where('kode_mitra',$t->kode_mitra)->first(); 
                 $isOverrideCard = false;
                 $rankAsliCard = 0;
                 if($hs) {
-                    $rankAsliCard = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $t->id_mitra) + 1;
+                    $rankAsliCard = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->kode_mitra == $t->kode_mitra) + 1;
                     $isOverrideCard = $rankAsliCard != $t->ranking_final;
                 }
             @endphp
@@ -150,7 +150,7 @@
                     </div>
                 </div>
                 @endif
-
+ 
                 <div class="text-2xl mb-1">
                     {{ $t->ranking_final == 1 ? '🥇' : ($t->ranking_final == 2 ? '🥈' : ($t->ranking_final == 3 ? '🥉' : '#'.$t->ranking_final)) }}
                 </div>
@@ -159,7 +159,7 @@
                 @if($hs)
                 <p class="text-base font-bold text-blue-700 mt-2">{{ round($hs->nilai_akhir, 4) }}</p>
                 @endif
-                <a href="{{ route('admin.sertifikat.cetak', [$periode->id, $t->id_mitra]) }}"
+                <a href="{{ route('admin.sertifikat.cetak', [$periode->id_periode, $t->kode_mitra]) }}"
                    target="_blank"
                    class="mt-3 flex items-center justify-center gap-1.5 w-full px-2 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-[#002b6a] hover:text-white hover:border-[#002b6a] transition group-hover/card:shadow-sm">
                     <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
@@ -170,7 +170,7 @@
         </div>
     </div>
     @endif
-
+ 
     {{-- Tabel ranking lengkap --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
         <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
@@ -196,16 +196,16 @@
                         $detail = json_decode($h->detail_raw, true) ?? [];
                         
                         $daftarTim = \App\Models\Usulan::with('tim')
-                            ->where('id_periode', $periode->id)
-                            ->where('id_mitra', $h->id_mitra)
+                            ->where('id_periode', $periode->id_periode)
+                            ->where('kode_mitra', $h->kode_mitra)
                             ->get()
                             ->pluck('tim.nama_tim')
                             ->filter()
                             ->unique();
                             
-                        $isTeladan = $teladan->where('id_mitra', $h->id_mitra)->isNotEmpty();
-
-                        $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $h->id_mitra) + 1;
+                        $isTeladan = $teladan->where('kode_mitra', $h->kode_mitra)->isNotEmpty();
+ 
+                        $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->kode_mitra == $h->kode_mitra) + 1;
                         $isOverride = $rankAsli != $h->ranking;
                         
                         // LANGSUNG AMBIL DARI KOLOM catatan_override DI DATABASE hasil_smart
@@ -261,7 +261,7 @@
                                 @endforelse
                             </div>
                         </td>
-
+ 
                         @foreach($kriteria as $k)
                         <td class="px-3 py-3 text-center text-sm text-gray-700">{{ $detail[$k->kode] ?? '—' }}</td>
                         @endforeach
@@ -277,7 +277,7 @@
             </table>
         </div>
     </div>
-
+ 
     @endif
 </div>
 @endsection

@@ -76,10 +76,10 @@
                     <div class="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-48 overflow-y-auto">
                         @foreach($timList as $tim)
                         @php
-                            $checked = in_array($tim->id, old('tim_ids', $assignedTimIds));
+                            $checked = in_array($tim->id_tim, old('tim_ids', $assignedTimIds));
                         @endphp
                         <label class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer {{ $checked ? 'bg-indigo-50' : '' }}">
-                            <input type="checkbox" name="tim_ids[]" value="{{ $tim->id }}"
+                            <input type="checkbox" name="tim_ids[]" value="{{ $tim->id_tim }}"
                                 {{ $checked ? 'checked' : '' }}
                                 class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                             <div>

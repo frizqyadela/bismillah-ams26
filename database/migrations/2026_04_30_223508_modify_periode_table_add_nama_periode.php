@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::table('periode', function (Blueprint $table) {
             $table->dropUnique(['tahun']);
-            $table->string('nama_periode')->after('id')->nullable();
+            $table->string('nama_periode')->after('id_periode')->nullable();
         });
 
         // Isi nama_periode lama dengan "AMS {tahun}" agar tidak null

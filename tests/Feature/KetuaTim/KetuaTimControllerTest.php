@@ -12,7 +12,6 @@ use App\Models\Kegiatan;
 use App\Models\FasePeriode;
 use App\Models\Usulan;
 use App\Models\DetailKegiatanMitra;
-use App\Models\DetailKegiatanTim;
 use App\Models\Kriteria;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -37,40 +36,39 @@ class KetuaTimControllerTest extends TestCase
         ]);
 
         $this->tim = Tim::create([
-            'nama_tim' => 'Tim Pengujian',
-            'id_ketua_tim' => $this->ketuaUser->id
+            'nama_tim' => 'Tim Pengujian'
         ]);
 
         $this->periodeAktif = Periode::create([
             'nama_periode' => 'Periode 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => User::factory()->create(['role' => 'admin'])->id
+            'id_admin' => User::factory()->create(['role' => 'admin'])->id_user
         ]);
         
         \App\Models\PimpinanTim::create([
-            'id_user' => $this->ketuaUser->id,
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
+            'id_user' => $this->ketuaUser->id_user,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
         ]);
         
         // Buat fase 3 dan 4 agar fitur berjalan
         FasePeriode::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'fase' => '3',
             'tanggal_buka' => now()->addDays(5),
             'tanggal_tutup' => now()->addDays(10),
         ]);
         
         FasePeriode::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'fase' => '4',
             'tanggal_buka' => now()->subDays(5),
             'tanggal_tutup' => now()->addDays(5),
         ]);
 
         $this->kriteriaC2 = Kriteria::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'kode' => 'C2',
             'nama' => 'Pemahaman IT',
             'tipe_input' => 'manual_ketua',
@@ -80,7 +78,7 @@ class KetuaTimControllerTest extends TestCase
             'urutan' => 2
         ]);
         $this->kriteriaC3 = Kriteria::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'kode' => 'C3',
             'nama' => 'Komunikasi',
             'tipe_input' => 'manual_ketua',
@@ -95,12 +93,12 @@ class KetuaTimControllerTest extends TestCase
     public function ia_bisa_menandai_mitra_di_kegiatan()
     {
         $kegiatan = Kegiatan::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'nama_kegiatan' => 'Sensus A',
             'bulan' => 7,
             'tahun_kegiatan' => 2026
         ]);
-        $kegiatan->tim()->attach($this->tim->id);
+        $kegiatan->tim()->attach($this->tim->id_tim);
 
         $mitra = Mitra::create([
             'kode_mitra' => 'MIT-001',
@@ -108,15 +106,15 @@ class KetuaTimControllerTest extends TestCase
             'status_aktif' => 1
         ]);
 
-        $response = $this->actingAs($this->ketuaUser)->post(route('ketua-tim.tandai-mitra', $kegiatan->id), [
-            'id_mitra' => $mitra->id
+        $response = $this->actingAs($this->ketuaUser)->post(route('ketua-tim.tandai-mitra', $kegiatan->id_kegiatan), [
+            'id_mitra' => $mitra->kode_mitra
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('detail_kegiatan_mitra', [
-            'id_kegiatan' => $kegiatan->id,
-            'id_mitra' => $mitra->id,
-            'id_tim' => $this->tim->id
+            'id_kegiatan' => $kegiatan->id_kegiatan,
+            'kode_mitra' => $mitra->kode_mitra,
+            'id_tim' => $this->tim->id_tim
         ]);
     }
 
@@ -130,15 +128,15 @@ class KetuaTimControllerTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->ketuaUser)->post(route('ketua-tim.simpan-usulan'), [
-            'id_mitra' => $mitra->id,
+            'id_mitra' => $mitra->kode_mitra,
             'alasan_pengusulan' => 'Kinerja sangat baik'
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('usulan', [
-            'id_periode' => $this->periodeAktif->id,
-            'id_mitra' => $mitra->id,
-            'id_tim' => $this->tim->id
+            'id_periode' => $this->periodeAktif->id_periode,
+            'kode_mitra' => $mitra->kode_mitra,
+            'id_tim' => $this->tim->id_tim
         ]);
     }
 
@@ -153,9 +151,9 @@ class KetuaTimControllerTest extends TestCase
                 'status_aktif' => 1
             ]);
             Usulan::create([
-                'id_periode' => $this->periodeAktif->id,
-                'id_tim' => $this->tim->id,
-                'id_mitra' => $mitra->id,
+                'id_periode' => $this->periodeAktif->id_periode,
+                'id_tim' => $this->tim->id_tim,
+                'kode_mitra' => $mitra->kode_mitra,
             ]);
         }
 
@@ -167,13 +165,13 @@ class KetuaTimControllerTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->ketuaUser)->post(route('ketua-tim.simpan-usulan'), [
-            'id_mitra' => $mitra6->id,
+            'id_mitra' => $mitra6->kode_mitra,
             'alasan_pengusulan' => 'Bagus'
         ]);
 
         $response->assertSessionHas('error');
         $this->assertDatabaseMissing('usulan', [
-            'id_mitra' => $mitra6->id
+            'kode_mitra' => $mitra6->kode_mitra
         ]);
     }
 
@@ -187,9 +185,9 @@ class KetuaTimControllerTest extends TestCase
                 'status_aktif' => 1
             ]);
             Usulan::create([
-                'id_periode' => $this->periodeAktif->id,
-                'id_tim' => $this->tim->id,
-                'id_mitra' => $mitra->id,
+                'id_periode' => $this->periodeAktif->id_periode,
+                'id_tim' => $this->tim->id_tim,
+                'kode_mitra' => $mitra->kode_mitra,
             ]);
         }
 
@@ -197,8 +195,8 @@ class KetuaTimControllerTest extends TestCase
 
         $response->assertRedirect(route('ketua-tim.nilai'));
         
-        $usulanDikunci = Usulan::where('id_periode', $this->periodeAktif->id)
-            ->where('id_tim', $this->tim->id)
+        $usulanDikunci = Usulan::where('id_periode', $this->periodeAktif->id_periode)
+            ->where('id_tim', $this->tim->id_tim)
             ->where('dikunci', 1)
             ->count();
             
@@ -216,25 +214,25 @@ class KetuaTimControllerTest extends TestCase
         
         // Usulan tidak dikunci (dikunci = 0)
         Usulan::create([
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
-            'id_mitra' => $mitra->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
+            'kode_mitra' => $mitra->kode_mitra,
             'dikunci' => 0 
         ]);
 
         $response = $this->actingAs($this->ketuaUser)->post(route('ketua-tim.simpan-nilai'), [
             'nilai' => [
                 [
-                    'id_mitra' => $mitra->id,
-                    $this->kriteriaC2->id => 80,
-                    $this->kriteriaC3->id => 90
+                    'id_mitra' => $mitra->kode_mitra,
+                    $this->kriteriaC2->id_kriteria => 80,
+                    $this->kriteriaC3->id_kriteria => 90
                 ]
             ]
         ]);
 
         $response->assertSessionHas('error');
         $this->assertDatabaseMissing('nilai_kriteria_manuals', [
-            'id_mitra' => $mitra->id
+            'kode_mitra' => $mitra->kode_mitra
         ]);
     }
 
@@ -249,35 +247,35 @@ class KetuaTimControllerTest extends TestCase
         
         // Usulan dikunci
         Usulan::create([
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
-            'id_mitra' => $mitra->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
+            'kode_mitra' => $mitra->kode_mitra,
             'dikunci' => 1 
         ]);
 
         $response = $this->actingAs($this->ketuaUser)->post(route('ketua-tim.simpan-nilai'), [
             'nilai' => [
                 [
-                    'id_mitra' => $mitra->id,
-                    $this->kriteriaC2->id => 85,
-                    $this->kriteriaC3->id => 90
+                    'id_mitra' => $mitra->kode_mitra,
+                    $this->kriteriaC2->id_kriteria => 85,
+                    $this->kriteriaC3->id_kriteria => 90
                 ]
             ]
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('nilai_kriteria_manuals', [
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
-            'id_mitra' => $mitra->id,
-            'id_kriteria' => $this->kriteriaC2->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
+            'kode_mitra' => $mitra->kode_mitra,
+            'id_kriteria' => $this->kriteriaC2->id_kriteria,
             'nilai' => 85
         ]);
         $this->assertDatabaseHas('nilai_kriteria_manuals', [
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
-            'id_mitra' => $mitra->id,
-            'id_kriteria' => $this->kriteriaC3->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
+            'kode_mitra' => $mitra->kode_mitra,
+            'id_kriteria' => $this->kriteriaC3->id_kriteria,
             'nilai' => 90
         ]);
     }

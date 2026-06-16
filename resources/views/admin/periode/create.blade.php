@@ -75,7 +75,7 @@
                         </p>
                     </div>
                 </div>
-                <input type="hidden" name="id_periode_asal" value="{{ $periodeSebelumnya->id }}">
+                <input type="hidden" name="id_periode_asal" value="{{ $periodeSebelumnya->id_periode }}">
  
                 {{-- Daftar kriteria yang akan disalin --}}
                 <div class="flex flex-wrap gap-2 pl-7">

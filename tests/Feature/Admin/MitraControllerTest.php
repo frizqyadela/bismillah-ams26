@@ -109,12 +109,12 @@ class MitraControllerTest extends TestCase
             'status_aktif' => 1
         ];
 
-        $response = $this->actingAs($this->adminUser)->put(route('admin.mitra.update', $mitra->id), $updateData);
+        $response = $this->actingAs($this->adminUser)->put(route('admin.mitra.update', $mitra->kode_mitra), $updateData);
 
         $response->assertRedirect(route('admin.mitra.index'));
         
         $this->assertDatabaseHas('mitra', [
-            'id' => $mitra->id,
+            'kode_mitra' => $mitra->kode_mitra,
             'nama' => 'Nama Baru Diperbarui'
         ]);
     }
@@ -131,13 +131,13 @@ class MitraControllerTest extends TestCase
             'status_aktif' => 1
         ]);
 
-        $response = $this->actingAs($this->adminUser)->delete(route('admin.mitra.destroy', $mitra->id));
+        $response = $this->actingAs($this->adminUser)->delete(route('admin.mitra.destroy', $mitra->kode_mitra));
 
         $response->assertRedirect(route('admin.mitra.index'));
 
         // Pastikan di database terhapus (atau tercatat sebagai soft delete di kolom deleted_at)
         $this->assertSoftDeleted('mitra', [
-            'id' => $mitra->id
+            'kode_mitra' => $mitra->kode_mitra
         ]);
     }
 }

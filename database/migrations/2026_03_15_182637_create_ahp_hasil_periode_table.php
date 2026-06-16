@@ -6,8 +6,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('ahp_hasil_periode', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('id_periode')->unique()->constrained('periode')->cascadeOnDelete();
+            $table->uuid('id_ahp_hasil_periode')->primary();
+            $table->uuid('id_periode')->unique();
+            $table->foreign('id_periode')->references('id_periode')->on('periode')->cascadeOnDelete();
             $table->decimal('lambda_max', 10, 6);
             $table->decimal('ci', 10, 6);
             $table->decimal('cr', 10, 6);

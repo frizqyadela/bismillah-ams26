@@ -10,6 +10,10 @@ class Mitra extends Model
     use HasFactory, SoftDeletes;
  
     protected $table = 'mitra';
+    protected $primaryKey = 'kode_mitra';
+    public $incrementing = false;
+    protected $keyType = 'string';
+
     protected $fillable = [
         'kode_mitra', 'nama', 'posisi', 'tempat_lahir', 'tanggal_lahir',
         'jenis_kelamin', 'pendidikan', 'pekerjaan_lain',
@@ -24,31 +28,31 @@ class Mitra extends Model
     // Relasi ke detail_kegiatan_mitra
     public function kegiatanMitra()
     {
-        return $this->hasMany(DetailKegiatanMitra::class, 'id_mitra');
+        return $this->hasMany(DetailKegiatanMitra::class, 'kode_mitra', 'kode_mitra');
     }
  
     // Relasi ke usulan
     public function usulan()
     {
-        return $this->hasMany(Usulan::class, 'id_mitra');
+        return $this->hasMany(Usulan::class, 'kode_mitra', 'kode_mitra');
     }
  
     // Relasi ke nilai kriteria manual
     public function nilaiKriteriaManuals()
     {
-        return $this->hasMany(NilaiKriteriaManual::class, 'id_mitra');
+        return $this->hasMany(NilaiKriteriaManual::class, 'kode_mitra', 'kode_mitra');
     }
  
     // Relasi ke hasil smart
     public function hasilSmart()
     {
-        return $this->hasMany(HasilSmart::class, 'id_mitra');
+        return $this->hasMany(HasilSmart::class, 'kode_mitra', 'kode_mitra');
     }
  
     // Relasi ke konfirmasi teladan
     public function konfirmasiTeladan()
     {
-        return $this->hasMany(KonfirmasiTeladan::class, 'id_mitra');
+        return $this->hasMany(KonfirmasiTeladan::class, 'kode_mitra', 'kode_mitra');
     }
  
     // Hitung C4 untuk periode tertentu

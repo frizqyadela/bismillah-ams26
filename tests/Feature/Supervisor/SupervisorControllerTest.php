@@ -32,7 +32,7 @@ class SupervisorControllerTest extends TestCase
             'nama_periode' => 'Periode 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => User::factory()->create(['role' => 'admin'])->id
+            'id_admin' => User::factory()->create(['role' => 'admin'])->id_user
         ]);
 
         $this->mitras = collect();
@@ -45,8 +45,8 @@ class SupervisorControllerTest extends TestCase
             $this->mitras->push($mitra);
 
             HasilSmart::create([
-                'id_periode' => $this->periodeAktif->id,
-                'id_mitra' => $mitra->id,
+                'id_periode' => $this->periodeAktif->id_periode,
+                'kode_mitra' => $mitra->kode_mitra,
                 'nilai_akhir' => (100 - $i) / 100, // 0.99, 0.98, ...
                 'ranking' => $i,
                 'detail_raw' => '[]',
@@ -62,7 +62,7 @@ class SupervisorControllerTest extends TestCase
 
         $response->assertRedirect(route('supervisor.ranking'));
         
-        $jumlahKonfirmasi = KonfirmasiTeladan::where('id_periode', $this->periodeAktif->id)
+        $jumlahKonfirmasi = KonfirmasiTeladan::where('id_periode', $this->periodeAktif->id_periode)
             ->where('status_teladan', true)
             ->count();
             
@@ -76,15 +76,15 @@ class SupervisorControllerTest extends TestCase
         $mitra2 = $this->mitras[1]; // Ranking 2
 
         $response = $this->actingAs($this->supervisorUser)->post(route('supervisor.override'), [
-            'id_mitra_diganti' => $mitra1->id,
-            'id_mitra_baru' => $mitra2->id,
+            'id_mitra_diganti' => $mitra1->kode_mitra,
+            'id_mitra_baru' => $mitra2->kode_mitra,
             'catatan' => 'Pertimbangan khusus dari pimpinan'
         ]);
 
         $response->assertRedirect(route('supervisor.ranking'));
 
-        $hasil1 = HasilSmart::where('id_mitra', $mitra1->id)->first();
-        $hasil2 = HasilSmart::where('id_mitra', $mitra2->id)->first();
+        $hasil1 = HasilSmart::where('kode_mitra', $mitra1->kode_mitra)->first();
+        $hasil2 = HasilSmart::where('kode_mitra', $mitra2->kode_mitra)->first();
 
         $this->assertEquals(2, $hasil1->ranking);
         $this->assertEquals(1, $hasil2->ranking);
@@ -97,11 +97,11 @@ class SupervisorControllerTest extends TestCase
         // Set sudah konfirmasi
         foreach ($this->mitras as $idx => $mitra) {
             KonfirmasiTeladan::create([
-                'id_periode' => $this->periodeAktif->id,
-                'id_mitra' => $mitra->id,
+                'id_periode' => $this->periodeAktif->id_periode,
+                'kode_mitra' => $mitra->kode_mitra,
                 'ranking_final' => $idx + 1,
                 'status_teladan' => true,
-                'id_konfirmator' => $this->supervisorUser->id,
+                'id_konfirmator' => $this->supervisorUser->id_user,
             ]);
         }
 
@@ -109,15 +109,15 @@ class SupervisorControllerTest extends TestCase
         $mitra2 = $this->mitras[1];
 
         $response = $this->actingAs($this->supervisorUser)->post(route('supervisor.override'), [
-            'id_mitra_diganti' => $mitra1->id,
-            'id_mitra_baru' => $mitra2->id,
+            'id_mitra_diganti' => $mitra1->kode_mitra,
+            'id_mitra_baru' => $mitra2->kode_mitra,
             'catatan' => 'Telat swap'
         ]);
 
         $response->assertSessionHas('error');
         
         // Ranking tetap
-        $hasil1 = HasilSmart::where('id_mitra', $mitra1->id)->first();
+        $hasil1 = HasilSmart::where('kode_mitra', $mitra1->kode_mitra)->first();
         $this->assertEquals(1, $hasil1->ranking);
     }
 }

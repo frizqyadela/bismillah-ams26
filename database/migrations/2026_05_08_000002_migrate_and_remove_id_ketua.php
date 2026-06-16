@@ -23,8 +23,8 @@ return new class extends Migration
                 // 3. Masukkan ke tabel baru pimpinan_tim
                 DB::table('pimpinan_tim')->insert([
                     'id_user'    => $tim->id_ketua,
-                    'id_periode' => $periodeAktif->id,
-                    'id_tim'     => $tim->id,
+                    'id_periode' => $periodeAktif->id_periode,
+                    'id_tim'     => $tim->id_tim,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);

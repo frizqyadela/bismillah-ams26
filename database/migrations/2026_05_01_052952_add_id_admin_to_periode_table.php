@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('periode', function (Blueprint $row) {
-            $row->unsignedBigInteger('id_admin')->nullable()->after('id');
+            $row->uuid('id_admin')->nullable()->after('id_periode');
             
             // Relasi ke tabel users
-            $row->foreign('id_admin')->references('id')->on('users')->onDelete('set null');
+            $row->foreign('id_admin')->references('id_user')->on('users')->onDelete('set null');
         });
     }
 

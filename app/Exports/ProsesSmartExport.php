@@ -14,10 +14,15 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class ProsesSmartExport implements FromCollection, WithHeadings, WithMapping, WithTitle, ShouldAutoSize, WithStyles
 {
     protected $id_periode;
+    protected $kriteria;
 
     public function __construct($id_periode)
     {
         $this->id_periode = $id_periode;
+        $this->kriteria = \App\Models\Kriteria::where('id_periode', $id_periode)
+                                             ->where('status_aktif', true)
+                                             ->orderBy('urutan')
+                                             ->get();
     }
 
     public function collection()
@@ -31,22 +36,23 @@ class ProsesSmartExport implements FromCollection, WithHeadings, WithMapping, Wi
 
     public function headings(): array
     {
-        return [
+        $headers = [
             'Ranking',
             'Nama Mitra',
             'Kode Mitra',
-            'C1 (Ketepatan Waktu) - RAW',
-            'C2 (Kualitas Data) - RAW',
-            'C3 (Sikap) - RAW',
-            'C4 (Jumlah Kegiatan) - RAW',
-            'C5 (Administrasi) - RAW',
-            'C1 - Nilai Evaluasi',
-            'C2 - Nilai Evaluasi',
-            'C3 - Nilai Evaluasi',
-            'C4 - Nilai Evaluasi',
-            'C5 - Nilai Evaluasi',
-            'Nilai Akhir'
         ];
+
+        foreach ($this->kriteria as $k) {
+            $headers[] = "{$k->kode} ({$k->nama}) - RAW";
+        }
+
+        foreach ($this->kriteria as $k) {
+            $headers[] = "{$k->kode} - Nilai Evaluasi";
+        }
+
+        $headers[] = 'Nilai Akhir';
+
+        return $headers;
     }
 
     public function map($row): array
@@ -55,27 +61,23 @@ class ProsesSmartExport implements FromCollection, WithHeadings, WithMapping, Wi
         $raw = json_decode($row->detail_raw, true) ?? [];
         $utility = json_decode($row->detail_evaluasi, true) ?? [];
 
-        return [
+        $mapped = [
             $row->ranking,
             $row->mitra->nama ?? '-',
             $row->mitra->kode_mitra ?? '-',
-            
-            // Mengambil nilai asli. Gunakan default 0 jika kosong
-            $raw['C1'] ?? $raw['c1'] ?? 0,
-            $raw['C2'] ?? $raw['c2'] ?? 0,
-            $raw['C3'] ?? $raw['c3'] ?? 0,
-            $raw['C4'] ?? $raw['c4'] ?? 0,
-            $raw['C5'] ?? $raw['c5'] ?? 0,
-            
-            // Mengambil nilai utility (telah di-scale 0-1)
-            $utility['C1'] ?? $utility['c1'] ?? 0,
-            $utility['C2'] ?? $utility['c2'] ?? 0,
-            $utility['C3'] ?? $utility['c3'] ?? 0,
-            $utility['C4'] ?? $utility['c4'] ?? 0,
-            $utility['C5'] ?? $utility['c5'] ?? 0,
-            
-            $row->nilai_akhir,
         ];
+
+        foreach ($this->kriteria as $k) {
+            $mapped[] = $raw[$k->kode] ?? $raw[strtolower($k->kode)] ?? 0;
+        }
+
+        foreach ($this->kriteria as $k) {
+            $mapped[] = $utility[$k->kode] ?? $utility[strtolower($k->kode)] ?? 0;
+        }
+
+        $mapped[] = $row->nilai_akhir;
+
+        return $mapped;
     }
 
     public function title(): string

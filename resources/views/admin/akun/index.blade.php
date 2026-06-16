@@ -94,7 +94,7 @@
                         ];
                         $timKetua = $a->timSaatIni();
                     @endphp
-                    <tr class="hover:bg-gray-50 transition {{ $a->id === auth()->id() ? 'bg-blue-50/30' : '' }}">
+                    <tr class="hover:bg-gray-50 transition {{ $a->id_user === auth()->id() ? 'bg-blue-50/30' : '' }}">
                         <td class="py-3 px-4 text-center text-sm text-gray-500">
                             {{ ($akun->currentPage() - 1) * $akun->perPage() + $index + 1 }}
                         </td>
@@ -110,11 +110,10 @@
                                 <div>
                                     <p class="font-medium text-gray-900 text-sm {{ !$a->status_aktif ? 'line-through text-gray-400' : '' }}">
                                         {{ $a->nama }}
-                                        @if($a->id === auth()->id())
+                                        @if($a->id_user === auth()->id())
                                             <span class="text-xs text-blue-500 ml-1">(Anda)</span>
                                         @endif
                                     </p>
-                                    <p class="text-[10px] text-gray-400">UID: {{ $a->id }}</p>
                                 </div>
                             </div>
                         </td>
@@ -146,14 +145,14 @@
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </a>
                                 {{-- Reset Password --}}
-                                <button onclick="openResetModal({{ $a->id }}, '{{ $a->nama }}')"
+                                <button onclick="openResetModal({{ $a->id_user }}, '{{ $a->nama }}')"
                                     class="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg transition" title="Reset Password">
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
                                 </button>
                                 
-                                @if($a->id !== auth()->id())
+                                @if($a->id_user !== auth()->id())
                                 {{-- Toggle Aktif/Nonaktif (Route Baru & Ikon Beda) --}}
-                                <form action="{{ route('admin.akun.toggle', $a->id) }}" method="POST" class="inline">
+                                <form action="{{ route('admin.akun.toggle', $a->id_user) }}" method="POST" class="inline">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit"

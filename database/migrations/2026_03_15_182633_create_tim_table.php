@@ -6,9 +6,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('tim', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id_tim')->primary();
             $table->string('nama_tim', 100);
-            $table->foreignId('id_ketua')->nullable()->constrained('users')->nullOnDelete();
+            $table->uuid('id_ketua')->nullable();
+            $table->foreign('id_ketua')->references('id_user')->on('users')->nullOnDelete();
             $table->timestamps();
         });
     }

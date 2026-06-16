@@ -53,7 +53,7 @@
                 @if($top5->count() >= 2)
                 @php 
                     $r2 = $top5->get(1); 
-                    $t2 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r2->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                    $t2 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id_periode)->where('kode_mitra',$r2->kode_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
                 @endphp
                 <div class="flex flex-col items-center w-1/3 max-w-[160px]">
                     <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
@@ -78,7 +78,7 @@
                 @if($top5->count() >= 1)
                 @php 
                     $r1 = $top5->get(0); 
-                    $t1 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r1->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                    $t1 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id_periode)->where('kode_mitra',$r1->kode_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
                 @endphp
                 <div class="flex flex-col items-center w-1/3 max-w-[180px] -mt-10">
                     <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full flex items-center justify-center mb-4 shadow-xl border-4 border-white ring-4 ring-yellow-100 z-10"
@@ -104,7 +104,7 @@
                 @if($top5->count() >= 3)
                 @php 
                     $r3 = $top5->get(2); 
-                    $t3 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r3->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                    $t3 = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id_periode)->where('kode_mitra',$r3->kode_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
                 @endphp
                 <div class="flex flex-col items-center w-1/3 max-w-[160px]">
                     <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 shadow-lg border-4 border-white z-10"
@@ -131,7 +131,7 @@
             <div class="mt-4 border-t border-gray-100 pt-8 max-w-3xl mx-auto flex flex-col gap-3">
                 @foreach($top5->skip(3) as $r)
                 @php 
-                    $t = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id)->where('id_mitra',$r->id_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
+                    $t = \App\Models\Usulan::with('tim')->where('id_periode',$periode->id_periode)->where('kode_mitra',$r->kode_mitra)->get()->pluck('tim.nama_tim')->filter()->unique()->toArray();
                 @endphp
                 <div class="flex items-center gap-4 bg-gray-50/80 border border-gray-200 p-4 rounded-2xl shadow-sm hover:shadow-md transition">
                     <div class="w-12 h-12 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center font-black text-gray-500 shadow-inner flex-shrink-0 text-lg">
@@ -285,8 +285,8 @@
                 $faseLabels = ['Konfigurasi', 'Setup', 'Kegiatan', 'Pengusulan', 'Penilaian', 'Perhitungan', 'Konfirmasi'];
                 $faseAktif  = $faseAktifIdx ?? 0;
 
-                $sudahHitung_tl     = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
-                $sudahKonfirmasi_tl = $periode ? \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)->where('status_teladan', true)->exists() : false;
+                $sudahHitung_tl     = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id_periode)->exists() : false;
+                $sudahKonfirmasi_tl = $periode ? \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id_periode)->where('status_teladan', true)->exists() : false;
 
                 $faseSelesai = [];
                 for ($fi = 0; $fi < $faseAktif; $fi++) { $faseSelesai[] = $fi; }

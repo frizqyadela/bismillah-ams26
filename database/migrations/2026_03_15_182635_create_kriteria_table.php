@@ -6,8 +6,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('kriteria', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('id_periode')->constrained('periode')->cascadeOnDelete();
+            $table->uuid('id_kriteria')->primary();
+            $table->uuid('id_periode');
+            $table->foreign('id_periode')->references('id_periode')->on('periode')->cascadeOnDelete();
             $table->string('kode', 5);
             $table->string('nama', 100);
             $table->text('deskripsi')->nullable();

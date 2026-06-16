@@ -1,9 +1,13 @@
 @extends('layouts.app')
 @section('title', 'Kelola Kriteria')
 @section('page-title', 'Kelola Kriteria Penilaian')
- 
-@section('content')
+ @section('content')
 <div class="max-w-3xl mx-auto space-y-6">
+    @php
+        $hasSemiOtomatis = $kriteria->where('tipe_input', 'semi_otomatis')->where('status_aktif', true)->isNotEmpty();
+        $hasOtomatis = $kriteria->where('tipe_input', 'otomatis')->where('status_aktif', true)->isNotEmpty();
+        $kriteriaWajibLengkap = $hasSemiOtomatis && $hasOtomatis;
+    @endphp
  
     {{-- Wizard stepper --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
@@ -36,6 +40,41 @@
     </div>
     @endif
  
+    {{-- Banner Informasi Kriteria Wajib --}}
+    @if($kriteriaWajibLengkap)
+        <div class="bg-green-50 border border-green-200 rounded-xl p-4 text-sm text-green-900 shadow-sm">
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div>
+                    <strong class="font-bold text-green-800">Kriteria Wajib Terpenuhi!</strong>
+                    <p class="mt-1 text-xs leading-relaxed text-green-700">
+                        Kriteria wajib <strong class="font-semibold">Ketepatan Waktu</strong> (Semi-otomatis) dan <strong class="font-semibold">Jumlah Kegiatan / Jumlah Survei</strong> (Otomatis) sudah terdaftar dalam sistem. Anda dapat melanjutkan ke perbandingan AHP.
+                    </p>
+                </div>
+            </div>
+        </div>
+    @else
+        <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-900 shadow-sm">
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div>
+                    <strong class="font-bold text-red-800">Peringatan: Kriteria Wajib Belum Lengkap!</strong>
+                    <p class="mt-1 text-xs leading-relaxed text-red-700">
+                        Sistem mendeteksi Anda belum melengkapi kriteria wajib. Anda <strong class="font-bold">tidak dapat melanjutkan</strong> ke proses AHP & Atur Jadwal sebelum menambahkan:
+                    </p>
+                    <ul class="list-disc list-inside mt-2 text-xs text-red-700 space-y-1">
+                        @if(!$hasSemiOtomatis)
+                            <li>Kriteria dengan tipe <strong class="font-semibold">Semi-otomatis</strong> (Nama kriteria harus mengandung kata <em class="not-italic font-semibold text-red-800">"Ketepatan Waktu"</em>)</li>
+                        @endif
+                        @if(!$hasOtomatis)
+                            <li>Kriteria dengan tipe <strong class="font-semibold">Otomatis penuh</strong> (Nama kriteria harus mengandung kata <em class="not-italic font-semibold text-red-800">"Jumlah Kegiatan"</em> atau <em class="not-italic font-semibold text-red-800">"Jumlah Survei"</em>)</li>
+                        @endif
+                    </ul>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- Daftar kriteria yang sudah ada --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
         <div class="p-6 border-b border-gray-200 flex items-center justify-between">
@@ -68,7 +107,7 @@
                             <span class="text-xs px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full">Masuk AHP</span>
                             @else
                             <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
-                                Bobot tetap: {{ round($k->bobot_tetap * 100, 1) }}%
+                                Bobot tetap: {{ number_format($k->bobot_tetap, 4, ',', '.') }} (Proporsi: {{ round($k->bobot_tetap * 100, 1) }}%)
                             </span>
                             @endif
                         </div>
@@ -87,7 +126,7 @@
                             title="Edit Kriteria">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                     </button>
-                    <form action="{{ route('admin.periode.hapus-kriteria', [$periode->id, $k->id]) }}" method="POST"
+                    <form action="{{ route('admin.periode.hapus-kriteria', [$periode->id_periode, $k->id_kriteria]) }}" method="POST"
                           onsubmit="event.preventDefault();amsConfirm({title:'Hapus Kriteria?',message:'Kriteria <strong>{{ $k->nama }}</strong> akan dihapus dari periode ini.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
                         <button type="submit" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="Hapus Kriteria">
@@ -110,7 +149,7 @@
         <div class="p-6 border-b border-gray-200">
             <h3 class="text-base font-bold text-gray-900">Tambah Kriteria</h3>
         </div>
-        <form action="{{ route('admin.periode.simpan-kriteria', $periode->id) }}" method="POST" class="p-6 space-y-4">
+        <form action="{{ route('admin.periode.simpan-kriteria', $periode->id_periode) }}" method="POST" class="p-6 space-y-4">
             @csrf
  
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -170,9 +209,10 @@
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="manual_ketua">Manual – Dinilai oleh Ketua Tim</option>
                         <option value="manual_keuangan">Manual – Dinilai oleh Tim Keuangan</option>
-                        <option value="semi_otomatis">Semi-otomatis – Hitung berdasar Keterlambatan Hari</option>
-                        <option value="otomatis">Otomatis penuh – Hitung dari rekam jejak Kegiatan Mitra</option>
                     </select>
+                    <div id="tipe_otomatis_badge" class="hidden mt-1 text-xs font-semibold text-[#002b6a]">
+                        Tipe Input: <span id="tipe_otomatis_text"></span> (Dideteksi otomatis)
+                    </div>
                     <div id="info-tipe" class="mt-2 text-xs rounded-lg px-3 py-2 bg-blue-50 text-blue-800 border border-blue-200">
                         Ketua Tim menginput nilai C2/C3 langsung di form penilaian (skala 1–100).
                     </div>
@@ -216,11 +256,19 @@
  
     {{-- Tombol lanjut --}}
     @if($kriteria->count() >= 2)
-    <div class="flex justify-end">
-        <a href="{{ route('admin.periode.ahp', $periode->id) }}?from=wizard"
-           class="px-6 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
-            Lanjut ke AHP →
-        </a>
+    <div class="flex flex-col items-end gap-2">
+        @if($kriteriaWajibLengkap)
+            <a href="{{ route('admin.periode.ahp', $periode->id_periode) }}?from=wizard"
+               class="px-6 py-2 bg-[#002b6a] text-white rounded-lg text-sm font-medium hover:bg-[#001f4f] transition">
+                Lanjut ke AHP →
+            </a>
+        @else
+            <button type="button" disabled
+               class="px-6 py-2 bg-gray-300 text-gray-500 rounded-lg text-sm font-medium cursor-not-allowed shadow-sm">
+                Lanjut ke AHP (Terkunci) →
+            </button>
+            <span class="text-xs text-red-500 font-medium">Lengkapi kriteria wajib untuk membuka tombol ini.</span>
+        @endif
     </div>
     @else
     <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-700 text-center">
@@ -284,9 +332,10 @@
                             class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <option value="manual_ketua">Manual – Dinilai oleh Ketua Tim</option>
                             <option value="manual_keuangan">Manual – Dinilai oleh Tim Keuangan</option>
-                            <option value="semi_otomatis">Semi-otomatis – Hitung berdasar Keterlambatan Hari</option>
-                            <option value="otomatis">Otomatis penuh – Hitung dari rekam jejak Kegiatan Mitra</option>
                         </select>
+                        <div id="edit_tipe_otomatis_badge" class="hidden mt-1 text-xs font-semibold text-[#002b6a]">
+                            Tipe Input: <span id="edit_tipe_otomatis_text"></span> (Dideteksi otomatis)
+                        </div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Kriteria <span class="text-red-500">*</span></label>
@@ -425,6 +474,7 @@ function applyPreset(code) {
         rubrikInput.value = '';
         kodeInput.readOnly = false;
         namaInput.readOnly = false;
+        checkNamaOtomatis('', 'input');
         return;
     }
 
@@ -442,12 +492,81 @@ function applyPreset(code) {
             updateRubrikC1('input');
         }
         
-        // Lock input agar tidak typo (kecuali kustom)
-        kodeInput.readOnly = true;
+        // Kode kriteria tetap bisa diubah agar tidak terikat C1/C4
+        kodeInput.readOnly = false;
         namaInput.readOnly = true;
 
+        checkNamaOtomatis(data.nama, 'input');
         handleTipeInput(data.tipe_input);
         toggleBobot(data.masuk_ahp);
+    }
+}
+
+function checkNamaOtomatis(namaVal, mode = 'input') {
+    const nameLower = namaVal.toLowerCase();
+    const isKetepatanWaktu = nameLower.includes('ketepatan waktu');
+    const isJumlahKegiatan = nameLower.includes('jumlah kegiatan') || nameLower.includes('jumlah survei');
+
+    const selectEl = document.getElementById(mode === 'input' ? 'tipe_input' : 'edit_tipe_input');
+    const badgeEl = document.getElementById(mode === 'input' ? 'tipe_otomatis_badge' : 'edit_tipe_otomatis_badge');
+    const textEl = document.getElementById(mode === 'input' ? 'tipe_otomatis_text' : 'edit_tipe_otomatis_text');
+    
+    let hiddenInput = document.getElementById(mode === 'input' ? 'hidden_tipe_input' : 'edit_hidden_tipe_input');
+
+    if (isKetepatanWaktu || isJumlahKegiatan) {
+        // Sembunyikan select
+        selectEl.classList.add('hidden');
+        selectEl.disabled = true;
+        
+        // Tampilkan badge info
+        badgeEl.classList.remove('hidden');
+        textEl.textContent = isKetepatanWaktu ? 'Semi-otomatis' : 'Otomatis penuh';
+        
+        // Buat hidden input jika belum ada
+        if (!hiddenInput) {
+            hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'tipe_input';
+            hiddenInput.id = mode === 'input' ? 'hidden_tipe_input' : 'edit_hidden_tipe_input';
+            selectEl.parentNode.appendChild(hiddenInput);
+        }
+        hiddenInput.value = isKetepatanWaktu ? 'semi_otomatis' : 'otomatis';
+        hiddenInput.disabled = false;
+
+        // Show/hide pengurang-skor-wrapper
+        document.getElementById(mode === 'input' ? 'pengurang-skor-wrapper' : 'edit-pengurang-skor-wrapper').classList.toggle('hidden', !isKetepatanWaktu);
+        
+        // Update info text
+        const infoEl = document.getElementById(mode === 'input' ? 'info-tipe' : 'edit-info-tipe');
+        if (infoEl) {
+            const val = isKetepatanWaktu ? 'semi_otomatis' : 'otomatis';
+            let text = tipeInfoMap[val] || '';
+            if (isKetepatanWaktu) {
+                const poin = document.getElementById(mode === 'input' ? 'input_pengurang_skor' : 'edit_pengurang_skor').value || 10;
+                text = text.replace('{poin}', poin);
+            }
+            infoEl.textContent = text;
+            infoEl.className = 'mt-2 text-xs rounded-lg px-3 py-2 border ' + (isKetepatanWaktu ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-green-50 text-green-800 border-green-200');
+        }
+    } else {
+        // Tampilkan select
+        selectEl.classList.remove('hidden');
+        selectEl.disabled = false;
+        
+        // Sembunyikan badge
+        badgeEl.classList.add('hidden');
+        
+        // Nonaktifkan hidden input
+        if (hiddenInput) {
+            hiddenInput.disabled = true;
+        }
+
+        // Jalankan handleTipeInput normal
+        if (mode === 'input') {
+            handleTipeInput(selectEl.value);
+        } else {
+            handleEditTipeInput(selectEl.value);
+        }
     }
 }
 
@@ -461,10 +580,9 @@ function updateRubrikC1(mode) {
         rubrikArea.value = `Dihitung otomatis oleh sistem:\n• Tepat waktu/Lebih awal: 100\n• Terlambat: 100 - (hari_terlambat * ${pengurang})\n• Minimal skor: 0`;
         
         // Update juga teks bantuan tipe input jika sedang dipilih semi_otomatis
-        const tipeInput = document.getElementById(mode === 'input' ? 'tipe_input' : 'edit_tipe_input').value;
-        if (tipeInput === 'semi_otomatis') {
-            if (mode === 'input') handleTipeInput('semi_otomatis');
-            else handleEditTipeInput('semi_otomatis');
+        const isKetepatanWaktu = document.getElementById(mode === 'input' ? 'input_nama' : 'edit_nama').value.toLowerCase().includes('ketepatan waktu');
+        if (isKetepatanWaktu) {
+            checkNamaOtomatis(document.getElementById(mode === 'input' ? 'input_nama' : 'edit_nama').value, mode);
         }
     }
 }
@@ -502,7 +620,7 @@ function openEditModal(kriteria) {
     const form = document.getElementById('form-edit-kriteria');
     
     // Set Action URL
-    form.action = `{{ url('admin/periode') }}/{{ $periode->id }}/kriteria/${kriteria.id}`;
+    form.action = `{{ url('admin/periode') }}/{{ $periode->id_periode }}/kriteria/${kriteria.id_kriteria}`;
     
     // Set Values
     document.getElementById('edit_kode').value = kriteria.kode;
@@ -510,13 +628,23 @@ function openEditModal(kriteria) {
     document.getElementById('edit_deskripsi').value = kriteria.deskripsi || '';
     document.getElementById('edit_rubrik').value = kriteria.rubrik || '';
     document.getElementById('edit_pengurang_skor').value = kriteria.pengurang_skor || 10;
-    document.getElementById('edit_tipe_input').value = kriteria.tipe_input;
+    
+    const isOtomatis = kriteria.tipe_input === 'semi_otomatis' || kriteria.tipe_input === 'otomatis';
+    if (!isOtomatis) {
+        document.getElementById('edit_tipe_input').value = kriteria.tipe_input;
+    }
+    
     document.getElementById('edit_tipe_kriteria').value = kriteria.tipe_kriteria;
     document.getElementById('edit_masuk_ahp').value = kriteria.masuk_ahp ? "1" : "0";
     document.getElementById('edit_bobot_tetap').value = kriteria.bobot_tetap || '';
     
+    // Lock/unlock nama based on whether it is a preset (or let name always be editable for editing, but we trigger checkNamaOtomatis!)
+    const nameLower = kriteria.nama.toLowerCase();
+    const isPreset = nameLower.includes('ketepatan waktu') || nameLower.includes('kualitas data') || nameLower.includes('sikap') || nameLower.includes('jumlah kegiatan') || nameLower.includes('nilai administrasi');
+    document.getElementById('edit_nama').readOnly = isPreset;
+    
     // Trigger dependent UI
-    handleEditTipeInput(kriteria.tipe_input);
+    checkNamaOtomatis(kriteria.nama, 'edit');
     toggleEditBobot(kriteria.masuk_ahp ? "1" : "0");
     
     modal.classList.remove('hidden');
@@ -561,6 +689,21 @@ function openRubrikModal(kriteria) {
 function closeRubrikModal() {
     document.getElementById('modal-lihat-rubrik').classList.add('hidden');
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const inputNama = document.getElementById('input_nama');
+    if (inputNama) {
+        inputNama.addEventListener('input', function() {
+            checkNamaOtomatis(this.value, 'input');
+        });
+    }
+    const editNama = document.getElementById('edit_nama');
+    if (editNama) {
+        editNama.addEventListener('input', function() {
+            checkNamaOtomatis(this.value, 'edit');
+        });
+    }
+});
 </script>
 @endpush
  

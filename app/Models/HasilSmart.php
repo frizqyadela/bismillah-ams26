@@ -2,12 +2,15 @@
 namespace App\Models;
  
 use Illuminate\Database\Eloquent\Model;
- 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+  
 class HasilSmart extends Model
 {
+    use HasUuids;
     protected $table = 'hasil_smart';
+    protected $primaryKey = 'id_hasil_smart';
     protected $fillable = [
-        'id_periode', 'id_mitra', 'nilai_akhir',
+        'id_periode', 'kode_mitra', 'nilai_akhir',
         'ranking', 'detail_evaluasi', 'detail_raw',
         'catatan_override',
     ];
@@ -23,6 +26,6 @@ class HasilSmart extends Model
  
     public function mitra()
     {
-        return $this->belongsTo(Mitra::class, 'id_mitra')->withTrashed();
+        return $this->belongsTo(Mitra::class, 'kode_mitra', 'kode_mitra')->withTrashed();
     }
 }

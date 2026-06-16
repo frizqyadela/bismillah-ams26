@@ -116,7 +116,7 @@
         {{-- 4. FASE AKTIF & STATUS SISTEM --}}
         @php
             // Deteksi otomatis apakah SMART sudah dihitung
-            $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+            $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id_periode)->exists() : false;
         @endphp
 
         @if($smartDihitung)
@@ -289,7 +289,7 @@
                 $dataPoint = [];
                 foreach($kriteriaAktif as $k) {
                     $val = $d[$k->kode] ?? 0;
-                    if ($k->kode === 'C4' && $val <= 10) $val = $val * 10;
+                    if ($k->tipe_input === 'otomatis' && $val <= 10) $val = $val * 10;
                     $dataPoint[] = $val;
                 }
                 return ['label' => $d['nama'], 'data' => $dataPoint];

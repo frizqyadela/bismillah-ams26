@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers\Admin;
-
+ 
 use App\Http\Controllers\Controller;
 use App\Models\Periode;
 use App\Models\Usulan;
@@ -13,7 +13,7 @@ use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ProsesSmartExport;
-
+ 
 class SmartController extends Controller
 {
     public function downloadProsesSmart(Request $request)
@@ -24,31 +24,31 @@ class SmartController extends Controller
         if (!$periode) {
             return back()->with('error', 'Tidak ada periode aktif atau arsip tidak ditemukan.');
         }
-
+ 
         $fileName = 'Proses_Perhitungan_SMART_' . str_replace(' ', '_', $periode->nama_periode) . '.xlsx';
         
-        return Excel::download(new ProsesSmartExport($periode->id), $fileName);
+        return Excel::download(new ProsesSmartExport($periode->id_periode), $fileName);
     }
-
+ 
     public function hitung(Request $request)
     {
         $periode = Periode::where('status', 'aktif')->first();
-
+ 
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
-
-        $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id)->exists();
+ 
+        $sudahKonfirmasi = KonfirmasiTeladan::where('id_periode', $periode->id_periode)->exists();
         if ($sudahKonfirmasi) return back()->with('error', 'Perhitungan SMART tidak dapat dilakukan lagi. Supervisor telah mengkonfirmasi Top 5 Mitra Teladan.');
-
-        $usulan = Usulan::with(['mitra', 'tim'])->where('id_periode', $periode->id)->get()->unique('id_mitra')->values();
-
+ 
+        $usulan = Usulan::with(['mitra', 'tim'])->where('id_periode', $periode->id_periode)->get()->unique('kode_mitra')->values();
+ 
         if ($usulan->isEmpty()) return back()->with('error', 'Belum ada kandidat yang diusulkan.');
-
-        $kriteria = Kriteria::where('id_periode', $periode->id)->where('status_aktif', true)->orderBy('urutan')->get();
-
+ 
+        $kriteria = Kriteria::where('id_periode', $periode->id_periode)->where('status_aktif', true)->orderBy('urutan')->get();
+ 
         $bobotMap = []; $sumberBobot = [];
         foreach ($kriteria as $k) {
             if ($k->masuk_ahp) {
-                $ahp = AhpHasilKriteria::where('id_periode', $periode->id)->where('id_kriteria', $k->id)->first();
+                $ahp = AhpHasilKriteria::where('id_periode', $periode->id_periode)->where('id_kriteria', $k->id_kriteria)->first();
                 $bobotMap[$k->kode] = $ahp ? (float) $ahp->bobot : 0;
                 $sumberBobot[$k->kode] = 'AHP';
             } else {
@@ -56,46 +56,43 @@ class SmartController extends Controller
                 $sumberBobot[$k->kode] = 'Tetap';
             }
         }
-
+ 
         // --- OPTIMASI: Bulk Fetch Data ---
-        $idMitras = $usulan->pluck('id_mitra')->toArray();
-        $nilaiManualGrouped = NilaiKriteriaManual::where('id_periode', $periode->id)->whereIn('id_mitra', $idMitras)->get()->groupBy('id_mitra');
-        $allKms = DetailKegiatanMitra::whereIn('id_mitra', $idMitras)
-                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+        $kodeMitras = $usulan->pluck('kode_mitra')->toArray();
+        $nilaiManualGrouped = NilaiKriteriaManual::where('id_periode', $periode->id_periode)->whereIn('kode_mitra', $kodeMitras)->get()->groupBy('kode_mitra');
+        $allKms = DetailKegiatanMitra::whereIn('kode_mitra', $kodeMitras)
+                    ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id_periode))
                     ->get()
-                    ->groupBy('id_mitra');
-
+                    ->groupBy('kode_mitra');
+ 
         $rawNilai = [];
         foreach ($usulan as $u) {
-            $nmGroup = $nilaiManualGrouped->get($u->id_mitra) ?? collect();
-
+            $nmGroup = $nilaiManualGrouped->get($u->kode_mitra) ?? collect();
+ 
             // SNAPSHOT: Simpan nama tim di sini agar riwayat tidak berubah jika tim diganti namanya di masa depan
             $row = [
-                'id_mitra'   => $u->id_mitra,
+                'kode_mitra' => $u->kode_mitra,
                 'nama'       => $u->mitra->nama ?? 'Mitra Tidak Ditemukan',
-                'kode_mitra' => $u->mitra->kode_mitra ?? '-',
                 'nama_tim'   => $u->tim->nama_tim ?? '-', 
                 'tahun_bergabung' => $u->mitra->tahun_bergabung ?? date('Y'),
             ];
-
-            $kmGroup = $allKms->get($u->id_mitra) ?? collect();
-
+ 
+            $kmGroup = $allKms->get($u->kode_mitra) ?? collect();
+ 
             foreach ($kriteria as $k) {
-                $kodeKriteria = strtoupper(trim($k->kode));
-
-                if ($k->tipe_input === 'otomatis' || $kodeKriteria === 'C4') {
+                if ($k->tipe_input === 'otomatis') {
                     $row[$k->kode] = $kmGroup->count();
-                } elseif ($k->tipe_input === 'semi_otomatis' || $kodeKriteria === 'C1') {
+                } elseif ($k->tipe_input === 'semi_otomatis') {
                     $c1vals = $kmGroup->map(fn($km) => $km->hitungC1())->filter(fn($v) => $v !== null);
                     $row[$k->kode] = $c1vals->isNotEmpty() ? round($c1vals->avg(), 2) : 0;
                 } else {
-                    $nilaiKriteriaIni = $nmGroup->where('id_kriteria', $k->id);
+                    $nilaiKriteriaIni = $nmGroup->where('id_kriteria', $k->id_kriteria);
                     $row[$k->kode] = $nilaiKriteriaIni->isNotEmpty() ? (float) round($nilaiKriteriaIni->avg('nilai'), 2) : 0;
                 }
             }
-            $rawNilai[$u->id_mitra] = $row;
+            $rawNilai[$u->kode_mitra] = $row;
         }
-
+ 
         $minMax = [];
         foreach ($kriteria as $k) {
             $values = array_column($rawNilai, $k->kode);
@@ -104,20 +101,20 @@ class SmartController extends Controller
                 'max' => count($values) > 0 ? max($values) : 0,
             ];
         }
-
+ 
         $hasil = [];
-        foreach ($rawNilai as $idMitra => $row) {
+        foreach ($rawNilai as $kodeMitra => $row) {
             $nilaiAkhir = 0.0;
             $utilityMap = [];
             $kontribusi = [];
-
+ 
             foreach ($kriteria as $k) {
                 $xi   = (float) ($row[$k->kode] ?? 0);
                 $xmin = (float) $minMax[$k->kode]['min'];
                 $xmax = (float) $minMax[$k->kode]['max'];
                 $w    = (float) ($bobotMap[$k->kode] ?? 0);
                 $tipe = $k->tipe_kriteria ?? 'benefit';
-
+ 
                 // ANTI-CRASH: Proteksi pembagian dengan nol
                 if (abs($xmax - $xmin) < 0.000001) {
                     $u = ($xmax == 0 && $tipe === 'benefit') ? 0.0 : 1.0;
@@ -126,69 +123,71 @@ class SmartController extends Controller
                 } else {
                     $u = ($xi - $xmin) / ($xmax - $xmin);
                 }
-
+ 
                 $utilityMap[$k->kode] = $u;
                 $kontribusi[$k->kode] = $w * $u;
                 $nilaiAkhir          += $w * $u;
             }
-
-            $hasil[$idMitra] = [
-                'id_mitra'    => $idMitra,
+ 
+            $hasil[$kodeMitra] = [
+                'kode_mitra'  => $kodeMitra,
                 'nama'        => $row['nama'] ?? 'Mitra Tidak Ditemukan',
-                'kode_mitra'  => $row['kode_mitra'] ?? '-', 
                 'nilai_akhir' => $nilaiAkhir,
                 'utility'     => $utilityMap,
                 'kontribusi'  => $kontribusi,
                 'raw'         => $row,
             ];
         }
-
-        uasort($hasil, function($a, $b) {
+ 
+        $kriteriaOtomatis = $kriteria->where('tipe_input', 'otomatis')->first();
+        $kodeOtomatis = $kriteriaOtomatis ? $kriteriaOtomatis->kode : 'C4';
+ 
+        uasort($hasil, function($a, $b) use ($kodeOtomatis) {
             // 1. Urutkan berdasarkan nilai akhir (tertinggi)
             if (abs($b['nilai_akhir'] - $a['nilai_akhir']) > 0.000001) {
                 return $b['nilai_akhir'] <=> $a['nilai_akhir'];
             }
             
-            // 2. TIE-BREAKER 1: Jika nilai akhir sama, gunakan C4 (Jumlah Kegiatan) terbanyak
-            $c4a = $a['raw']['C4'] ?? 0;
-            $c4b = $b['raw']['C4'] ?? 0;
-            if ($c4a != $c4b) {
-                return $c4b <=> $c4a;
+            // 2. TIE-BREAKER 1: Jika nilai akhir sama, gunakan kriteria otomatis terbanyak
+            $cOta = $a['raw'][$kodeOtomatis] ?? 0;
+            $cOtb = $b['raw'][$kodeOtomatis] ?? 0;
+            if ($cOta != $cOtb) {
+                return $cOtb <=> $cOta;
             }
-
+ 
             // 3. TIE-BREAKER 2: Jika masih sama, gunakan Tahun Bergabung (Paling Lama/Senior)
             $tahunA = $a['raw']['tahun_bergabung'] ?? 9999;
             $tahunB = $b['raw']['tahun_bergabung'] ?? 9999;
             return $tahunA <=> $tahunB; // Makin kecil tahunnya, makin senior
         });
-
+ 
         $ranking = 1;
-        foreach ($hasil as $idMitra => $h) {
-            $hasil[$idMitra]['ranking'] = $ranking++;
+        foreach ($hasil as $kodeMitra => $h) {
+            $hasil[$kodeMitra]['ranking'] = $ranking++;
         }
-
-        HasilSmart::where('id_periode', $periode->id)->delete();
-
+ 
+        HasilSmart::where('id_periode', $periode->id_periode)->delete();
+ 
         foreach ($hasil as $h) {
             HasilSmart::create([
-                'id_periode'     => $periode->id,
-                'id_mitra'       => $h['id_mitra'],
+                'id_periode'     => $periode->id_periode,
+                'kode_mitra'     => $h['kode_mitra'],
                 'nilai_akhir'    => $h['nilai_akhir'],
                 'ranking'        => $h['ranking'],
-                'detail_evaluasi' => json_encode($h['utility']),
+                'detail_evaluasi'=> json_encode($h['utility']),
                 'detail_raw'     => json_encode($h['raw']),
             ]);
         }
-
+ 
         // Bangun mapping Tim dari data usulan
         $timMap = Usulan::with('tim')
-            ->where('id_periode', $periode->id)
+            ->where('id_periode', $periode->id_periode)
             ->get()
-            ->groupBy('id_mitra')
+            ->groupBy('kode_mitra')
             ->map(function ($group) {
                 return $group->pluck('tim.nama_tim')->filter()->unique()->values()->toArray();
             })->toArray();
-
+ 
         $prosesData = [
             'periode'        => $periode,
             'kriteria'       => $kriteria,
@@ -200,40 +199,38 @@ class SmartController extends Controller
             'timMap'         => $timMap,
             'sudahKonfirmasi'=> false,
         ];
-
+ 
         session(['smart_proses' => $prosesData]);
-
-        // ══════════════════════════════════════════════════════════
+ 
         // --- PELATUK NOTIFIKASI KE SUPERVISOR ---
         $supervisor = \App\Models\User::where('role', 'supervisor')->get();
         if ($supervisor->isNotEmpty()) {
             \Illuminate\Support\Facades\Notification::send($supervisor, new \App\Notifications\SmartSelesaiNotification($periode->tahun));
         }
-        // ══════════════════════════════════════════════════════════
-
+ 
         return redirect()->route('admin.smart.proses')->with('success', 'Perhitungan SMART berhasil! Data telah diperbarui.');
     }
-
+ 
     public function proses()
     {
         $proses = session('smart_proses');
         $periode = Periode::where('status', 'aktif')->first();
-
-        $sudahKonfirmasi = $periode ? KonfirmasiTeladan::where('id_periode', $periode->id)->exists() : false;
-
+ 
+        $sudahKonfirmasi = $periode ? KonfirmasiTeladan::where('id_periode', $periode->id_periode)->exists() : false;
+ 
         if (!$proses) {
             if (!$periode) return redirect()->route('admin.ranking.index')->with('error', 'Tidak ada data proses. Silakan jalankan perhitungan SMART terlebih dahulu.');
-
-            $hasil = HasilSmart::with('mitra')->where('id_periode', $periode->id)->orderBy('ranking')->get();
-            $kriteria = Kriteria::where('id_periode', $periode->id)->where('status_aktif', true)->orderBy('urutan')->get();
-
+ 
+            $hasil = HasilSmart::with('mitra')->where('id_periode', $periode->id_periode)->orderBy('ranking')->get();
+            $kriteria = Kriteria::where('id_periode', $periode->id_periode)->where('status_aktif', true)->orderBy('urutan')->get();
+ 
             if ($hasil->isEmpty()) return redirect()->route('admin.monitoring.nilai')->with('error', 'Belum ada hasil SMART. Silakan hitung terlebih dahulu.');
-
+ 
             $rawNilai = []; $bobotMap = []; $sumberBobot = []; $hasilArr = []; $minMax = [];
-
+ 
             foreach ($kriteria as $k) {
                 if ($k->masuk_ahp) {
-                    $ahp = AhpHasilKriteria::where('id_periode', $periode->id)->where('id_kriteria', $k->id)->first();
+                    $ahp = AhpHasilKriteria::where('id_periode', $periode->id_periode)->where('id_kriteria', $k->id_kriteria)->first();
                     $bobotMap[$k->kode] = $ahp ? (float) $ahp->bobot : 0;
                     $sumberBobot[$k->kode] = 'AHP';
                 } else {
@@ -241,35 +238,33 @@ class SmartController extends Controller
                     $sumberBobot[$k->kode] = 'Tetap';
                 }
             }
-
+ 
             $timMap = \App\Models\Usulan::with('tim')
-                ->where('id_periode', $periode->id)
+                ->where('id_periode', $periode->id_periode)
                 ->get()
-                ->groupBy('id_mitra')
+                ->groupBy('kode_mitra')
                 ->map(function ($group) {
                     return $group->pluck('tim.nama_tim')->filter()->unique()->values()->toArray();
                 })->toArray();
-
+ 
             foreach ($hasil as $h) {
                 $raw     = json_decode($h->detail_raw, true) ?? [];
                 $utility = json_decode($h->detail_evaluasi, true) ?? [];
-
-                $rawNilai[$h->id_mitra] = array_merge([
-                    'id_mitra'   => $h->id_mitra, 
+ 
+                $rawNilai[$h->kode_mitra] = array_merge([
+                    'kode_mitra' => $h->kode_mitra,
                     'nama'       => $h->mitra->nama ?? 'Mitra Tidak Ditemukan', 
-                    'kode_mitra' => $h->mitra->kode_mitra ?? '-'
                 ], $raw);
-
+ 
                 $kontribusi = [];
                 foreach ($kriteria as $k) {
                     $u = $utility[$k->kode] ?? 0;
                     $kontribusi[$k->kode] = ($bobotMap[$k->kode] ?? 0) * $u;
                 }
-
-                $hasilArr[$h->id_mitra] = [
-                    'id_mitra'    => $h->id_mitra,
+ 
+                $hasilArr[$h->kode_mitra] = [
+                    'kode_mitra'  => $h->kode_mitra,
                     'nama'        => $h->mitra->nama ?? 'Mitra Tidak Ditemukan',
-                    'kode_mitra'  => $h->mitra->kode_mitra ?? '-',
                     'nilai_akhir' => (float) $h->nilai_akhir,
                     'utility'     => $utility,
                     'kontribusi'  => $kontribusi,
@@ -277,7 +272,7 @@ class SmartController extends Controller
                     'ranking'     => $h->ranking,
                 ];
             }
-
+ 
             foreach ($kriteria as $k) {
                 $values = array_column($rawNilai, $k->kode);
                 $minMax[$k->kode] = [
@@ -285,13 +280,13 @@ class SmartController extends Controller
                     'max' => count($values) > 0 ? max($values) : 0,
                 ];
             }
-
+ 
             $proses = compact('periode', 'kriteria', 'bobotMap', 'sumberBobot', 'rawNilai', 'minMax', 'timMap');
             $proses['hasil'] = $hasilArr;
         }
-
+ 
         $proses['sudahKonfirmasi'] = $sudahKonfirmasi;
-
+ 
         return view('admin.ranking.proses', $proses);
     }
     /**
@@ -302,39 +297,39 @@ class SmartController extends Controller
     {
         $periode = Periode::where('status', 'aktif')->first();
         if (!$periode) return back()->with('error', 'Tidak ada periode aktif.');
-
-        $kriteria = Kriteria::where('id_periode', $periode->id)
+ 
+        $kriteria = Kriteria::where('id_periode', $periode->id_periode)
                             ->where('status_aktif', true)
                             ->orderBy('urutan')->get();
-
+ 
         // Ambil hasil SMART terakhir sebagai basis data awal
         $hasil = HasilSmart::with('mitra')
-                           ->where('id_periode', $periode->id)
+                           ->where('id_periode', $periode->id_periode)
                            ->orderBy('ranking')
                            ->get();
-
+ 
         if ($hasil->isEmpty()) {
             return back()->with('error', 'Hasil SMART belum dihitung. Lakukan perhitungan dulu sebelum simulasi.');
         }
-
+ 
         // Ambil bobot saat ini (dari AHP atau Bobot Tetap)
         $bobotMap = [];
         foreach ($kriteria as $k) {
             if ($k->masuk_ahp) {
-                $ahk = \App\Models\AhpHasilKriteria::where('id_periode', $periode->id)
-                                                ->where('id_kriteria', $k->id)->first();
+                $ahk = \App\Models\AhpHasilKriteria::where('id_periode', $periode->id_periode)
+                                                ->where('id_kriteria', $k->id_kriteria)->first();
                 $bobotMap[$k->kode] = $ahk ? (float) $ahk->bobot : 0;
             } else {
                 $bobotMap[$k->kode] = (float) ($k->bobot_tetap ?? 0);
             }
         }
-
+ 
         // Siapkan data raw mitra untuk diolah di JS
         $mitraData = $hasil->map(function($h) {
             return [
-                'id_mitra'   => $h->id_mitra,
+                'id_mitra'   => $h->kode_mitra,
+                'kode_mitra' => $h->kode_mitra,
                 'nama'       => $h->mitra->nama ?? 'Mitra Tidak Ditemukan',
-                'kode_mitra' => $h->mitra->kode_mitra ?? '-',
                 'raw'        => json_decode($h->detail_raw, true),
                 'utility'    => json_decode($h->detail_evaluasi, true), 
                 'ranking_asli' => $h->ranking,
@@ -342,7 +337,7 @@ class SmartController extends Controller
                 'tahun_bergabung' => $h->mitra->tahun_bergabung ?? 2024,
             ];
         });
-
+ 
         return view('admin.smart.sensitivitas', compact('periode', 'kriteria', 'bobotMap', 'mitraData'));
     }
 }

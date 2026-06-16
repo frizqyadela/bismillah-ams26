@@ -6,9 +6,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('hasil_smart', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('id_periode')->constrained('periode')->cascadeOnDelete();
-            $table->foreignId('id_mitra')->constrained('mitra')->cascadeOnDelete();
+            $table->uuid('id_hasil_smart')->primary();
+            $table->uuid('id_periode');
+            $table->foreign('id_periode')->references('id_periode')->on('periode')->cascadeOnDelete();
+            $table->string('kode_mitra', 20);
+            $table->foreign('kode_mitra')->references('kode_mitra')->on('mitra')->cascadeOnDelete();
             $table->decimal('c1_rata', 5, 2)->comment('Rata-rata C1 dari semua tim penilai');
             $table->decimal('c2_rata', 5, 2)->comment('Rata-rata C2 dari semua tim penilai');
             $table->decimal('c3_rata', 5, 2)->comment('Rata-rata C3 dari semua tim penilai');
@@ -19,7 +21,7 @@ return new class extends Migration {
             $table->decimal('nilai_akhir', 10, 6)->comment('skor_smart + poin_bonus');
             $table->integer('ranking');
             $table->timestamps();
-            $table->unique(['id_periode', 'id_mitra']);
+            $table->unique(['id_periode', 'kode_mitra']);
         });
     }
     public function down(): void {

@@ -1,18 +1,18 @@
 @extends('layouts.ketua')
 @section('title', 'Usulkan Kandidat')
-
+ 
 @section('content')
 <div class="space-y-6">
-
+ 
 @php
-    $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+    $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id_periode)->exists() : false;
 @endphp
-
+ 
 @if(!$tim || !$periode)
 <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
     {{ !$tim ? 'Anda belum di-assign ke tim.' : 'Belum ada periode aktif.' }}
 </div>
-
+ 
 @elseif($faseStatus === 'belum')
 {{-- Fase 3 belum dimulai --}}
 <div class="flex flex-col items-center justify-center py-20 text-center">
@@ -30,15 +30,15 @@
         Ke Halaman Kegiatan →
     </a>
 </div>
-
+ 
 @else
-{{-- Fase 3 aktif atau sudah selesai (menampilkan halaman asli tapi Read-Only) --}}
-
+{{-- Fase 3 aktif or sudah selesai (menampilkan halaman asli tapi Read-Only) --}}
+ 
 @php
     // Menentukan apakah halaman harus dikunci dari interaksi user
     $isReadOnly = ($faseStatus === 'selesai' || $smartDihitung || $dikunci);
 @endphp
-
+ 
 @if(session('success'))
 <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
     <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
@@ -51,7 +51,7 @@
     {{ session('error') }}
 </div>
 @endif
-
+ 
 {{-- BANNER READ ONLY --}}
 @if($isReadOnly)
 <div class="bg-[#FFFDF0] border border-[#FDE08B] rounded-lg px-4 py-3 flex items-center gap-3 mb-4 shadow-sm">
@@ -69,7 +69,7 @@
     </span>
 </div>
 @endif
-
+ 
 {{-- Header --}}
 <div class="bg-[#002b6a] rounded-xl p-6 text-white mt-4">
     <div class="flex items-center gap-3 mb-2">
@@ -82,7 +82,7 @@
         </div>
     </div>
 </div>
-
+ 
 {{-- Info --}}
 <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
     <div class="flex items-start gap-3">
@@ -92,8 +92,7 @@
         <div class="text-sm text-blue-800 space-y-1">
             <p class="font-semibold">Informasi Nominasi</p>
             <ul class="list-disc list-inside space-y-0.5 text-xs">
-                {{-- UPDATE PRIORITAS INFO — JAM TERBANG NOMOR 1 --}}
-                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Jumlah Survei (Jam Terbang)</strong>, <strong>2. Nilai C1 Tertinggi</strong>, dan <strong>3. Keterlibatan Tim Lain</strong>.</li>
+                <li>Semua <strong>{{ $mitraList->count() }} mitra</strong> ditampilkan dengan urutan prioritas: <strong>1. Jumlah Survei / Kegiatan </strong>, <strong>2. Nilai Ketepatan Waktu Tertinggi</strong>, dan <strong>3. Keterlibatan Tim Lain</strong>.</li>
                 <li>Mitra yang direkomendasikan otomatis berada di urutan teratas (Ranking #1 dst).</li>
                 <li>Pilih <strong>5 terbaik</strong> untuk masuk ke papan nominasi dan maju ke seleksi akhir.</li>
                 <li>Pemilihan mitra di luar peringkat 5 besar memerlukan alasan justifikasi yang akan dilaporkan ke pimpinan.</li>
@@ -101,10 +100,10 @@
         </div>
     </div>
 </div>
-
+ 
 {{-- Main content: ranking + slot kandidat --}}
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
+ 
     {{-- Kiri: Ranking sementara --}}
     <div class="lg:col-span-2">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -112,7 +111,7 @@
                 <h2 class="font-bold text-gray-900">Daftar Anggota {{ $tim->nama_tim }} ({{ $mitraList->count() }} Orang)</h2>
                 <p class="text-xs text-gray-400 mt-0.5">Berdasarkan jam terbang (survei) yang diikuti — Klik panel mitra untuk usulkan/batalkan</p>
             </div>
-
+ 
             @if($mitraList->isEmpty())
             <div class="p-8 text-center text-gray-400 text-sm rounded-b-xl">
                 Belum ada mitra yang ditandai di kegiatan survei.
@@ -124,8 +123,8 @@
             <div class="divide-y divide-gray-100 rounded-b-xl">
                 @foreach($mitraList as $idx => $m)
                 @php 
-                    $sudahUsul         = in_array($m->id, $usulanAda); 
-                    $pernahMenangMitra = in_array($m->id, $pernahMenang);
+                    $sudahUsul         = in_array($m->kode_mitra, $usulanAda); 
+                    $pernahMenangMitra = in_array($m->kode_mitra, $pernahMenang);
                     $timLain           = $m->nama_tim_lain ?? collect();
                 @endphp
                 
@@ -135,7 +134,7 @@
                     
                     @if(!$isReadOnly)
                         @if($sudahUsul || count($usulanAda) < 5)
-                            onclick="handlePilihMitra('{{ $m->id }}', '{{ $idx + 1 }}', '{{ $sudahUsul ? 1 : 0 }}', '{{ addslashes($m->nama) }}')"
+                            onclick="handlePilihMitra('{{ $m->kode_mitra }}', '{{ $idx + 1 }}', '{{ $sudahUsul ? 1 : 0 }}', '{{ addslashes($m->nama) }}')"
                         @endif
                     @endif
                 >
@@ -149,17 +148,17 @@
                         <div class="w-6 h-6 rounded-full border-2 border-gray-300"></div>
                         @endif
                     </div>
-
+ 
                     {{-- Ranking --}}
                     <span class="text-sm font-bold text-gray-400 w-6">#{{ $idx+1 }}</span>
-
+ 
                     {{-- Info mitra --}}
                     <div class="flex-1 min-w-0">
                         <p class="font-semibold text-gray-900 text-sm">{{ $m->nama }}</p>
                         <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span class="text-xs font-mono text-gray-400">{{ $m->kode_mitra }}</span>
                             @if($pernahMenangMitra)
-                            <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-semibold">🏆 Pernah Teladan</span>
+                            <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-semibold border border-amber-200">🏆 Pernah Teladan</span>
                             @endif
                             
                             @if($timLain->isNotEmpty())
@@ -184,7 +183,7 @@
                             @endif
                         </div>
                     </div>
-
+ 
                     {{-- Data Kanan: Total survei & Nilai C1 --}}
                     <div class="flex-shrink-0 flex flex-col items-end gap-1.5">
                         <div class="text-[11px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md font-bold text-center w-24">
@@ -203,18 +202,18 @@
                             </div>
                         @endif
                     </div>
-
+ 
                     {{-- Form hidden untuk aksi --}}
                     @if(!$isReadOnly)
                         @if($sudahUsul)
-                        @php $usulanObj = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $m->id)->first(); @endphp
-                        <form id="form-hapus-{{ $m->id }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id ?? 0) }}" method="POST" style="display:none">
+                        @php $usulanObj = \App\Models\Usulan::where('id_periode', $periode->id_periode)->where('id_tim', $tim->id_tim)->where('kode_mitra', $m->kode_mitra)->first(); @endphp
+                        <form id="form-hapus-{{ $m->kode_mitra }}" action="{{ route('ketua-tim.hapus-usulan', $usulanObj->id_usulan ?? 0) }}" method="POST" style="display:none">
                             @csrf @method('DELETE')
                         </form>
                         @elseif(count($usulanAda) < 5)
-                        <form id="form-usul-{{ $m->id }}" action="{{ route('ketua-tim.simpan-usulan') }}" method="POST" style="display:none">
+                        <form id="form-usul-{{ $m->kode_mitra }}" action="{{ route('ketua-tim.simpan-usulan') }}" method="POST" style="display:none">
                             @csrf
-                            <input type="hidden" name="id_mitra" value="{{ $m->id }}">
+                            <input type="hidden" name="id_mitra" value="{{ $m->kode_mitra }}">
                         </form>
                         @endif
                     @endif
@@ -224,7 +223,7 @@
             @endif
         </div>
     </div>
-
+ 
     {{-- Kanan: Slot kandidat --}}
     <div class="lg:col-span-1">
         <div class="bg-yellow-50 border border-yellow-300 rounded-xl p-5 sticky top-6">
@@ -232,7 +231,7 @@
                 <svg class="w-5 h-5 text-yellow-600" fill="currentColor" viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
                 <h3 class="font-bold text-gray-900">Kandidat {{ $tim->nama_tim }} — {{ $periode->tahun }}</h3>
             </div>
-
+ 
             {{-- 5 slot --}}
             <div class="space-y-2 mb-4">
                 @for($slot = 1; $slot <= 5; $slot++)
@@ -246,8 +245,8 @@
                     
                         @if(!$isReadOnly)
                         {{-- Tombol hapus hanya muncul jika tidak terkunci --}}
-                        @php $usulanObj2 = \App\Models\Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('id_mitra', $usulanSlot->mitra->id)->first(); @endphp
-                        <form action="{{ route('ketua-tim.hapus-usulan', $usulanObj2->id ?? 0) }}" method="POST">
+                        @php $usulanObj2 = \App\Models\Usulan::where('id_periode', $periode->id_periode)->where('id_tim', $tim->id_tim)->where('kode_mitra', $usulanSlot->kode_mitra)->first(); @endphp
+                        <form action="{{ route('ketua-tim.hapus-usulan', $usulanObj2->id_usulan ?? 0) }}" method="POST">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-gray-400 hover:text-red-500 transition" title="Batalkan">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
@@ -257,20 +256,20 @@
                         {{-- Ganti tombol hapus dengan indikator centang terkunci --}}
                         <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 24 24" title="Terkunci"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                         @endif
-
+ 
                     @else
                     <span class="text-xs text-gray-400 italic">Belum dipilih</span>
                     @endif
                 </div>
                 @endfor
             </div>
-
+ 
             {{-- Counter --}}
             <div class="text-center py-2 rounded-lg font-bold text-sm mb-3
                 {{ count($usulanAda) == 5 ? 'bg-green-500 text-white shadow-md' : 'bg-yellow-200 text-yellow-800' }}">
                 Dipilih: {{ count($usulanAda) }} / 5
             </div>
-
+ 
             {{-- Tombol submit --}}
             @if($isReadOnly)
                 @if($smartDihitung)
@@ -305,9 +304,9 @@
             @endif
         </div>
     </div>
-
+ 
 </div>
-
+ 
 {{-- MODAL JUSTIFIKASI --}}
 <div id="modal-alasan" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 transition-opacity">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 border-t-4 border-yellow-500 transform transition-all">
@@ -327,14 +326,14 @@
                 Alasan wajib diisi!
             </p>
         </div>
-
+ 
         <div class="flex gap-3 mt-6">
             <button type="button" onclick="closeModalAlasan()" class="flex-1 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition">Batal</button>
             <button type="button" onclick="submitFinalUsulan()" class="flex-1 py-2 text-sm font-semibold text-white bg-[#002b6a] hover:bg-[#001f4f] rounded-lg transition shadow-sm">Ya, Lanjutkan</button>
         </div>
     </div>
 </div>
-
+ 
 {{-- Modal Konfirmasi Utama --}}
 <div id="modal-konfirmasi" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
     <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
@@ -348,9 +347,9 @@
                     <p class="text-xs text-gray-500">Pastikan pilihan Anda sudah benar</p>
                 </div>
             </div>
-
+ 
             <p class="text-sm text-gray-700 mb-3">Anda akan menominasikan 5 kandidat berikut:</p>
-
+ 
             <div class="bg-blue-50 rounded-lg p-3 mb-4 space-y-2">
                 @foreach($usulanList as $idx => $u)
                 <div class="flex items-center gap-2">
@@ -361,7 +360,7 @@
                 </div>
                 @endforeach
             </div>
-
+ 
             <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-5 text-xs text-yellow-800">
                 <p class="font-semibold mb-1">⚠️ Perhatian:</p>
                 <ul class="list-disc list-inside space-y-1">
@@ -369,7 +368,7 @@
                     <li>Setelah submit, Anda akan diarahkan ke halaman <strong>Input Nilai Teknis</strong></li>
                 </ul>
             </div>
-
+ 
             <div class="flex gap-3">
                 <button type="button" onclick="closeKonfirmasi()"
                     class="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 font-medium">
@@ -386,31 +385,31 @@
         </div>
     </div>
 </div>
-
+ 
 @endif
 </div>
-
+ 
 @push('scripts')
 <script>
 function openKonfirmasi() { document.getElementById('modal-konfirmasi').classList.remove('hidden'); }
 function closeKonfirmasi() { document.getElementById('modal-konfirmasi').classList.add('hidden'); }
-
+ 
 const totalTerpilih = {{ count($usulanAda) }};
 let mitraDiproses = null;
 let peringkatDiproses = null; 
-
+ 
 function handlePilihMitra(id, rank, sudahUsul, nama) {
     if (sudahUsul == '1') {
         document.getElementById('form-hapus-' + id).submit();
         return;
     }
-
+ 
     if (totalTerpilih >= 5) { return; }
-
+ 
     const peringkat = parseInt(rank);
     mitraDiproses = id;
     peringkatDiproses = peringkat; 
-
+ 
     if (peringkat > 5) {
         document.getElementById('error-alasan').classList.add('hidden');
         document.getElementById('input-alasan').classList.remove('border-red-500');
@@ -422,13 +421,13 @@ function handlePilihMitra(id, rank, sudahUsul, nama) {
         document.getElementById('form-usul-' + id).submit();
     }
 }
-
+ 
 function closeModalAlasan() {
     document.getElementById('modal-alasan').classList.add('hidden');
     document.getElementById('input-alasan').value = '';
     document.getElementById('error-alasan').classList.add('hidden');
 }
-
+ 
 function submitFinalUsulan() {
     const alasan = document.getElementById('input-alasan').value;
     const cekKosong = `(Dari Peringkat #${peringkatDiproses}) - `;

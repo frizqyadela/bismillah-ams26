@@ -9,7 +9,6 @@ use App\Models\Periode;
 use App\Models\Tim;
 use App\Models\Mitra;
 use App\Models\Usulan;
-use App\Models\FasePeriode;
 use App\Models\HasilSmart;
 use App\Models\Kriteria;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,20 +37,19 @@ class TimKeuanganControllerTest extends TestCase
             'nama_periode' => 'Periode 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => User::factory()->create(['role' => 'admin'])->id
+            'id_admin' => User::factory()->create(['role' => 'admin'])->id_user
         ]);
         
         $ketua = User::factory()->create(['role' => 'ketua_tim']);
         
         $this->tim = Tim::create([
-            'nama_tim' => 'Tim Sensus B',
-            'id_ketua_tim' => $ketua->id
+            'nama_tim' => 'Tim Sensus B'
         ]);
         
         \App\Models\PimpinanTim::create([
-            'id_user' => $ketua->id,
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
+            'id_user' => $ketua->id_user,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
         ]);
 
         $this->mitra = Mitra::create([
@@ -61,14 +59,14 @@ class TimKeuanganControllerTest extends TestCase
         ]);
         
         Usulan::create([
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
-            'id_mitra' => $this->mitra->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
+            'kode_mitra' => $this->mitra->kode_mitra,
             'dikunci' => 1
         ]);
         
         $this->kriteriaC5 = Kriteria::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'kode' => 'C5',
             'nama' => 'Sikap',
             'tipe_input' => 'manual_keuangan',
@@ -86,19 +84,19 @@ class TimKeuanganControllerTest extends TestCase
         $response = $this->actingAs($this->keuanganUser)->post(route('tim-keuangan.simpan-c5'), [
             'nilai' => [
                 [
-                    'id_mitra' => $this->mitra->id,
-                    'id_tim' => $this->tim->id,
-                    $this->kriteriaC5->id => 95
+                    'id_mitra' => $this->mitra->kode_mitra,
+                    'id_tim' => $this->tim->id_tim,
+                    $this->kriteriaC5->id_kriteria => 95
                 ]
             ]
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('nilai_kriteria_manuals', [
-            'id_periode' => $this->periodeAktif->id,
-            'id_tim' => $this->tim->id,
-            'id_mitra' => $this->mitra->id,
-            'id_kriteria' => $this->kriteriaC5->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'id_tim' => $this->tim->id_tim,
+            'kode_mitra' => $this->mitra->kode_mitra,
+            'id_kriteria' => $this->kriteriaC5->id_kriteria,
             'nilai' => 95
         ]);
     }
@@ -106,30 +104,24 @@ class TimKeuanganControllerTest extends TestCase
     #[Test]
     public function ia_akan_ditolak_menyimpan_nilai_c5_jika_smart_sudah_dihitung()
     {
-        // Simulasi SMART sudah dihitung oleh Admin
+        // Gembok SMART = sudah dihitung
         HasilSmart::create([
-            'id_periode' => $this->periodeAktif->id,
-            'id_mitra' => $this->mitra->id,
+            'id_periode' => $this->periodeAktif->id_periode,
+            'kode_mitra' => $this->mitra->kode_mitra,
             'nilai_akhir' => 0.850,
             'ranking' => 1,
             'detail_raw' => '[]',
             'detail_evaluasi' => '[]',
         ]);
 
-        // Karena kita set withoutExceptionHandling(), jika ada validasi/error kita harus catch
-        // Tetapi di controller, dia return back()->with('error', ...).
-        // Jadi withExceptionHandling() lebih baik dihidupkan untuk test ini jika kita mengecek pesan session.
-        // Tetapi karena kita tidak mematikan ValidationException, ini aman.
-        // Jika withoutExceptionHandling aktif, `back()` tanpa URL default akan exception.
-        // Mari kita matikan setUp punya tanpa exception handling sementara.
         $this->withExceptionHandling();
         
         $response = $this->actingAs($this->keuanganUser)->post(route('tim-keuangan.simpan-c5'), [
             'nilai' => [
                 [
-                    'id_mitra' => $this->mitra->id,
-                    'id_tim' => $this->tim->id,
-                    $this->kriteriaC5->id => 100
+                    'id_mitra' => $this->mitra->kode_mitra,
+                    'id_tim' => $this->tim->id_tim,
+                    $this->kriteriaC5->id_kriteria => 100
                 ]
             ]
         ]);

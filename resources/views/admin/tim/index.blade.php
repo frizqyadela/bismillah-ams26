@@ -116,7 +116,7 @@
                     </div>
                     <div>
                         <h3 class="font-semibold text-gray-900 text-sm leading-tight">{{ $t->nama_tim }}</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">ID: {{ $t->id }}</p>
+
                     </div>
                 </div>
                 <div class="flex gap-1">
@@ -202,7 +202,7 @@
                                 </div>
                                 <div>
                                     <p class="font-medium text-gray-900 text-sm">{{ $t->nama_tim }}</p>
-                                    <p class="text-xs text-gray-400">ID: {{ $t->id }}</p>
+
                                 </div>
                             </div>
                         </td>

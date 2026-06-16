@@ -29,7 +29,7 @@ class KriteriaControllerTest extends TestCase
             'nama_periode' => 'Periode 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
     }
 
@@ -46,11 +46,11 @@ class KriteriaControllerTest extends TestCase
     public function ia_bisa_memperbarui_rubrik_dan_pengurang_skor_kriteria()
     {
         $kriteria = Kriteria::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'kode' => 'KRT-1',
             'nama' => 'Kinerja',
             'tipe_input' => 'manual_ketua',
-            'bobot' => 50,
+            'bobot_tetap' => 0.5,
             'rubrik' => 'Kosong',
             'pengurang_skor' => 0
         ]);
@@ -61,13 +61,13 @@ class KriteriaControllerTest extends TestCase
         ];
 
         // Karena updateRubrik menggunakan response JSON
-        $response = $this->actingAs($this->adminUser)->patchJson(route('admin.kriteria.update-rubrik', $kriteria->id), $data);
+        $response = $this->actingAs($this->adminUser)->patchJson(route('admin.kriteria.update-rubrik', $kriteria->id_kriteria), $data);
 
         $response->assertStatus(200);
         $response->assertJson(['success' => true]);
 
         $this->assertDatabaseHas('kriteria', [
-            'id' => $kriteria->id,
+            'id_kriteria' => $kriteria->id_kriteria,
             'rubrik' => 'Detail Penilaian Kinerja',
             'pengurang_skor' => 2
         ]);
@@ -77,11 +77,11 @@ class KriteriaControllerTest extends TestCase
     public function ia_akan_menolak_update_rubrik_jika_pengurang_skor_negatif()
     {
         $kriteria = Kriteria::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'kode' => 'KRT-2',
             'nama' => 'Disiplin',
             'tipe_input' => 'manual_ketua',
-            'bobot' => 50,
+            'bobot_tetap' => 0.5,
             'rubrik' => 'Kosong',
             'pengurang_skor' => 0
         ]);
@@ -91,7 +91,7 @@ class KriteriaControllerTest extends TestCase
             'pengurang_skor' => -5 // Invalid, harus minimal 0
         ];
 
-        $response = $this->actingAs($this->adminUser)->patchJson(route('admin.kriteria.update-rubrik', $kriteria->id), $data);
+        $response = $this->actingAs($this->adminUser)->patchJson(route('admin.kriteria.update-rubrik', $kriteria->id_kriteria), $data);
 
         $response->assertStatus(422); // Unprocessable Entity
         $response->assertJsonValidationErrors(['pengurang_skor']);

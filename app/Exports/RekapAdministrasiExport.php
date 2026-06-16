@@ -1,6 +1,6 @@
 <?php
 namespace App\Exports;
-
+ 
 use App\Models\Usulan;
 use App\Models\NilaiKriteriaManual;
 use App\Models\Kriteria;
@@ -10,13 +10,13 @@ use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-
+ 
 class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyles, WithTitle, WithColumnWidths
 {
-    public function __construct(private int $idPeriode, private ?int $idTim = null) {}
-
+    public function __construct(private $idPeriode, private $idTim = null) {}
+ 
     public function title(): string { return 'Rekap Nilai Administrasi'; }
-
+ 
     public function headings(): array
     {
         $kriteria = Kriteria::where('id_periode', $this->idPeriode)->where('tipe_input', 'manual_keuangan')->orderBy('urutan')->get();
@@ -28,28 +28,28 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
         $headers[] = 'Kategori';
         return $headers;
     }
-
+ 
     public function collection()
     {
         $kriteria = Kriteria::where('id_periode', $this->idPeriode)->where('tipe_input', 'manual_keuangan')->orderBy('urutan')->get();
         
         // 1. Ambil semua penilaian administrasi
         $nilaiAda = NilaiKriteriaManual::where('id_periode', $this->idPeriode)
-                        ->whereIn('id_kriteria', $kriteria->pluck('id'))
-                        ->get()->groupBy('id_mitra');
-
+                        ->whereIn('id_kriteria', $kriteria->pluck('id_kriteria'))
+                        ->get()->groupBy('kode_mitra');
+ 
         $kandidat = Usulan::with(['mitra', 'tim'])
                         ->where('id_periode', $this->idPeriode)
                         ->when($this->idTim, fn($q) => $q->where('id_tim', $this->idTim))
                         ->get()
-                        ->unique('id_mitra')
+                        ->unique('kode_mitra')
                         ->values()
-                        ->sortByDesc(fn($u) => isset($nilaiAda[$u->id_mitra]) ? $nilaiAda[$u->id_mitra]->avg('nilai') : 0)
+                        ->sortByDesc(fn($u) => isset($nilaiAda[$u->kode_mitra]) ? $nilaiAda[$u->kode_mitra]->avg('nilai') : 0)
                         ->values();
-
+ 
         return $kandidat->map(function($u, $idx) use ($nilaiAda, $kriteria) {
             // Ambil grup nilai untuk mitra ini
-            $grupNilai = $nilaiAda[$u->id_mitra] ?? collect();
+            $grupNilai = $nilaiAda[$u->kode_mitra] ?? collect();
             
             // 2. PERBAIKAN LOGIKA: Cek apakah filter tim sedang aktif
             if ($this->idTim) {
@@ -57,16 +57,16 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
             } else {
                 $penilaian = $grupNilai;
             }
-
+ 
             $row = [
                 $idx + 1,
                 $u->mitra->kode_mitra,
                 $u->mitra->nama,
                 $u->tim->nama_tim,
             ];
-
+ 
             foreach ($kriteria as $k) {
-                $valK = $penilaian->where('id_kriteria', $k->id);
+                $valK = $penilaian->where('id_kriteria', $k->id_kriteria);
                 $val = $valK->isNotEmpty() ? round($valK->avg('nilai'), 2) : 0;
                 $row[] = $val > 0 ? $val : '-';
             }
@@ -78,14 +78,14 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
                     : ($c5 >= 70 ? 'Cukup'
                     : ($c5 > 0   ? 'Kurang'
                     : 'Belum Dinilai')));
-
+ 
             $row[] = $c5 > 0 ? round($c5, 2) : '-';
             $row[] = $kategori;
-
+ 
             return $row;
         });
     }
-
+ 
     public function styles(Worksheet $sheet): array
     {
         return [
@@ -95,7 +95,7 @@ class RekapAdministrasiExport implements FromCollection, WithHeadings, WithStyle
             ],
         ];
     }
-
+ 
     public function columnWidths(): array
     {
         return [

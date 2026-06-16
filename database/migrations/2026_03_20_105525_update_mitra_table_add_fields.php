@@ -9,10 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('mitra', function (Blueprint $table) {
-           
-            $table->renameColumn('sobat_id', 'kode_mitra');
-
-            // Tambah kolom baru
+            // Tambah kolom baru (kode_mitra sudah ada dari migrasi awal sebagai PK)
             $table->string('posisi')->nullable()->after('nama');
             $table->string('tempat_lahir')->nullable()->after('posisi');
             $table->date('tanggal_lahir')->nullable()->after('tempat_lahir');
@@ -27,7 +24,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('mitra', function (Blueprint $table) {
-            $table->renameColumn('kode_mitra', 'sobat_id');
             $table->dropColumn(['posisi','tempat_lahir','tanggal_lahir','jenis_kelamin','pendidikan','pekerjaan_lain','no_telp','email']);
         });
     }

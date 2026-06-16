@@ -25,8 +25,8 @@
         
         <div class="flex-1 overflow-y-auto" id="contactList">
             @foreach($users as $user)
-                <a href="{{ route('messages.index', ['user_id' => $user->id]) }}" 
-                   class="flex items-center gap-3 p-4 hover:bg-white transition border-b border-gray-100 {{ $selectedUserId == $user->id ? 'bg-white border-l-4 border-l-blue-600' : '' }}">
+                <a href="{{ route('messages.index', ['user_id' => $user->id_user]) }}" 
+                   class="flex items-center gap-3 p-4 hover:bg-white transition border-b border-gray-100 {{ $selectedUserId == $user->id_user ? 'bg-white border-l-4 border-l-blue-600' : '' }}">
                     <div class="relative">
                         <div class="w-10 h-10 bg-blue-100 rounded-full overflow-hidden flex items-center justify-center text-blue-700 font-bold border border-blue-200">
                             @if($user->foto)
@@ -65,8 +65,7 @@
 
     {{-- Jendela Chat --}}
     <div class="flex-1 flex flex-col bg-white">
-        @if($selectedUserId)
-            @php $selectedUser = $users->where('id', $selectedUserId)->first(); @endphp
+        @if($selectedUserId && $selectedUser)
             {{-- Header Chat --}}
             <div class="p-4 border-b border-gray-200 flex items-center justify-between bg-white z-10">
                 <div class="flex items-center gap-3">
@@ -177,7 +176,7 @@
     const chatForm = document.getElementById('chatForm');
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
-    const selectedUserId = {{ $selectedUserId }};
+    const selectedUserId = "{{ $selectedUserId }}";
 
     // Scroll ke bawah saat awal
     chatWindow.scrollTop = chatWindow.scrollHeight;

@@ -81,7 +81,7 @@
     {{-- ═══════════════════════════════════════════════════════ --}}
     @php
         // Deteksi otomatis apakah SMART sudah dihitung
-        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id_periode)->exists() : false;
         
         // Cek status panduan
         $panduanSelesai = ($totalSudahC5 == $totalKandidat && $totalKandidat > 0) || $smartDihitung;

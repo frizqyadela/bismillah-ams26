@@ -1,13 +1,13 @@
 <?php
 namespace App\Imports;
-
+ 
 use App\Models\Mitra;
 use App\Models\Periode;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-
+ 
 class MitraImport implements ToCollection, WithHeadingRow
 {
     public int $berhasil    = 0;
@@ -16,7 +16,7 @@ class MitraImport implements ToCollection, WithHeadingRow
     public int $sampah      = 0;
     public array $sampahIds = [];
     public array $gagal     = [];
-
+ 
     /**
      * Normalisasi key heading: lowercase, hilangkan spasi/strip berlebih.
      * "Tanggal Lahir" → "tanggal_lahir", "NO TELP" → "no_telp"
@@ -25,7 +25,7 @@ class MitraImport implements ToCollection, WithHeadingRow
     {
         return strtolower(preg_replace('/[\s\-]+/', '_', trim($key)));
     }
-
+ 
     /**
      * Cari nilai dari row dengan berbagai kemungkinan nama kolom.
      */
@@ -39,37 +39,37 @@ class MitraImport implements ToCollection, WithHeadingRow
         }
         return null;
     }
-
+ 
     public function collection(Collection $rows)
     {
         // LOGIKA BARU: Ambil tahun periode aktif untuk cadangan otomatis
         $periodeAktif = Periode::where('status', 'aktif')->first();
         $tahunOtomatis = $periodeAktif ? $periodeAktif->tahun : date('Y');
-
+ 
         foreach ($rows as $index => $rawRow) {
             $nomor = $index + 2; // baris Excel (1 = header, jadi data mulai baris 2)
-
+ 
             // Normalisasi semua key di baris ini
             $row = [];
             foreach ($rawRow->toArray() as $k => $v) {
                 $row[$this->normalizeKey((string) $k)] = $v;
             }
-
+ 
             // Ambil nama — wajib ada
             $nama = trim((string) $this->get($row, ['nama', 'name', 'nama_mitra', 'nama lengkap']));
-
+ 
             if (empty($nama)) {
                 $this->dilewati++;
                 continue;
             }
-
+ 
             // Ambil Email dan No Telp SEBELUM melakukan cek duplikat
             $email = $this->get($row, ['email', 'e_mail', 'e-mail']);
             $no_telp = $this->get($row, ['no_telp', 'no_hp', 'telepon', 'hp', 'phone', 'no telepon', 'no. telepon']);
-
+ 
             // Cek duplikat berdasarkan Nama ATAU Email ATAU No Telp (termasuk di tempat sampah)
             $query = Mitra::withTrashed()->where('nama', $nama);
-
+ 
             // Hanya tambahkan filter pencarian jika email/no_telp di Excel ada isinya
             if (!empty($email)) {
                 $query->orWhere('email', $email);
@@ -77,14 +77,14 @@ class MitraImport implements ToCollection, WithHeadingRow
             if (!empty($no_telp)) {
                 $query->orWhere('no_telp', $no_telp);
             }
-
+ 
             // Jika ada yang sama, cek apakah dia ada di sampah atau aktif
             $existing = $query->first();
             if ($existing) {
                 if ($existing->trashed()) {
                     $this->sampah++;
-                    $this->sampahIds[] = $existing->id;
-                    $restoreUrl = route('admin.trash.restore', ['type' => 'mitra', 'id' => $existing->id]);
+                    $this->sampahIds[] = $existing->kode_mitra;
+                    $restoreUrl = route('admin.trash.restore', ['type' => 'mitra', 'id' => $existing->kode_mitra]);
                     $this->gagal[] = "Baris {$nomor} ({$nama}): data ini ada di <strong>Tempat Sampah</strong>. <a href='{$restoreUrl}' class='text-blue-600 underline font-bold'>Pulihkan?</a>";
                 } else {
                     $this->duplikat++;
@@ -92,7 +92,7 @@ class MitraImport implements ToCollection, WithHeadingRow
                 }
                 continue;
             }
-
+ 
             // Parse tanggal lahir
             $tanggalLahir = null;
             $rawTgl = $this->get($row, ['tanggal_lahir', 'tgl_lahir', 'tanggal lahir', 'lahir']);
@@ -109,7 +109,7 @@ class MitraImport implements ToCollection, WithHeadingRow
                     $this->gagal[] = "Baris {$nomor} ({$nama}): format tanggal lahir tidak dikenali (\"{$rawTgl}\"), diisi kosong.";
                 }
             }
-
+ 
             // Jenis kelamin: ambil huruf pertama, L atau P
             $jk = null;
             $rawJk = $this->get($row, ['jenis_kelamin', 'jk', 'gender', 'kelamin']);
@@ -123,7 +123,7 @@ class MitraImport implements ToCollection, WithHeadingRow
                     elseif (str_starts_with($lower, 'p')) $jk = 'P';
                 }
             }
-
+ 
             try {
                 Mitra::create([
                     'kode_mitra'      => Mitra::generateKodeMitra(),
@@ -134,8 +134,8 @@ class MitraImport implements ToCollection, WithHeadingRow
                     'jenis_kelamin'   => $jk,
                     'pendidikan'      => $this->get($row, ['pendidikan', 'pendidikan_terakhir', 'education']) ?? null,
                     'pekerjaan_lain'  => $this->get($row, ['pekerjaan_lain', 'pekerjaan lain', 'pekerjaan']) ?? null,
-                    'no_telp'         => $no_telp, // Gunakan variabel yang sudah di-extract di atas
-                    'email'           => $email,   // Gunakan variabel yang sudah di-extract di atas
+                    'no_telp'         => $no_telp,
+                    'email'           => $email,
                     'alamat'          => $this->get($row, ['alamat', 'address', 'alamat_lengkap']) ?? null,
                     'status_aktif'    => true,
                     

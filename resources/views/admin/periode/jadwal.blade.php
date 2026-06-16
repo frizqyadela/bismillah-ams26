@@ -45,7 +45,7 @@
             <span>🔒 Perhitungan SMART sudah dilakukan. Jadwal <strong>tidak dapat diubah</strong>.</span>
         </div>
         @endif
-        <form action="{{ route('admin.periode.simpan-jadwal', $periode->id) }}" method="POST" class="p-6 space-y-5">
+        <form action="{{ route('admin.periode.simpan-jadwal', $periode->id_periode) }}" method="POST" class="p-6 space-y-5">
             @csrf
  
             {{-- Fase 2 --}}
@@ -149,7 +149,7 @@
             </div>
  
             <div class="flex gap-3 pt-2">
-                <a href="{{ route('admin.periode.ahp', $periode->id) }}"
+                <a href="{{ route('admin.periode.ahp', $periode->id_periode) }}"
                    class="flex-1 py-2 text-center border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition">
                     ← Kembali
                 </a>

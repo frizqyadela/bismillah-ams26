@@ -9,13 +9,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('activity_logs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->string('nama_user')->nullable();   // snapshot nama saat aksi
-            $table->string('role')->nullable();        // snapshot role saat aksi
-            $table->string('aksi');                    // login, logout, tambah, ubah, hapus, dll.
-            $table->string('modul')->nullable();       // Mitra, Tim, Penilaian, dsb.
-            $table->text('keterangan')->nullable();    // detail pesan yang ditampilkan
+            $table->uuid('id_activity_log')->primary();
+            $table->uuid('id_user')->nullable();
+            $table->foreign('id_user')->references('id_user')->on('users')->nullOnDelete();
+            $table->string('nama_user')->nullable();
+            $table->string('role')->nullable();
+            $table->string('aksi');
+            $table->string('modul')->nullable();
+            $table->text('keterangan')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->timestamps();
         });

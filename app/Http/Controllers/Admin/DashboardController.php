@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers\Admin;
-
+ 
 use App\Http\Controllers\Controller;
 use App\Models\Mitra;
 use App\Models\Tim;
@@ -13,7 +13,7 @@ use App\Models\HasilSmart;
 use App\Models\FasePeriode;
 use App\Models\DetailKegiatanMitra;
 use App\Models\ActivityLog;
-
+ 
 class DashboardController extends Controller
 {
     public function index()
@@ -28,41 +28,41 @@ class DashboardController extends Controller
         $totalTim       = Tim::count();
         $timSudahAssign = 0;
         $timBelumAssign = $totalTim;
-
+ 
         if ($periode) {
             $timSudahAssign = Tim::whereHas('pimpinan', function($q) use ($periode) {
-                $q->where('id_periode', $periode->id);
+                $q->where('id_periode', $periode->id_periode);
             })->count();
             $timBelumAssign = $totalTim - $timSudahAssign;
         }
         // -------------------------------------------
-
+ 
         $ahpValid   = false;
         $cr         = null;
-
+ 
         $totalKegiatan = 0;
         if ($periode) {
-            $totalKegiatan = \App\Models\Kegiatan::where('id_periode', $periode->id)->count();
+            $totalKegiatan = \App\Models\Kegiatan::where('id_periode', $periode->id_periode)->count();
         }
  
         if ($periode) {
-            $ahpHasil = AhpHasilPeriode::where('id_periode', $periode->id)->first();
+            $ahpHasil = AhpHasilPeriode::where('id_periode', $periode->id_periode)->first();
             $ahpValid = $ahpHasil?->status_valid ?? false;
             $cr       = $ahpHasil?->cr;
         }
-
+ 
         // Hitung fase aktif
         $faseAktif = 0;
         if ($periode) {
             $now  = now();
-            $fase = FasePeriode::where('id_periode', $periode->id)
+            $fase = FasePeriode::where('id_periode', $periode->id_periode)
                                ->orderBy('fase')
                                ->get();
-
-            $sudahKonfirmasi  = \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)
+ 
+            $sudahKonfirmasi  = \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id_periode)
                                     ->where('status_teladan', true)->exists();
-            $sudahHitungSmart = HasilSmart::where('id_periode', $periode->id)->exists();
-
+            $sudahHitungSmart = HasilSmart::where('id_periode', $periode->id_periode)->exists();
+ 
             if ($sudahKonfirmasi) {
                 $faseAktif = 6;
             } elseif ($sudahHitungSmart) {
@@ -76,42 +76,42 @@ class DashboardController extends Controller
                         $faseAktif = max($faseAktif, intval($f->fase));
                     }
                 }
-
+ 
                 $fase4 = $fase->firstWhere('fase', '4');
                 if ($fase4 && $now->gt(\Carbon\Carbon::parse($fase4->tanggal_tutup)->endOfDay()) && $faseAktif >= 4) {
                     $faseAktif = 4;
                 }
-
+ 
                 if ($faseAktif === 0 && $ahpValid) {
                     $faseAktif = 1;
                 }
             }
         }
-
-        $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id)
+ 
+        $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id_periode)
                                                     ->where('fase', '3')->first() : null;
         $fase3Mulai = $fase3 && now()->gte($fase3->tanggal_buka);
-
+ 
         $statusTim = Tim::with(['pimpinan' => function($q) use ($periode) {
             if ($periode) {
-                $q->where('id_periode', $periode->id);
+                $q->where('id_periode', $periode->id_periode);
             }
         }, 'pimpinan.user'])->get()->map(function ($tim) use ($periode, $fase3Mulai) {
             $ketuaModel = $tim->pimpinan->first()?->user;
-
+ 
             $usulan = ($periode && $fase3Mulai)
-                ? Usulan::where('id_periode', $periode->id)->where('id_tim', $tim->id)->where('dikunci', 1)->count()
+                ? Usulan::where('id_periode', $periode->id_periode)->where('id_tim', $tim->id_tim)->where('dikunci', 1)->count()
                 : 0;
-
+ 
             $nilaiTerisi = $periode
-                ? \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id)
-                    ->where('id_tim', $tim->id)
+                ? \App\Models\NilaiKriteriaManual::where('id_periode', $periode->id_periode)
+                    ->where('id_tim', $tim->id_tim)
                     ->whereHas('kriteria', fn($q) => $q->where('tipe_input', 'manual_ketua'))
-                    ->distinct('id_mitra')->count('id_mitra')
+                    ->distinct('kode_mitra')->count('kode_mitra')
                 : 0;
-
+ 
             $persen = $usulan > 0 ? round(($nilaiTerisi / $usulan) * 100) : 0;
-
+ 
             return [
                 'nama_tim'     => $tim->nama_tim,
                 'ketua'        => $ketuaModel?->nama ?? '-',
@@ -121,34 +121,34 @@ class DashboardController extends Controller
                                 : ($usulan > 0 ? 'sebagian' : 'belum'),
             ];
         });
-
+ 
         // ── Log Aktivitas (50 terbaru) ───────────────────────────
         $logAktivitas = ActivityLog::with('user')
             ->orderByDesc('created_at')
             ->take(50)
             ->get();
-
+ 
         // ── Kriteria Aktif untuk Visualisasi N-Criteria ─────────
         $kriteriaAktif = collect();
         if ($periode) {
-            $kriteriaAktif = Kriteria::where('id_periode', $periode->id)
+            $kriteriaAktif = Kriteria::where('id_periode', $periode->id_periode)
                                      ->where('status_aktif', true)
                                      ->orderBy('urutan')
                                      ->get();
         }
-
+ 
         // ── BI: Nilai rata-rata manual per tim ───────────────────
         $biNilaiPerTim = collect();
         if ($periode) {
-            $allManual = NilaiKriteriaManual::with('kriteria')->where('id_periode', $periode->id)->get()->groupBy('id_tim');
+            $allManual = NilaiKriteriaManual::with('kriteria')->where('id_periode', $periode->id_periode)->get()->groupBy('id_tim');
             
             $biNilaiPerTim = Tim::all()->map(function($tim) use ($allManual, $kriteriaAktif) {
-                $manual = $allManual->get($tim->id) ?? collect();
+                $manual = $allManual->get($tim->id_tim) ?? collect();
                 $row = ['nama_tim' => $tim->nama_tim];
                 
                 foreach ($kriteriaAktif as $k) {
                     if (str_starts_with($k->tipe_input, 'manual')) {
-                        $avg = $manual->filter(fn($m) => $m->id_kriteria == $k->id)->avg('nilai');
+                        $avg = $manual->filter(fn($m) => $m->id_kriteria == $k->id_kriteria)->avg('nilai');
                         $row[$k->kode] = round($avg ?? 0, 1);
                     } else {
                         $row[$k->kode] = 0; // Sementara otomatis diset 0 untuk bar chart tim
@@ -162,16 +162,16 @@ class DashboardController extends Controller
                 return false;
             })->values();
         }
-
+ 
         // ── BI: Progress pengisian nilai manual ──────────────────
         $biProgress = [];
         if ($periode) {
-            $totalKandidat = Usulan::where('id_periode', $periode->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
+            $totalKandidat = Usulan::where('id_periode', $periode->id_periode)->where('dikunci', 1)->distinct('kode_mitra')->count('kode_mitra');
             if ($totalKandidat > 0) {
                 foreach ($kriteriaAktif as $k) {
                     if (str_starts_with($k->tipe_input, 'manual')) {
-                        $count = NilaiKriteriaManual::where('id_periode', $periode->id)
-                                    ->where('id_kriteria', $k->id)->distinct('id_mitra')->count('id_mitra');
+                        $count = NilaiKriteriaManual::where('id_periode', $periode->id_periode)
+                                    ->where('id_kriteria', $k->id_kriteria)->distinct('kode_mitra')->count('kode_mitra');
                         $biProgress[$k->kode] = round(($count / $totalKandidat) * 100);
                     } else {
                         $biProgress[$k->kode] = 100; // Otomatis selalu 100%
@@ -180,12 +180,12 @@ class DashboardController extends Controller
                 $biProgress['total'] = $totalKandidat;
             }
         }
-
+ 
         // ── BI: Distribusi Nilai Akhir SMART ────────────────────
         $biDistribusi = ['Sangat Baik (>=90)' => 0, 'Baik (80-89)' => 0, 'Cukup (70-79)' => 0, 'Kurang (<70)' => 0, 'Belum Dihitung' => 0];
         if ($periode) {
-            $hasilSmart = HasilSmart::where('id_periode', $periode->id)->pluck('nilai_akhir');
-            $totalUsulan = Usulan::where('id_periode', $periode->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
+            $hasilSmart = HasilSmart::where('id_periode', $periode->id_periode)->pluck('nilai_akhir');
+            $totalUsulan = Usulan::where('id_periode', $periode->id_periode)->where('dikunci', 1)->distinct('kode_mitra')->count('kode_mitra');
             
             foreach ($hasilSmart as $na) {
                 $na100 = $na * 100;
@@ -196,12 +196,12 @@ class DashboardController extends Controller
             }
             $biDistribusi['Belum Dihitung'] = max(0, $totalUsulan - $hasilSmart->count());
         }
-
+ 
         // ── BI: Top 10 mitra ranking SMART ──────────────────────
         $biTopMitra = collect();
         if ($periode) {
             $biTopMitra = HasilSmart::with('mitra')
-                ->where('id_periode', $periode->id)
+                ->where('id_periode', $periode->id_periode)
                 ->orderBy('ranking')
                 ->take(10)
                 ->get()
@@ -212,38 +212,38 @@ class DashboardController extends Controller
                     'ranking'    => $h->ranking,
                 ]);
         }
-
+ 
         // ── BI: Partisipasi kegiatan per tim ────────────────────
         $biPartisipasi = collect();
         if ($periode) {
             $biPartisipasi = Tim::all()->map(function($tim) use ($periode) {
-                $totalMitraKandidat = Usulan::where('id_periode', $periode->id)
-                    ->where('id_tim', $tim->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
+                $totalMitraKandidat = Usulan::where('id_periode', $periode->id_periode)
+                    ->where('id_tim', $tim->id_tim)->where('dikunci', 1)->distinct('kode_mitra')->count('kode_mitra');
                 return [
                     'nama_tim'  => $tim->nama_tim,
                     'kandidat'  => $totalMitraKandidat,
                 ];
             })->filter(fn($t) => $t['kandidat'] > 0)->values();
         }
-
+ 
         // ── BI: Radar chart Top 5 kandidat (N-Criteria) ─────────────
         $biRadarTop5 = collect();
         if ($periode) {
             $top5 = HasilSmart::with('mitra')
-                ->where('id_periode', $periode->id)
+                ->where('id_periode', $periode->id_periode)
                 ->orderBy('ranking')
                 ->take(5)
                 ->get();
-
-            $idTop5 = $top5->pluck('id_mitra')->toArray();
-            $nilaiManual = NilaiKriteriaManual::where('id_periode', $periode->id)->whereIn('id_mitra', $idTop5)->get()->groupBy('id_mitra');
-            $allKms = DetailKegiatanMitra::whereIn('id_mitra', $idTop5)
-                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
-                        ->get()->groupBy('id_mitra');
-
+ 
+            $idTop5 = $top5->pluck('kode_mitra')->toArray();
+            $nilaiManual = NilaiKriteriaManual::where('id_periode', $periode->id_periode)->whereIn('kode_mitra', $idTop5)->get()->groupBy('kode_mitra');
+            $allKms = DetailKegiatanMitra::whereIn('kode_mitra', $idTop5)
+                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id_periode))
+                        ->get()->groupBy('kode_mitra');
+ 
             $biRadarTop5 = $top5->map(function($h) use ($nilaiManual, $allKms, $kriteriaAktif) {
-                $nmGroup = $nilaiManual->get($h->id_mitra) ?? collect();
-                $kmGroup = $allKms->get($h->id_mitra) ?? collect();
+                $nmGroup = $nilaiManual->get($h->kode_mitra) ?? collect();
+                $kmGroup = $allKms->get($h->kode_mitra) ?? collect();
                 
                 $row = [
                     'nama'    => $h->mitra->nama ?? 'Mitra Dihapus',
@@ -252,7 +252,7 @@ class DashboardController extends Controller
                 
                 foreach ($kriteriaAktif as $k) {
                     if (str_starts_with($k->tipe_input, 'manual')) {
-                        $avg = $nmGroup->filter(fn($m) => $m->id_kriteria == $k->id)->avg('nilai');
+                        $avg = $nmGroup->filter(fn($m) => $m->id_kriteria == $k->id_kriteria)->avg('nilai');
                         $row[$k->kode] = round($avg ?? 0, 1);
                     } elseif ($k->tipe_input === 'otomatis') {
                         $row[$k->kode] = $kmGroup->count();
@@ -265,22 +265,22 @@ class DashboardController extends Controller
                 return $row;
             });
         }
-
+ 
         // ── BI: Tren nilai rata-rata lintas periode ──────────────
         $biTren = collect();
         $allPeriode = Periode::whereIn('status', ['aktif', 'selesai'])
-            ->orderBy('id', 'asc')->get(); // Urutkan berdasarkan ID agar Batch 1 & 2 berurutan
-
+            ->orderBy('id_periode', 'asc')->get(); // Urutkan berdasarkan ID agar Batch 1 & 2 berurutan
+ 
         $biTren = $allPeriode->map(function($p) {
-            $nilaiSmartAvg = HasilSmart::where('id_periode', $p->id)->avg('nilai_akhir');
-            $totalKandidat = Usulan::where('id_periode', $p->id)->where('dikunci', 1)->distinct('id_mitra')->count('id_mitra');
+            $nilaiSmartAvg = HasilSmart::where('id_periode', $p->id_periode)->avg('nilai_akhir');
+            $totalKandidat = Usulan::where('id_periode', $p->id_periode)->where('dikunci', 1)->distinct('kode_mitra')->count('kode_mitra');
             return [
-                'nama'       => $p->nama_periode, // Gunakan nama_periode untuk tren
+                'nama'       => $p->nama_periode,
                 'smart_avg'  => round($nilaiSmartAvg * 100, 2),
                 'kandidat'   => $totalKandidat,
             ];
         });
-
+ 
         return view('admin.dashboard', compact(
             'totalMitra', 'totalMitraNonAktif', 'totalKegiatan', 'mitraBaru30', 'mitraBaru7', 
             'totalTim', 'timSudahAssign', 'timBelumAssign', 

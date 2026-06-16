@@ -3,12 +3,14 @@ namespace App\Models;
  
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+ 
 class Periode extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
  
     protected $table = 'periode';
+    protected $primaryKey = 'id_periode';
     protected $fillable = ['nama_periode', 'tahun', 'status', 'id_admin'];
 
     // Relasi ke User (Admin yang membuat)

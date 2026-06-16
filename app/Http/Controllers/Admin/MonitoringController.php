@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers\Admin;
-
+ 
 use App\Http\Controllers\Controller;
 use App\Models\Periode;
 use App\Models\Usulan;
@@ -10,13 +10,13 @@ use App\Models\HasilSmart;
 use App\Models\Tim;
 use App\Models\KonfirmasiTeladan;
 use Illuminate\Http\Request;
-
+ 
 class MonitoringController extends Controller
 {
     public function nilai(Request $request)
     {
         $periode = Periode::where('status', 'aktif')->first();
-
+ 
         if (!$periode) {
             return view('admin.monitoring.nilai', [
                 'periode'          => null,
@@ -31,16 +31,16 @@ class MonitoringController extends Controller
                 'sudahKonfirmasi'  => false,
             ]);
         }
-
+ 
         $timList = Tim::orderBy('nama_tim')->get();
-
+ 
         // 1. Ambil Usulan (Hanya yang SUDAH DISUBMIT / DIKUNCI)
         $semuaUsulan = Usulan::with(['mitra', 'tim'])
-                            ->where('id_periode', $periode->id)
+                            ->where('id_periode', $periode->id_periode)
                             ->where('dikunci', 1)
                             ->get();
         
-        $kandidat = $semuaUsulan->groupBy('id_mitra')->map(function($group) {
+        $kandidat = $semuaUsulan->groupBy('kode_mitra')->map(function($group) {
             $first = $group->first();
             $first->semua_id_tim = $group->pluck('id_tim')->unique()->toArray();
             $first->semua_nama_tim = $group->pluck('tim.nama_tim')->unique()->toArray();
@@ -55,37 +55,37 @@ class MonitoringController extends Controller
             
             return $first;
         })->values();
-
+ 
         // 2. Ambil nilai & GroupBy agar siap dirata-ratakan
-        $nilaiManual = NilaiKriteriaManual::with('kriteria')->where('id_periode', $periode->id)->get()->groupBy('id_mitra');
-
+        $nilaiManual = NilaiKriteriaManual::with('kriteria')->where('id_periode', $periode->id_periode)->get()->groupBy('kode_mitra');
+ 
         // 3. Ambil Kegiatan Mitra
-        $allKms = DetailKegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id))
+        $allKms = DetailKegiatanMitra::whereHas('kegiatan', fn($q) => $q->where('id_periode', $periode->id_periode))
                                ->get()
-                               ->groupBy('id_mitra');
-
+                               ->groupBy('kode_mitra');
+ 
         // PERBAIKAN LOGIKA: Ambil daftar ID mitra yang menang di periode SEBELUMNYA (Multi-Batch Support)
         $pernahMenangIds = KonfirmasiTeladan::where('status_teladan', true)
             ->whereHas('periode', function($q) use ($periode) {
                 // Cari periode yang dibuat sebelum periode aktif saat ini
                 $q->where('created_at', '<', $periode->created_at);
             })
-            ->pluck('id_mitra')
+            ->pluck('kode_mitra')
             ->toArray();
-
+ 
         $kriteriaAktif = $periode->kriteria()->orderBy('kode')->get();
-
+ 
         $rows = $kandidat->map(function($u) use ($nilaiManual, $periode, $allKms, $pernahMenangIds, $kriteriaAktif) {
             
             // Filter hanya data dari tim yang resmi mengusulkan mitra ini
-            $nmGroup = collect($nilaiManual->get($u->id_mitra) ?? []);
-            $kmGroup = collect($allKms->get($u->id_mitra) ?? [])->whereIn('id_tim', $u->semua_id_tim);
-
+            $nmGroup = collect($nilaiManual->get($u->kode_mitra) ?? []);
+            $kmGroup = collect($allKms->get($u->kode_mitra) ?? [])->whereIn('id_tim', $u->semua_id_tim);
+ 
             $kriteriaValues = [];
             $isLengkap = true;
             $isLengkapKetua = true;
             $isLengkapKeuangan = true;
-
+ 
             foreach ($kriteriaAktif as $k) {
                 $val = null;
                 if ($k->tipe_input == 'semi_otomatis') {
@@ -113,12 +113,11 @@ class MonitoringController extends Controller
                     }
                 }
             }
-
+ 
             return array_merge([
-                'id_mitra'          => $u->id_mitra,
+                'kode_mitra'        => $u->kode_mitra,
                 'nama'              => $u->mitra->nama,
-                'kode_mitra'        => $u->mitra->kode_mitra ?? '-',
-                'pernah_menang'     => in_array($u->id_mitra, $pernahMenangIds),
+                'pernah_menang'     => in_array($u->kode_mitra, $pernahMenangIds),
                 'tim'               => $u->semua_nama_tim, 
                 'semua_id_tim'      => $u->semua_id_tim,
                 'alasan_pengusulan' => $u->alasan_gabungan,
@@ -127,7 +126,7 @@ class MonitoringController extends Controller
                 'is_lengkap_keuangan'=> $isLengkapKeuangan,
             ], $kriteriaValues);
         });
-
+ 
         // Filter: 
         // - lengkap: is_lengkap == true
         // - belum_c5 (belum lengkap keuangan): is_lengkap_ketua == true && is_lengkap_keuangan == false
@@ -138,16 +137,16 @@ class MonitoringController extends Controller
             ->when($request->status == 'belum_c5', fn($c) => $c->filter(fn($r) => $r['is_lengkap_ketua'] && !$r['is_lengkap_keuangan']))
             ->when($request->status == 'belum',    fn($c) => $c->filter(fn($r) => !$r['is_lengkap_ketua']))
             ->values();
-
+ 
         $totalKandidat    = $rows->count();
         $totalLengkapKetua= $rows->filter(fn($r) => $r['is_lengkap_ketua'])->count();
         $totalLengkapKeu  = $rows->filter(fn($r) => $r['is_lengkap_keuangan'])->count();
         $totalLengkap     = $rows->filter(fn($r) => $r['is_lengkap'])->count();
         
         $siapHitung       = $totalKandidat > 0 && $totalLengkap == $totalKandidat;
-        $hasilSmart       = HasilSmart::where('id_periode', $periode->id)->exists();
-        $sudahKonfirmasi  = KonfirmasiTeladan::where('id_periode', $periode->id)->exists();
-
+        $hasilSmart       = HasilSmart::where('id_periode', $periode->id_periode)->exists();
+        $sudahKonfirmasi  = KonfirmasiTeladan::where('id_periode', $periode->id_periode)->exists();
+ 
         return view('admin.monitoring.nilai', compact(
             'periode', 'kriteriaAktif', 'data', 'timList',
             'totalKandidat', 'totalLengkapKetua', 'totalLengkapKeu',

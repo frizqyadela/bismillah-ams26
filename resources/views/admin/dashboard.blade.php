@@ -172,8 +172,8 @@
                 $faseLabels = ['Konfigurasi', 'Setup', 'Kegiatan', 'Pengusulan', 'Penilaian', 'Perhitungan', 'Konfirmasi'];
                 $faseAktif  = $faseAktif ?? 0;
 
-                $sudahHitung_tl     = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
-                $sudahKonfirmasi_tl = $periode ? \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id)->where('status_teladan', true)->exists() : false;
+                $sudahHitung_tl     = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id_periode)->exists() : false;
+                $sudahKonfirmasi_tl = $periode ? \App\Models\KonfirmasiTeladan::where('id_periode', $periode->id_periode)->where('status_teladan', true)->exists() : false;
 
                 $faseSelesai = [];
                 for ($fi = 0; $fi < $faseAktif; $fi++) { $faseSelesai[] = $fi; }

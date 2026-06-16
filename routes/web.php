@@ -45,6 +45,7 @@ Route::middleware(['auth', 'role:admin', 'prevent-back'])->prefix('admin')->name
     Route::resource('/akun', AkunController::class);
     Route::get('/kegiatan/template', [KegiatanController::class, 'downloadTemplate'])->name('kegiatan.template');
     Route::post('/kegiatan/import', [KegiatanController::class, 'import'])->name('kegiatan.import');
+    Route::delete('/kegiatan/all', [KegiatanController::class, 'destroyAll'])->name('kegiatan.destroy-all');
     Route::resource('/kegiatan', KegiatanController::class);
     Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
     Route::get('/periode/saran-nama', [PeriodeController::class, 'getSaranNama'])->name('periode.saran-nama');

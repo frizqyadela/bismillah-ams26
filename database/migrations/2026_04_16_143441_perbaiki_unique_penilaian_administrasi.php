@@ -14,7 +14,7 @@ return new class extends Migration
             $table->dropUnique('uq_penilaian_adm'); 
 
             // Membuat aturan unik yang baru (Boleh dobel asal id_tim nya beda)
-            $table->unique(['id_periode', 'id_mitra', 'id_tim'], 'uq_penilaian_adm_tim');
+            $table->unique(['id_periode', 'kode_mitra', 'id_tim'], 'uq_penilaian_adm_tim');
         });
     }
 

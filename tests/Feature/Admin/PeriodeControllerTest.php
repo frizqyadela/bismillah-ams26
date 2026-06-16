@@ -55,10 +55,10 @@ class PeriodeControllerTest extends TestCase
             'nama_periode' => 'AMS 2026',
             'tahun' => 2026,
             'status' => 'draft',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.simpan-jadwal', $periode->id), [
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.simpan-jadwal', $periode->id_periode), [
             'fase2_buka'  => '2026-02-01',
             'fase3_buka'  => '2026-03-01',
             'fase3_tutup' => '2026-04-01',
@@ -67,14 +67,14 @@ class PeriodeControllerTest extends TestCase
 
         $response->assertRedirect(route('admin.periode.index'));
         $this->assertDatabaseHas('fase_periode', [
-            'id_periode' => $periode->id,
+            'id_periode' => $periode->id_periode,
             'fase' => '3',
             'tanggal_buka' => '2026-03-01 00:00:00',
         ]);
         
         // Periode diaktifkan setelah jadwal disimpan
         $this->assertDatabaseHas('periode', [
-            'id' => $periode->id,
+            'id_periode' => $periode->id_periode,
             'status' => 'aktif'
         ]);
     }
@@ -86,10 +86,10 @@ class PeriodeControllerTest extends TestCase
             'nama_periode' => 'AMS 2026',
             'tahun' => 2026,
             'status' => 'draft',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.simpan-jadwal', $periode->id), [
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.simpan-jadwal', $periode->id_periode), [
             'fase2_buka'  => '2026-04-01',
             'fase3_buka'  => '2026-02-01', // Mundur! Error
             'fase3_tutup' => '2026-05-01',
@@ -98,7 +98,7 @@ class PeriodeControllerTest extends TestCase
 
         $response->assertSessionHasErrors('fase3_buka');
         $this->assertDatabaseMissing('fase_periode', [
-            'id_periode' => $periode->id
+            'id_periode' => $periode->id_periode
         ]);
     }
 
@@ -109,26 +109,26 @@ class PeriodeControllerTest extends TestCase
             'nama_periode' => 'AMS 2026',
             'tahun' => 2026,
             'status' => 'draft',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
-        $k1 = Kriteria::create(['id_periode' => $periode->id, 'kode' => 'C1', 'nama' => 'C1', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 1]);
-        $k2 = Kriteria::create(['id_periode' => $periode->id, 'kode' => 'C2', 'nama' => 'C2', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 2]);
-        $k3 = Kriteria::create(['id_periode' => $periode->id, 'kode' => 'C3', 'nama' => 'C3', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 3]);
+        $k1 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C1', 'nama' => 'Ketepatan Waktu', 'tipe_input' => 'semi_otomatis', 'tipe_kriteria' => 'cost', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 1]);
+        $k2 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C2', 'nama' => 'Kualitas Data', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 2]);
+        $k3 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C3', 'nama' => 'Jumlah Kegiatan', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 3]);
 
         // Input matriks asal-asalan (A > B, B > C, tapi C > A -> inkonsisten parah)
         $payload = [
-            "nilai_{$k1->id}_{$k2->id}" => 9,
-            "nilai_{$k1->id}_{$k3->id}" => 1/9,
-            "nilai_{$k2->id}_{$k3->id}" => 9,
+            "nilai_{$k1->id_kriteria}_{$k2->id_kriteria}" => 9,
+            "nilai_{$k1->id_kriteria}_{$k3->id_kriteria}" => 1/9,
+            "nilai_{$k2->id_kriteria}_{$k3->id_kriteria}" => 9,
         ];
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.hitung-ahp', $periode->id), $payload);
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.hitung-ahp', $periode->id_periode), $payload);
 
         $response->assertSessionHas('error');
         // Pastikan ditolak dan disuruh kembali
         $this->assertDatabaseMissing('ahp_hasil_periode', [
-            'id_periode' => $periode->id
+            'id_periode' => $periode->id_periode
         ]);
     }
 
@@ -139,25 +139,25 @@ class PeriodeControllerTest extends TestCase
             'nama_periode' => 'AMS 2026',
             'tahun' => 2026,
             'status' => 'draft',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
-        $k1 = Kriteria::create(['id_periode' => $periode->id, 'kode' => 'C1', 'nama' => 'C1', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 1]);
-        $k2 = Kriteria::create(['id_periode' => $periode->id, 'kode' => 'C2', 'nama' => 'C2', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 2]);
-        $k3 = Kriteria::create(['id_periode' => $periode->id, 'kode' => 'C3', 'nama' => 'C3', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 3]);
+        $k1 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C1', 'nama' => 'Ketepatan Waktu', 'tipe_input' => 'semi_otomatis', 'tipe_kriteria' => 'cost', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 1]);
+        $k2 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C2', 'nama' => 'Kualitas Data', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 2]);
+        $k3 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C3', 'nama' => 'Jumlah Kegiatan', 'tipe_input' => 'otomatis', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 3]);
 
         // Input matriks konsisten sempurna
         $payload = [
-            "nilai_{$k1->id}_{$k2->id}" => 2,
-            "nilai_{$k1->id}_{$k3->id}" => 4,
-            "nilai_{$k2->id}_{$k3->id}" => 2,
+            "nilai_{$k1->id_kriteria}_{$k2->id_kriteria}" => 2,
+            "nilai_{$k1->id_kriteria}_{$k3->id_kriteria}" => 4,
+            "nilai_{$k2->id_kriteria}_{$k3->id_kriteria}" => 2,
         ];
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.hitung-ahp', $periode->id), $payload);
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.hitung-ahp', $periode->id_periode), $payload);
 
         $response->assertSessionHas('success');
         $this->assertDatabaseHas('ahp_hasil_periode', [
-            'id_periode' => $periode->id,
+            'id_periode' => $periode->id_periode,
             'status_valid' => true
         ]);
     }
@@ -169,10 +169,10 @@ class PeriodeControllerTest extends TestCase
             'nama_periode' => 'AMS 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.reset-data', $periode->id), [
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.reset-data', $periode->id_periode), [
             'password_konfirmasi' => 'password_salah_total'
         ]);
 
@@ -186,26 +186,70 @@ class PeriodeControllerTest extends TestCase
             'nama_periode' => 'AMS 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
-        $tim = \App\Models\Tim::create(['nama_tim' => 'Tim 1', 'id_ketua_tim' => $this->adminUser->id]);
+        $tim = \App\Models\Tim::create(['nama_tim' => 'Tim 1']);
+        \App\Models\PimpinanTim::create(['id_user' => $this->adminUser->id_user, 'id_periode' => $periode->id_periode, 'id_tim' => $tim->id_tim]);
         $mitra = \App\Models\Mitra::create(['kode_mitra' => 'M01', 'nama' => 'M', 'status_aktif' => 1]);
 
         // Buat data dummy untuk di-reset
         \App\Models\Usulan::create([
-            'id_periode' => $periode->id,
-            'id_mitra' => $mitra->id,
-            'id_tim' => $tim->id
+            'id_periode' => $periode->id_periode,
+            'kode_mitra' => $mitra->kode_mitra,
+            'id_tim' => $tim->id_tim
         ]);
 
-        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.reset-data', $periode->id), [
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.reset-data', $periode->id_periode), [
             'password_konfirmasi' => 'password123'
         ]);
-
+ 
         $response->assertRedirect();
         $this->assertDatabaseMissing('usulan', [
-            'id_periode' => $periode->id
+            'id_periode' => $periode->id_periode
         ]);
+    }
+
+    #[Test]
+    public function ia_akan_menolak_akses_ahp_jika_kriteria_wajib_tidak_lengkap()
+    {
+        $periode = Periode::create([
+            'nama_periode' => 'AMS 2026',
+            'tahun' => 2026,
+            'status' => 'draft',
+            'id_admin' => $this->adminUser->id_user
+        ]);
+
+        // Hanya masukkan kriteria manual, tidak ada semi_otomatis atau otomatis
+        Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C1', 'nama' => 'Manual 1', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 1]);
+        Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C2', 'nama' => 'Manual 2', 'tipe_input' => 'manual_keuangan', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 2]);
+
+        $response = $this->actingAs($this->adminUser)->get(route('admin.periode.ahp', $periode->id_periode));
+
+        $response->assertRedirect(route('admin.periode.kriteria', $periode->id_periode));
+        $response->assertSessionHas('error');
+    }
+
+    #[Test]
+    public function ia_akan_menolak_hitung_ahp_jika_kriteria_wajib_tidak_lengkap()
+    {
+        $periode = Periode::create([
+            'nama_periode' => 'AMS 2026',
+            'tahun' => 2026,
+            'status' => 'draft',
+            'id_admin' => $this->adminUser->id_user
+        ]);
+
+        $k1 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C1', 'nama' => 'Manual 1', 'tipe_input' => 'manual_ketua', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 1]);
+        $k2 = Kriteria::create(['id_periode' => $periode->id_periode, 'kode' => 'C2', 'nama' => 'Manual 2', 'tipe_input' => 'manual_keuangan', 'tipe_kriteria' => 'benefit', 'masuk_ahp' => true, 'status_aktif' => true, 'urutan' => 2]);
+
+        $payload = [
+            "nilai_{$k1->id_kriteria}_{$k2->id_kriteria}" => 1,
+        ];
+
+        $response = $this->actingAs($this->adminUser)->post(route('admin.periode.hitung-ahp', $periode->id_periode), $payload);
+
+        $response->assertRedirect(route('admin.periode.kriteria', $periode->id_periode));
+        $response->assertSessionHas('error');
     }
 }

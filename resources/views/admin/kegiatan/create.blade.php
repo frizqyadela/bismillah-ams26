@@ -19,7 +19,7 @@
 
         <form action="{{ route('admin.kegiatan.store') }}" method="POST" class="p-6 space-y-5">
             @csrf
-            <input type="hidden" name="id_periode" value="{{ $periode->id }}">
+            <input type="hidden" name="id_periode" value="{{ $periode->id_periode }}">
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -78,8 +78,8 @@
                     <div class="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-48 overflow-y-auto">
                         @foreach($timList as $tim)
                         <label class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer">
-                            <input type="checkbox" name="tim_ids[]" value="{{ $tim->id }}"
-                                {{ in_array($tim->id, old('tim_ids', [])) ? 'checked' : '' }}
+                            <input type="checkbox" name="tim_ids[]" value="{{ $tim->id_tim }}"
+                                {{ in_array($tim->id_tim, old('tim_ids', [])) ? 'checked' : '' }}
                                 class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                             <div>
                                 <p class="text-sm font-medium text-gray-900">{{ $tim->nama_tim }}</p>

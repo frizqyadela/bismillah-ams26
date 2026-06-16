@@ -91,7 +91,7 @@
             </a>
             <a href="{{ route('login') }}"
                class="px-5 py-2 text-sm font-medium text-[#002b6a] bg-blue-50 border border-blue-100 hover:bg-[#002b6a] hover:text-white rounded-lg transition-colors duration-300 shadow-sm flex items-center gap-2">
-                Login Admin
+                Login
             </a>
         </div>
     </nav>
@@ -153,7 +153,7 @@
                     
                     {{-- Podium Rank 2 --}}
                     @if($teladan->count() >= 2)
-                    @php $r2 = $teladan->get(1); $hs2 = $hasilSmart->get($r2->id_mitra); @endphp
+                    @php $r2 = $teladan->get(1); $hs2 = $hasilSmart->get($r2->kode_mitra); @endphp
                     <div class="flex flex-col items-center w-32 relative group">
                         {{-- Avatar & Info --}}
                         <div class="flex flex-col items-center animate-float-delay mb-4 relative z-10 w-full">
@@ -179,7 +179,7 @@
 
                     {{-- Podium Rank 1 --}}
                     @if($teladan->count() >= 1)
-                    @php $r1 = $teladan->get(0); $hs1 = $hasilSmart->get($r1->id_mitra); @endphp
+                    @php $r1 = $teladan->get(0); $hs1 = $hasilSmart->get($r1->kode_mitra); @endphp
                     <div class="flex flex-col items-center w-40 relative group">
                         {{-- Avatar & Info --}}
                         <div class="flex flex-col items-center animate-float mb-4 relative z-20 w-full">
@@ -206,7 +206,7 @@
 
                     {{-- Podium Rank 3 --}}
                     @if($teladan->count() >= 3)
-                    @php $r3 = $teladan->get(2); $hs3 = $hasilSmart->get($r3->id_mitra); @endphp
+                    @php $r3 = $teladan->get(2); $hs3 = $hasilSmart->get($r3->kode_mitra); @endphp
                     <div class="flex flex-col items-center w-32 relative group" style="animation-delay: 1s;">
                         {{-- Avatar & Info --}}
                         <div class="flex flex-col items-center animate-float-delay mb-4 relative z-10 w-full">
@@ -248,7 +248,7 @@
                     
                     <div class="p-4 md:p-6 space-y-3 flex-1 overflow-y-auto">
                         @foreach($teladan as $t)
-                        @php $hs = $hasilSmart->get($t->id_mitra); @endphp
+                        @php $hs = $hasilSmart->get($t->kode_mitra); @endphp
                         <div class="list-card rounded-2xl p-4 flex items-center gap-4 group relative overflow-hidden">
                             
                             {{-- Latar warna-warni saat hover --}}

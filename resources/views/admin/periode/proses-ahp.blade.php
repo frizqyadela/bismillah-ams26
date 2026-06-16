@@ -14,7 +14,7 @@
             </p>
         </div>
         <div class="flex gap-2 flex-wrap">
-            <a href="{{ auth()->user()->role === 'admin' ? route('admin.kriteria.index', $periode->id) : route('supervisor.dashboard') }}" 
+            <a href="{{ auth()->user()->role === 'admin' ? route('admin.kriteria.index', $periode->id_periode) : route('supervisor.dashboard') }}" 
                class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition">
                 ← Kembali
             </a>
@@ -99,17 +99,17 @@
                                 @endif
                             </td>
                             @endforeach
-                            <td class="px-3 py-3 text-center font-mono text-orange-600 font-semibold bg-orange-50">
+                            <td class="px-3 py-3 text-center font-mono text-[#002b6a] font-semibold bg-blue-50/30">
                                 {{ number_format($sumKolom[$i] ?? array_sum(array_column($matriks, $i)), 4) }}
                             </td>
                         </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
-                        <tr class="bg-orange-50 border-t-2 border-orange-200">
-                            <td class="px-4 py-2 text-xs font-semibold text-orange-700">Σ Kolom</td>
+                        <tr class="bg-blue-50/60 border-t-2 border-blue-200">
+                            <td class="px-4 py-2 text-xs font-semibold text-[#002b6a]">Σ Kolom</td>
                             @foreach($kriteria as $j => $kj)
-                            <td class="px-3 py-2 text-center font-mono font-bold text-orange-700">
+                            <td class="px-3 py-2 text-center font-mono font-bold text-[#002b6a]">
                                 {{ number_format($sumKolom[$j], 4) }}
                             </td>
                             @endforeach
@@ -272,20 +272,20 @@
                         {{-- Kolom kanan: RI table + CR --}}
                         <div class="space-y-3">
                             {{-- RI --}}
-                            <div class="p-3 bg-orange-50 border border-orange-200 rounded-lg break-inside-avoid">
-                                <p class="text-xs text-orange-600 font-semibold mb-2">Tabel RI (Random Index) — n = {{ $n }} → RI = {{ $ri }}</p>
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg break-inside-avoid">
+                                <p class="text-xs text-slate-600 font-semibold mb-2">Tabel RI (Random Index) — n = {{ $n }} → RI = {{ $ri }}</p>
                                 <div class="overflow-x-auto">
                                     <table class="text-xs w-full text-center">
-                                        <tr class="border-b border-orange-200">
-                                            <td class="px-2 py-1 font-semibold text-orange-700">n</td>
+                                        <tr class="border-b border-slate-200">
+                                            <td class="px-2 py-1 font-semibold text-slate-700">n</td>
                                             @foreach([1,2,3,4,5,6,7,8,9,10] as $ni)
-                                            <td class="px-2 py-1 font-mono {{ $ni === $n ? 'bg-orange-300 font-bold rounded' : '' }}">{{ $ni }}</td>
+                                            <td class="px-2 py-1 font-mono {{ $ni === $n ? 'bg-slate-200 text-slate-800 font-bold rounded' : '' }}">{{ $ni }}</td>
                                             @endforeach
                                         </tr>
                                         <tr>
-                                            <td class="px-2 py-1 font-semibold text-orange-700">RI</td>
+                                            <td class="px-2 py-1 font-semibold text-slate-700">RI</td>
                                             @foreach([0, 0, 0.52, 0.89, 1.11, 1.25, 1.35, 1.40, 1.45, 1.49] as $ni => $riv)
-                                            <td class="px-2 py-1 font-mono {{ ($ni + 1) === $n ? 'bg-orange-300 font-bold rounded' : '' }}">{{ $riv }}</td>
+                                            <td class="px-2 py-1 font-mono {{ ($ni + 1) === $n ? 'bg-slate-200 text-slate-800 font-bold rounded' : '' }}">{{ $riv }}</td>
                                             @endforeach
                                         </tr>
                                     </table>
@@ -360,7 +360,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach($kriteria as $i => $ki)
-                            @php $wFinal = $bobotFinal[$ki->id] ?? ($bobotAhp[$i] * $sisaBobot); @endphp
+                            @php $wFinal = $bobotFinal[$ki->id_kriteria] ?? ($bobotAhp[$i] * $sisaBobot); @endphp
                             <tr class="hover:bg-gray-50 transition">
                                 <td class="px-4 py-3 font-bold text-[#002b6a]">{{ $ki->kode }}</td>
                                 <td class="px-4 py-3 text-gray-700">{{ $ki->nama }}</td>
@@ -393,17 +393,17 @@
 
                 {{-- Ringkasan semua kriteria --}}
                 @php
-                    $semuaKriteria = \App\Models\Kriteria::where('id_periode', $periode->id)
+                    $semuaKriteria = \App\Models\Kriteria::where('id_periode', $periode->id_periode)
                         ->where('status_aktif', true)->orderBy('urutan')->get();
-                    $kriteriaAhpIds = $kriteria->pluck('id')->toArray();
+                    $kriteriaAhpIds = $kriteria->pluck('id_kriteria')->toArray();
                 @endphp
                 <div class="break-inside-avoid mt-6">
                     <h3 class="text-sm font-bold text-gray-700 mb-2">Ringkasan Seluruh Bobot Kriteria dalam Sistem</h3>
                     <div class="grid grid-cols-2 sm:grid-cols-{{ min($semuaKriteria->count(), 5) }} gap-3">
                         @foreach($semuaKriteria as $k)
                         @php
-                            if (in_array($k->id, $kriteriaAhpIds)) {
-                                $wTampil = $bobotFinal[$k->id] ?? 0;
+                            if (in_array($k->id_kriteria, $kriteriaAhpIds)) {
+                                $wTampil = $bobotFinal[$k->id_kriteria] ?? 0;
                                 $sumber  = 'AHP';
                             } else {
                                 $wTampil = (float) ($k->bobot_tetap ?? 0);

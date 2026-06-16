@@ -34,7 +34,7 @@
         </div>
 
  
-        <form action="{{ route('admin.periode.update', $periode->id) }}" method="POST" class="p-6 space-y-5">
+        <form action="{{ route('admin.periode.update', $periode->id_periode) }}" method="POST" class="p-6 space-y-5">
             @csrf @method('PUT')
  
             {{-- Fase 2 --}}

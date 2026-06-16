@@ -1,6 +1,6 @@
 @extends('layouts.ketua')
 @section('title', 'Input Ketepatan Waktu (C1)')
-
+ 
 @push('styles')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <style>
@@ -9,31 +9,31 @@
     .flatpickr-day:hover { background: #e8f0fe; }
 </style>
 @endpush
-
+ 
 @section('content')
 <div class="space-y-6">
-
+ 
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Input Tanggal Pengumpulan Dokumen</h1>
         <p class="text-gray-500 text-sm mt-1">Isi tanggal aktual mitra mengumpulkan dokumen — nilai C1 dihitung otomatis berdasarkan deadline yang sudah ditetapkan</p>
     </div>
-
+ 
     @php
-        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id)->exists() : false;
+        $smartDihitung = $periode ? \App\Models\HasilSmart::where('id_periode', $periode->id_periode)->exists() : false;
         // Pengecekan fase di sisi blade sebagai pengaman tambahan
-        $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first() : null;
+        $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id_periode)->where('fase', '3')->first() : null;
         $fase2TutupBlade = $fase3 && now()->gte($fase3->tanggal_buka);
         
         $terkunci = $smartDihitung || $fase2TutupBlade;
     @endphp
-
+ 
     @if(session('success'))
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         {{ session('success') }}
     </div>
     @endif
-
+ 
     {{-- ALERT TERKUNCI --}}
     @if($terkunci)
     <div class="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm font-medium">
@@ -47,13 +47,13 @@
         </span>
     </div>
     @endif
-
+ 
     @if(!$tim || !$periode)
     <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
         {{ !$tim ? 'Anda belum di-assign ke tim.' : 'Belum ada periode aktif.' }}
     </div>
     @else
-
+ 
     {{-- Info cara kerja --}}
     <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
         <h3 class="font-bold text-blue-900 text-sm mb-3 flex items-center gap-2">
@@ -76,7 +76,7 @@
             </div>
         </div>
     </div>
-
+ 
     @php
         $namaBulan = ['','Januari','Februari','Maret','April','Mei','Juni',
                       'Juli','Agustus','September','Oktober','November','Desember'];
@@ -84,20 +84,20 @@
             return $item->tahun_kegiatan . '-' . $item->bulan;
         });
     @endphp
-
+ 
     @if($kegiatan->isEmpty())
     <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
         <p class="font-medium">Belum ada kegiatan survei</p>
         <p class="text-sm mt-1">Admin belum menambahkan kegiatan untuk periode ini</p>
     </div>
     @else
-
+ 
     <form action="{{ route('ketua-tim.simpan-pengumpulan') }}" method="POST" id="form-pengumpulan">
         @csrf
-
+ 
         <div class="space-y-6">
             @php $inputIndex = 0; @endphp
-
+ 
             @foreach($kegiatanPerBulan as $key => $kegiatanBulan)
             @php
                 $parts = explode('-', $key);
@@ -106,9 +106,9 @@
             @endphp
             @foreach($kegiatanBulan as $k)
             @php
-                $mitraList = $kegiatanMitraMap[$k->id] ?? collect();
+                $mitraList = $kegiatanMitraMap[$k->id_kegiatan] ?? collect();
             @endphp
-
+ 
             <div x-data="{ open: true, search: '' }" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
                 <div @click="open = !open" class="bg-gray-50 px-5 py-3 border-b border-gray-200 flex items-center justify-between cursor-pointer hover:bg-gray-100 transition select-none">
                     <div class="flex items-center gap-3">
@@ -122,7 +122,7 @@
                         {{ $mitraList->count() }} mitra
                     </span>
                 </div>
-
+ 
                 <div x-show="open" x-transition style="display:none;">
                     @if($mitraList->isEmpty())
                     <div class="p-5 text-center text-gray-400 text-sm">
@@ -171,7 +171,7 @@
                                     }
                                 }
                             @endphp
-                            <input type="hidden" name="pengumpulan[{{ $inputIndex }}][id_kegiatan_mitra]" value="{{ $km->id }}">
+                            <input type="hidden" name="pengumpulan[{{ $inputIndex }}][id_kegiatan_mitra]" value="{{ $km->id_detail_kegiatan_mitra }}">
                             <tr x-show="search === '' || '{{ addslashes(strtolower($km->mitra->nama)) }}'.includes(search.toLowerCase()) || '{{ addslashes(strtolower($km->mitra->kode_mitra)) }}'.includes(search.toLowerCase())" class="{{ $no % 2 == 0 ? 'bg-white' : 'bg-gray-50' }} border-b border-gray-100 hover:bg-blue-50/20 transition">
                                 <td class="py-3 px-4 text-gray-400">{{ $no + 1 }}</td>
                                 <td class="py-3 px-4">
@@ -200,14 +200,15 @@
                                             }
                                         @endphp
                                         <div class="relative flex-1">
-                                            <input type="date"
-                                                id="input-tgl-{{ $km->id }}"
+                                            <input type="text"
+                                                id="input-tgl-{{ $km->id_detail_kegiatan_mitra }}"
                                                 name="pengumpulan[{{ $inputIndex }}][tanggal_pengumpulan]"
-                                                value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format('Y-m-d') : '' }}"
+                                                value="{{ $km->tanggal_pengumpulan ? $km->tanggal_pengumpulan->format($terkunci ? 'd/m/Y' : 'Y-m-d') : '' }}"
                                                 data-min-date="{{ $minDateCarbon->format('Y-m-d') }}"
+                                                data-km-id="{{ $km->id_detail_kegiatan_mitra }}"
                                                 class="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $terkunci ? 'bg-gray-100 cursor-not-allowed text-center' : 'bg-white text-left' }} date-picker"
-                                                {{ $terkunci ? 'disabled' : '' }}
-                                                onchange="updateC1Preview({{ $km->id }}, this)">
+                                                {{ $terkunci ? 'disabled' : 'readonly' }}
+                                                onchange="updateC1Preview('{{ $km->id_detail_kegiatan_mitra }}', this)">
                                             
                                             @if(!$terkunci)
                                             <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none text-gray-400">
@@ -216,7 +217,7 @@
                                             @endif
                                         </div>
                                         @if(!$terkunci)
-                                        <button type="button" title="Isi Tanggal Hari Ini" onclick="setHariIni({{ $km->id }})" class="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200 transition flex-shrink-0">
+                                        <button type="button" title="Isi Tanggal Hari Ini" onclick="setHariIni('{{ $km->id_detail_kegiatan_mitra }}')" class="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200 transition flex-shrink-0">
                                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7v-5z"/></svg>
                                         </button>
                                         @endif
@@ -225,10 +226,10 @@
                                 <td class="py-3 px-4 text-center">
                                     {{-- BUNGKUSAN NILAI DAN KETERANGAN STATUS --}}
                                     <div class="flex flex-col items-center justify-center gap-1">
-                                        <span id="c1-preview-{{ $km->id }}" class="inline-block px-3 py-1 rounded-full text-sm font-bold {{ $c1Preview === null ? 'bg-gray-100 text-gray-400' : ($c1Preview >= 80 ? 'bg-green-100 text-green-700' : ($c1Preview >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700')) }}">
+                                        <span id="c1-preview-{{ $km->id_detail_kegiatan_mitra }}" class="inline-block px-3 py-1 rounded-full text-sm font-bold {{ $c1Preview === null ? 'bg-gray-100 text-gray-400' : ($c1Preview >= 80 ? 'bg-green-100 text-green-700' : ($c1Preview >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700')) }}">
                                             {{ $c1Preview !== null ? number_format($c1Preview, 0) : '—' }}
                                         </span>
-                                        <span id="c1-status-{{ $km->id }}" class="text-[11px] font-medium leading-tight {{ $statusColor }}">
+                                        <span id="c1-status-{{ $km->id_detail_kegiatan_mitra }}" class="text-[11px] font-medium leading-tight {{ $statusColor }}">
                                             {{ $statusText }}
                                         </span>
                                     </div>
@@ -237,15 +238,15 @@
                             @php $inputIndex++; @endphp
                             @endforeach
                         </tbody>
-                    </table>
-                </div>
-                @endif
+                        </table>
+                    </div>
+                    @endif
                 </div>
             </div>
             @endforeach
             @endforeach
         </div>
-
+ 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-center justify-between gap-4 mt-4">
             <p class="text-sm text-gray-500">Nilai C1 dihitung otomatis saat Anda menyimpan nilai di halaman Input Nilai Teknis.</p>
             
@@ -262,11 +263,11 @@
             @endif
         </div>
     </form>
-
+ 
     @endif
     @endif
 </div>
-
+ 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
@@ -274,11 +275,11 @@
 const deadlineMap = {
     @foreach($kegiatanMitraMap as $kegId => $kmList)
     @foreach($kmList as $km)
-    {{ $km->id }}: '{{ $km->tanggal_deadline ? $km->tanggal_deadline->format('Y-m-d') : '' }}',
+    "{{ $km->id_detail_kegiatan_mitra }}": '{{ $km->tanggal_deadline ? $km->tanggal_deadline->format('Y-m-d') : '' }}',
     @endforeach
     @endforeach
 };
-
+ 
 function updateC1Preview(kmId, inputEl) {
     const deadline    = deadlineMap[kmId] || '';
     const pengumpulan = inputEl.value;
@@ -286,7 +287,7 @@ function updateC1Preview(kmId, inputEl) {
     const statusText = document.getElementById('c1-status-' + kmId);
     
     if (!badge) return;
-
+ 
     if (!deadline || !pengumpulan) {
         badge.textContent = '—';
         badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-gray-100 text-gray-400';
@@ -296,19 +297,19 @@ function updateC1Preview(kmId, inputEl) {
         }
         return;
     }
-
+ 
     // Set waktu ke tengah malam agar perhitungan hari konsisten
     const d = new Date(deadline + 'T00:00:00');
     const p = new Date(pengumpulan + 'T00:00:00');
     const diffDays = Math.floor((d - p) / 86400000);
-
+ 
     let nilai = (diffDays >= 0) ? 100 : Math.max(0, 100 + (diffDays * 10));
-
+ 
     badge.textContent = nilai;
     if (nilai >= 80) badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-green-100 text-green-700';
     else if (nilai >= 50) badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700';
     else badge.className = 'inline-block px-3 py-1 rounded-full text-sm font-bold bg-red-100 text-red-700';
-
+ 
     // UPDATE TEKS STATUS KETERLAMBATAN
     if (statusText) {
         if (diffDays >= 0) {
@@ -320,23 +321,20 @@ function updateC1Preview(kmId, inputEl) {
         }
     }
 }
-
-document.querySelectorAll('input[type="date"]').forEach(function(el) {
+ 
+document.querySelectorAll('.date-picker').forEach(function(el) {
     if (el.disabled) return; 
     
     var savedVal = el.value;
-    var onchangeAttr = el.getAttribute('onchange') || '';
-    var kmIdMatch = onchangeAttr.match(/updateC1Preview\((\d+)/);
-    var kmId = kmIdMatch ? parseInt(kmIdMatch[1]) : null;
-
+    var kmId = el.getAttribute('data-km-id');
+ 
     var fp = flatpickr(el, {
         dateFormat: 'Y-m-d',
         altInput: true,
         altFormat: 'd/m/Y',
         defaultDate: savedVal || null,
         locale: 'id',
-        allowInput: true,
-        minDate: el.getAttribute('data-min-date') || null,
+        minDate: '{{ $periode->tahun - 1 }}-09-27',
         maxDate: '{{ $periode->tahun }}-09-26', // Batas akhir AMS
         onChange: function(selectedDates, dateStr) {
             if (kmId !== null) updateC1Preview(kmId, el);
@@ -346,7 +344,7 @@ document.querySelectorAll('input[type="date"]').forEach(function(el) {
     // Simpan instance ke elemen untuk bisa diakses tombol Set Hari Ini
     el._flatpickr_instance = fp;
 });
-
+ 
 function setHariIni(kmId) {
     var el = document.getElementById('input-tgl-' + kmId);
     if(el && el._flatpickr_instance) {

@@ -43,8 +43,8 @@
  
     @forelse($periodeList as $p)
     @php
-        $ahpValid = \App\Models\AhpHasilPeriode::where('id_periode', $p->id)->where('status_valid', true)->exists();
-        $faseDone = \App\Models\FasePeriode::where('id_periode', $p->id)->count() === 3;
+        $ahpValid = \App\Models\AhpHasilPeriode::where('id_periode', $p->id_periode)->where('status_valid', true)->exists();
+        $faseDone = \App\Models\FasePeriode::where('id_periode', $p->id_periode)->count() === 3;
     @endphp
     <div class="bg-white rounded-xl border {{ $p->status === 'aktif' ? 'border-blue-400 shadow-md' : 'border-gray-200 shadow-sm' }} p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
@@ -67,7 +67,7 @@
                 @if($faseDone)
                     @php
                         // Cek apakah perhitungan SMART sudah ada untuk periode ini
-                        $smartDihitung = \App\Models\HasilSmart::where('id_periode', $p->id)->exists();
+                        $smartDihitung = \App\Models\HasilSmart::where('id_periode', $p->id_periode)->exists();
                     @endphp
                     
                     @if($p->status === 'selesai')
@@ -100,7 +100,7 @@
                         </button>
                     @else
                         {{-- Tombol Versi Aktif (Warna Biru) --}}
-                        <a href="{{ route('admin.periode.edit', $p->id) }}" 
+                        <a href="{{ route('admin.periode.edit', $p->id_periode) }}" 
                             class="px-3 py-1.5 text-sm border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -112,14 +112,14 @@
  
                 @if($p->status === 'aktif')
     @php
-        $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id)
+        $sudahKonfirmasi = \App\Models\KonfirmasiTeladan::where('id_periode', $p->id_periode)
                                                         ->where('status_teladan', true)
                                                         ->exists();
     @endphp
  
                     @if($sudahKonfirmasi)
                         {{-- Tombol Tutup Periode Aktif (Siap Ditutup) --}}
-                        <form action="{{ route('admin.periode.tutup', $p->id) }}" method="POST"
+                        <form action="{{ route('admin.periode.tutup', $p->id_periode) }}" method="POST"
                             onsubmit="event.preventDefault();amsConfirm({title:'Tutup Periode {{ $p->nama_periode }}?',message:'Setelah ditutup, periode tidak bisa diaktifkan kembali.',type:'close',confirmText:'Ya, Tutup Periode',onConfirm:()=>this.submit()})">
                             @csrf
                             <button type="submit"
@@ -149,7 +149,7 @@
                 @if($p->status === 'draft')
                     {{-- Tombol Utama: Kelola Kriteria (Disembunyikan jika AHP sudah valid) --}}
                     @if(!$ahpValid)
-                    <a href="{{ route('admin.periode.kriteria', $p->id) }}"
+                    <a href="{{ route('admin.periode.kriteria', $p->id_periode) }}"
                        class="px-3 py-1.5 text-sm bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         Kelola Kriteria
@@ -158,18 +158,18 @@
 
                     {{-- Tombol Sekunder: Muncul jika kriteria sudah cukup --}}
                     @if($p->kriteria_count >= 2 && !$ahpValid)
-                    <a href="{{ route('admin.periode.ahp', $p->id) }}"
+                    <a href="{{ route('admin.periode.ahp', $p->id_periode) }}"
                        class="px-3 py-1.5 text-sm border border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition">
                         Isi AHP
                     </a>
                     @elseif($ahpValid && !$faseDone)
-                    <a href="{{ route('admin.periode.jadwal', $p->id) }}"
+                    <a href="{{ route('admin.periode.jadwal', $p->id_periode) }}"
                        class="px-3 py-1.5 text-sm border border-blue-500 text-blue-600 rounded-lg hover:bg-blue-50 transition">
                         Atur Jadwal
                     </a>
                     @endif
                     
-                    <form action="{{ route('admin.periode.destroy', $p->id) }}" method="POST"
+                    <form action="{{ route('admin.periode.destroy', $p->id_periode) }}" method="POST"
                           onsubmit="event.preventDefault();amsConfirm({title:'Hapus Periode?',message:'Periode <strong>{{ $p->nama_periode }}</strong> akan dihapus permanen.',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>this.submit()})">
                         @csrf @method('DELETE')
                         <button type="submit" class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
@@ -179,10 +179,10 @@
                 @endif
  
                 @if($p->status !== 'selesai')
-<form action="{{ route('admin.periode.reset-data', $p->id) }}" method="POST" id="form-reset-{{ $p->id }}">
+<form action="{{ route('admin.periode.reset-data', $p->id_periode) }}" method="POST" id="form-reset-{{ $p->id_periode }}">
     @csrf
     {{-- Input hidden untuk menampung password dari modal konfirmasi --}}
-    <input type="hidden" name="password_konfirmasi" id="input-pass-{{ $p->id }}">
+    <input type="hidden" name="password_konfirmasi" id="input-pass-{{ $p->id_periode }}">
     
     <button type="button"
         onclick="amsConfirm({
@@ -194,8 +194,8 @@
             onConfirm: (password) => {
                 if (password) {
                     // Salin password dari modal ke input hidden sebelum submit
-                    document.getElementById('input-pass-{{ $p->id }}').value = password;
-                    document.getElementById('form-reset-{{ $p->id }}').submit();
+                    document.getElementById('input-pass-{{ $p->id_periode }}').value = password;
+                    document.getElementById('form-reset-{{ $p->id_periode }}').submit();
                 } else {
                     amsToast({message: 'Password konfirmasi wajib diisi!', type: 'error'});
                 }

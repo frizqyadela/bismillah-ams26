@@ -1,10 +1,10 @@
 @extends('layouts.app')
 @section('title', 'Ranking SMART')
 @section('page-title', 'Ranking SMART')
-
+ 
 @section('content')
 <div class="space-y-6">
-
+ 
     {{-- Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -42,13 +42,13 @@
         </div>
         @endif
     </div>
-
+ 
     @if(!$periode || $periode->status === 'draft')
         <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg text-sm flex items-center gap-3">
             <svg class="w-5 h-5 text-yellow-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15v-2h2v2h-2zm0-4V7h2v6h-2z"/></svg>
             <span>Belum ada periode aktif. <a href="{{ route('admin.periode.index') }}" class="underline font-semibold hover:text-yellow-900">Buat atau aktifkan periode terlebih dahulu</a>.</span>
         </div>
-
+ 
     @elseif($hasil->isEmpty())
         <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
             <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
@@ -59,9 +59,9 @@
                 Ke Monitoring Nilai →
             </a>
         </div>
-
+ 
     @else
-
+ 
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
             <svg class="w-5 h-5 text-blue-600 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
             <p class="text-blue-800 text-sm">
@@ -69,7 +69,7 @@
                 — {{ $hasil->count() }} kandidat diranking
             </p>
         </div>
-
+ 
         <div>
             <h2 class="text-base font-bold text-gray-900 mb-3">🏆 Top 5 Kandidat</h2>
             <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -84,7 +84,7 @@
                     </div>
                     <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                     <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->kode_mitra ?? '-' }}</p>
-                    @if($pernahMenang->contains($h->id_mitra))
+                    @if($pernahMenang->contains($h->kode_mitra))
                     <span class="inline-block mt-1 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                         ⭐ Pernah Menang
                     </span>
@@ -94,7 +94,7 @@
                 @endforeach
             </div>
         </div>
-
+ 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-6">
             <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="font-bold text-gray-900">Ranking Lengkap</h2>
@@ -135,7 +135,7 @@
                             <td class="px-4 py-3">
                                 <p class="text-sm font-medium text-gray-900">{{ $h->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                                 <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->kode_mitra ?? '-' }}</p>
-                                @if($pernahMenang->contains($h->id_mitra))
+                                @if($pernahMenang->contains($h->kode_mitra))
                                 <span class="inline-block mt-0.5 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                                     ⭐ Pernah Menang
                                 </span>
@@ -144,7 +144,7 @@
                             <td class="px-4 py-3">
                                 <div class="flex flex-wrap gap-1">
                                     @php
-                                        $daftarTim = $timMap[$h->id_mitra] ?? [];
+                                        $daftarTim = $timMap[$h->kode_mitra] ?? [];
                                     @endphp
                                     @forelse($daftarTim as $namaTim)
                                         <span class="inline-block px-2.5 py-1 bg-blue-50 border border-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
@@ -158,12 +158,12 @@
                             {{-- Tambahan: Kolom Justifikasi --}}
                             <td class="px-4 py-3">
                                 @php
-                                    $alasanUsulan = \App\Models\Usulan::where('id_mitra', $h->id_mitra)
-                                                    ->where('id_periode', $periode->id)
+                                    $alasanUsulan = \App\Models\Usulan::where('kode_mitra', $h->kode_mitra)
+                                                    ->where('id_periode', $periode->id_periode)
                                                     ->whereNotNull('alasan_pengusulan')
                                                     ->first();
                                 @endphp
-
+ 
                                 @if($alasanUsulan)
                                     <div class="group relative flex items-center gap-1 cursor-help">
                                         <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
@@ -199,7 +199,7 @@
                 </table>
             </div>
         </div>
-
+ 
     @endif
 </div>
 @endsection

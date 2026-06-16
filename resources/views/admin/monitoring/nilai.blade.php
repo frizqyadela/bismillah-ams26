@@ -123,7 +123,7 @@
                 class="pl-3 pr-10 py-2 min-w-[160px] border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Semua Tim</option>
                 @foreach($timList as $t)
-                <option value="{{ $t->id }}" {{ request('tim') == $t->id ? 'selected' : '' }}>
+                <option value="{{ $t->id_tim }}" {{ request('tim') == $t->id_tim ? 'selected' : '' }}>
                     {{ $t->nama_tim }}
                 </option>
                 @endforeach

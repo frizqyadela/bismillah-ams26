@@ -10,7 +10,7 @@
                   'Juli','Agustus','September','Oktober','November','Desember'];
     
     // --- LOGIKA GEMBOK FASE 3 ---
-    $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id)->where('fase', '3')->first() : null;
+    $fase3 = $periode ? \App\Models\FasePeriode::where('id_periode', $periode->id_periode)->where('fase', '3')->first() : null;
     $isFase3Closed = $fase3 && now()->gt($fase3->tanggal_tutup);
     @endphp
 
@@ -47,9 +47,18 @@
                         Import Excel
                     </button>
                     
+                    @if($kegiatan->total() > 0)
+                    <button type="button"
+                        onclick="amsConfirm({title:'Pindahkan Semua ke Sampah?',message:'Ini akan memindahkan SEMUA <strong>{{ $kegiatan->total() }} kegiatan</strong> ke Tempat Sampah.',type:'danger',confirmText:'Ya, Pindahkan',onConfirm:()=>document.getElementById('form-hapus-semua').submit()})"
+                        class="inline-flex items-center gap-2 px-4 py-2 border border-red-400 text-red-600 rounded-lg text-sm hover:bg-red-50 transition">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        Hapus Semua ({{ $kegiatan->total() }})
+                    </button>
+                    @endif
+                    
                     <a href="{{ route('admin.kegiatan.create') }}"
                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002b6a] text-white text-sm font-medium hover:bg-[#001f4f] shadow-sm transition">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                         Tambah Kegiatan
                     </a>
                 </div>
@@ -88,7 +97,7 @@
                     <select name="tim_id" onchange="this.form.submit()" class="flex-1 sm:flex-none border border-gray-300 rounded-lg text-sm px-3 py-2 bg-white max-w-[200px] truncate focus:outline-none focus:border-[#002b6a] focus:ring-1 focus:ring-[#002b6a] transition cursor-pointer" title="Filter berdasarkan Tim Kerja">
                         <option value="">Semua Tim</option>
                         @foreach($timList as $t)
-                            <option value="{{ $t->id }}" {{ request('tim_id') == $t->id ? 'selected' : '' }}>{{ $t->nama_tim }}</option>
+                            <option value="{{ $t->id_tim }}" {{ request('tim_id') == $t->id_tim ? 'selected' : '' }}>{{ $t->nama_tim }}</option>
                         @endforeach
                     </select>
                     <button type="submit" class="px-5 py-2 bg-[#002b6a] hover:bg-[#001f4f] text-white rounded-lg text-sm font-medium transition shadow-sm">
@@ -217,6 +226,10 @@
         </div>
     @endif
 </div>
+
+<form id="form-hapus-semua" action="{{ route('admin.kegiatan.destroy-all') }}" method="POST" style="display:none">
+    @csrf @method('DELETE')
+</form>
 
 {{-- ═══════ MODAL IMPORT ═══════ --}}
 <div id="modal-import" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">

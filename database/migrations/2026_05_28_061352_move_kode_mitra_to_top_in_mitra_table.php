@@ -7,23 +7,16 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Migrasi ini tidak lagi diperlukan karena kode_mitra sudah menjadi PK (kolom pertama)
+     * di migrasi create_mitra_table.
      */
     public function up(): void
     {
-        Schema::table('mitra', function (Blueprint $table) {
-            $table->string('kode_mitra', 20)->after('id')->change();
-        });
+        // No-op: kode_mitra sudah di posisi pertama sebagai PK
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('mitra', function (Blueprint $table) {
-            // Kita kembalikan ke setelah kolom email seperti sebelumnya
-            $table->string('kode_mitra', 20)->after('email')->change();
-        });
+        // No-op
     }
 };

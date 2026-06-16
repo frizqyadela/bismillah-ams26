@@ -19,19 +19,19 @@ class RiwayatController extends Controller
  
         // Ambil semua periode yang relevan
         $periodeQuery = Periode::whereIn('status', ['aktif', 'selesai'])
-                               ->when($periodeDipilih, fn($q) => $q->where('id', $periodeDipilih))
+                               ->when($periodeDipilih, fn($q) => $q->where('id_periode', $periodeDipilih))
                                ->orderBy('tahun', 'desc')
                                ->get();
  
         $riwayat = collect();
         foreach ($periodeQuery as $p) {
             $teladan = KonfirmasiTeladan::with(['mitra', 'konfirmator'])
-                                        ->where('id_periode', $p->id)
+                                        ->where('id_periode', $p->id_periode)
                                         ->where('status_teladan', true)
                                         ->orderBy('ranking_final')
                                         ->get();
             if ($teladan->count() > 0) {
-                $riwayat[$p->id] = [
+                $riwayat[$p->id_periode] = [
                     'periode' => $p,
                     'teladan' => $teladan,
                 ];

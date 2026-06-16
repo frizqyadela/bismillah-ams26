@@ -20,31 +20,31 @@ class RankingController extends Controller
  
         if ($periode) {
             $hasil = HasilSmart::with('mitra')
-                               ->where('id_periode', $periode->id)
+                               ->where('id_periode', $periode->id_periode)
                                ->orderBy('ranking')
                                ->get();
  
-            $kriteria = Kriteria::where('id_periode', $periode->id)
+            $kriteria = Kriteria::where('id_periode', $periode->id_periode)
                                 ->where('status_aktif', true)
                                 ->orderBy('urutan')
                                 ->get();
  
-            $idMitraKandidat = $hasil->pluck('id_mitra');
-
+            $idMitraKandidat = $hasil->pluck('kode_mitra');
+ 
             // PERBAIKAN LOGIKA: Hanya ambil mitra yang menang di TAHUN SEBELUM periode aktif
-            $pernahMenang = KonfirmasiTeladan::whereIn('id_mitra', $idMitraKandidat)
+            $pernahMenang = KonfirmasiTeladan::whereIn('kode_mitra', $idMitraKandidat)
                                 ->where('status_teladan', true)
                                 ->whereHas('periode', function($q) use ($periode) {
                                     $q->where('tahun', '<', $periode->tahun); // Logika filter tahun
                                 })
-                                ->pluck('id_mitra')
+                                ->pluck('kode_mitra')
                                 ->unique();
  
             // LOGIKA MULTI-TIM YANG PASTI BERHASIL
             $timMap = Usulan::with('tim')
-                ->where('id_periode', $periode->id)
+                ->where('id_periode', $periode->id_periode)
                 ->get()
-                ->groupBy('id_mitra')
+                ->groupBy('kode_mitra')
                 ->map(function ($group) {
                     return $group->pluck('tim.nama_tim')->filter()->unique()->values()->toArray();
                 })->toArray();

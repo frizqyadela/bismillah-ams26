@@ -85,9 +85,11 @@
                                 <div class="font-bold text-gray-900 text-base">
                                     {{ $item->nama ?? $item->nama_periode ?? $item->nama_tim ?? $item->nama_kegiatan }}
                                 </div>
+                                @if(isset($item->kode_mitra))
                                 <div class="text-[10px] text-gray-400 font-mono mt-0.5">
-                                    ID: {{ $item->id }} @if(isset($item->kode_mitra)) | Kode: {{ $item->kode_mitra }} @endif
+                                    Kode: {{ $item->kode_mitra }}
                                 </div>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-gray-500 font-medium italic">
                                 {{ $item->deleted_at->translatedFormat('d M Y, H:i') }}
@@ -95,7 +97,7 @@
                             </td>
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end gap-2">
-                                    <form action="{{ route('admin.trash.restore', [$tab, $item->id]) }}" method="POST">
+                                    <form action="{{ route('admin.trash.restore', [$tab, $item->getKey()]) }}" method="POST">
                                         @csrf
                                         <button type="submit" class="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold hover:bg-blue-600 hover:text-white transition flex items-center gap-1.5 shadow-sm border border-blue-100">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
@@ -103,7 +105,7 @@
                                         </button>
                                     </form>
                                     <button type="button" 
-                                            onclick="confirmPermanentDelete('{{ $tab }}', {{ $item->id }}, '{{ $item->nama ?? $item->nama_periode ?? $item->nama_tim ?? $item->nama_kegiatan }}')"
+                                            onclick="confirmPermanentDelete('{{ $tab }}', '{{ $item->getKey() }}', '{{ $item->nama ?? $item->nama_periode ?? $item->nama_tim ?? $item->nama_kegiatan }}')"
                                             class="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-bold hover:bg-rose-600 hover:text-white transition flex items-center gap-1.5 shadow-sm border border-rose-100">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                         Hapus Permanen

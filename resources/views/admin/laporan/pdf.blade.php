@@ -146,7 +146,7 @@
     </div>
 
     {{-- Bobot Kriteria --}}
-    <p class="section-title">Bobot Kriteria</p>
+    <p class="section-title">Bobot Kriteria (%)</p>
     <div class="bobot-grid">
         @foreach($kriteria as $k)
         <div class="bobot-item">
@@ -174,15 +174,15 @@
         <tbody>
             @foreach($teladan as $t)
             @php
-                $hs     = $hasil[$t->id_mitra] ?? null;
+                $hs     = $hasil[$t->kode_mitra] ?? null;
                 $detail = $hs ? (json_decode($hs->detail_raw, true) ?? []) : [];
                 $rowClass = $t->ranking_final == 1 ? 'rank-1' : ($t->ranking_final == 2 ? 'rank-2' : ($t->ranking_final == 3 ? 'rank-3' : ''));
                 $badgeClass = $t->ranking_final == 1 ? 'badge-gold' : ($t->ranking_final == 2 ? 'badge-silver' : ($t->ranking_final == 3 ? 'badge-bronze' : 'badge-blue'));
                 $medal = $t->ranking_final == 1 ? '🥇' : ($t->ranking_final == 2 ? '🥈' : ($t->ranking_final == 3 ? '🥉' : ''));
 
                 // Ambil Justifikasi dari tabel Usulan
-                $justifikasiKetua = \App\Models\Usulan::where('id_mitra', $t->id_mitra)
-                                    ->where('id_periode', $periode->id)
+                $justifikasiKetua = \App\Models\Usulan::where('kode_mitra', $t->kode_mitra)
+                                    ->where('id_periode', $periode->id_periode)
                                     ->first();
             @endphp
             <tr class="{{ $rowClass }}">

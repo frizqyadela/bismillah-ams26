@@ -2,10 +2,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+ 
 class Kriteria extends Model
 {
+    use HasUuids;
     protected $table = 'kriteria';
+    protected $primaryKey = 'id_kriteria';
     protected $fillable = [
         'id_periode', 'kode', 'nama', 'deskripsi', 'rubrik', 'pengurang_skor',
         'tipe_input', 'tipe_kriteria', 'masuk_ahp', 'bobot_tetap', 'urutan', 'status_aktif'

@@ -156,8 +156,8 @@
                 <tbody class="divide-y divide-gray-200" id="table-body">
                     @forelse($kandidat as $index => $k)
                     @php
-                        $nilaiObj = $nilaiAda->where('id_mitra', $k->id_mitra)->where('id_tim', $k->id_tim)->first();
-                        $nilai    = $nilaiObj ? $nilaiObj->c5 : '';
+                        $nilaiObj = $nilaiAda->where('kode_mitra', $k->kode_mitra)->where('id_tim', $k->id_tim)->first();
+                        $nilai    = $nilaiObj ? $nilaiObj->nilai : '';
                     @endphp
                     <tr class="hover:bg-gray-50 transition sortable-row" 
                         data-nama="{{ strtolower($k->mitra->nama ?? '') }}" 
@@ -173,18 +173,18 @@
                             </span>
                         </td>
                         <td class="px-6 py-4">
-                            <input type="hidden" name="nilai[{{ $index }}][id_mitra]" value="{{ $k->id_mitra }}">
+                            <input type="hidden" name="nilai[{{ $index }}][id_mitra]" value="{{ $k->kode_mitra }}">
                             <input type="hidden" name="nilai[{{ $index }}][id_tim]" value="{{ $k->id_tim }}">
                             @foreach($kriteriaAdmin as $kr)
                             @php
-                                $nilaiObj = $nilaiAda->where('id_mitra', $k->id_mitra)->where('id_tim', $k->id_tim)->where('id_kriteria', $kr->id)->first();
+                                $nilaiObj = $nilaiAda->where('kode_mitra', $k->kode_mitra)->where('id_tim', $k->id_tim)->where('id_kriteria', $kr->id_kriteria)->first();
                                 $nilai    = $nilaiObj ? $nilaiObj->nilai : '';
                             @endphp
                             <div class="mb-2">
                                 <label class="text-xs text-gray-500 block mb-1 font-bold">{{ $kr->kode }}</label>
                                 <input type="number" 
-                                       name="nilai[{{ $index }}][{{ $kr->id }}]" 
-                                       value="{{ old('nilai.'.$index.'.'.$kr->id, $nilai) }}"
+                                       name="nilai[{{ $index }}][{{ $kr->id_kriteria }}]" 
+                                       value="{{ old('nilai.'.$index.'.'.$kr->id_kriteria, $nilai) }}"
                                        min="1" max="100" step="0.01" required
                                        class="w-full px-3 py-2 text-center text-sm font-bold border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 {{ $isLocked ? 'bg-gray-100 cursor-not-allowed text-gray-400' : 'bg-white text-blue-600' }}"
                                        placeholder="..."

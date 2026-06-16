@@ -44,13 +44,13 @@
                 </label>
                 <select name="role"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    {{ $akun->id === auth()->id() ? 'disabled' : '' }}>
+                    {{ $akun->id_user === auth()->id() ? 'disabled' : '' }}>
                     <option value="ketua_tim"    {{ old('role', $akun->role) === 'ketua_tim'    ? 'selected' : '' }}>Ketua Tim</option>
                     <option value="tim_keuangan" {{ old('role', $akun->role) === 'tim_keuangan' ? 'selected' : '' }}>Tim Keuangan</option>
                     <option value="supervisor"   {{ old('role', $akun->role) === 'supervisor'   ? 'selected' : '' }}>Supervisor / Kepala BPS</option>
                     <option value="admin"        {{ old('role', $akun->role) === 'admin'        ? 'selected' : '' }}>Admin</option>
                 </select>
-                @if($akun->id === auth()->id())
+                @if($akun->id_user === auth()->id())
                     <input type="hidden" name="role" value="{{ $akun->role }}">
                     <p class="text-xs text-orange-500 mt-1">Tidak bisa mengubah role akun sendiri.</p>
                 @endif

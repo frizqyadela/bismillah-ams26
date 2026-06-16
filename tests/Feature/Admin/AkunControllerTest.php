@@ -96,11 +96,11 @@ class AkunControllerTest extends TestCase
             'role' => 'ketua_tim'
         ];
 
-        $response = $this->actingAs($this->adminUser)->put(route('admin.akun.update', $akun->id), $data);
+        $response = $this->actingAs($this->adminUser)->put(route('admin.akun.update', $akun->id_user), $data);
 
         $response->assertRedirect(route('admin.akun.index'));
         $this->assertDatabaseHas('users', [
-            'id' => $akun->id,
+            'id_user' => $akun->id_user,
             'nama' => 'User Diperbarui'
         ]);
     }
@@ -112,11 +112,11 @@ class AkunControllerTest extends TestCase
             'status_aktif' => 1
         ]);
 
-        $response = $this->actingAs($this->adminUser)->patch(route('admin.akun.toggle', $akun->id));
+        $response = $this->actingAs($this->adminUser)->patch(route('admin.akun.toggle', $akun->id_user));
 
         $response->assertRedirect();
         $this->assertDatabaseHas('users', [
-            'id' => $akun->id,
+            'id_user' => $akun->id_user,
             'status_aktif' => 0
         ]);
     }

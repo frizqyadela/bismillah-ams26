@@ -1,9 +1,9 @@
 @extends('layouts.supervisor')
 @section('title', 'Ranking SMART')
-
+ 
 @section('content')
 <div class="space-y-6">
-
+ 
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Hasil Ranking SMART</h1>
@@ -25,20 +25,20 @@
         </span>
         @endif
     </div>
-
+ 
     @if(!$periode || $hasil->isEmpty())
     <div class="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-400">
         <p class="font-medium">Belum ada hasil perhitungan SMART</p>
     </div>
     @else
-
+ 
     @if(session('success'))
     <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
         <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
         {{ session('success') }}
     </div>
     @endif
-
+ 
     {{-- Top 5 cards --}}
     <div>
         <h2 class="text-base font-bold text-gray-900 mb-3">🏆 Top 5 Mitra Teladan Rekomendasi Sistem</h2>
@@ -49,7 +49,7 @@
                    ($h->ranking == 2 ? 'border-gray-300 bg-gray-50' :
                    ($h->ranking == 3 ? 'border-orange-300 bg-orange-50' :
                    'border-blue-200 bg-blue-50/30')) }}">
-                @if($sudahKonfirmasi && isset($konfirmasi[$h->id_mitra]))
+                @if($sudahKonfirmasi && isset($konfirmasi[$h->kode_mitra]))
                 <div class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
                     <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                 </div>
@@ -59,7 +59,7 @@
                 </div>
                 <p class="text-sm font-bold text-gray-900">{{ $h->mitra->nama ?? 'Mitra Tidak Ditemukan' }}</p>
                 <p class="text-xs text-gray-400 font-mono mt-0.5">{{ $h->mitra->kode_mitra ?? '-' }}</p>
-                @if($pernahMenang->contains($h->id_mitra))
+                @if($pernahMenang->contains($h->kode_mitra))
                 <span class="inline-block mt-1 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                     ⭐ Pernah Menang
                 </span>
@@ -69,7 +69,7 @@
             @endforeach
         </div>
     </div>
-
+ 
     {{-- Tabel lengkap --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
@@ -97,18 +97,18 @@
                         
                         // LOGIK MULTI-PASUKAN DIAMBIL TERUS DARI PANGKALAN DATA (PASTI BERJAYA)
                         $daftarTim = \App\Models\Usulan::with('tim')
-                            ->where('id_periode', $periode->id)
-                            ->where('id_mitra', $h->id_mitra)
+                            ->where('id_periode', $periode->id_periode)
+                            ->where('kode_mitra', $h->kode_mitra)
                             ->get()
                             ->pluck('tim.nama_tim')
                             ->filter()
                             ->unique();
                             
                         $isTop5  = $h->ranking <= 5;
-                        $isKonfirmasi = isset($konfirmasi[$h->id_mitra]);
-
+                        $isKonfirmasi = isset($konfirmasi[$h->kode_mitra]);
+ 
                         // LOGIKA DETEKSI DRAF OVERRIDE
-                        $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->id_mitra == $h->id_mitra) + 1;
+                        $rankAsli = $hasil->sortByDesc('nilai_akhir')->values()->search(fn($item) => $item->kode_mitra == $h->kode_mitra) + 1;
                         $isOverrideDraft = !$sudahKonfirmasi && ($rankAsli != $h->ranking);
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $isTop5 ? 'bg-yellow-50/20' : '' }}">
@@ -135,7 +135,7 @@
                                 @endif
                             </div>
                             <p class="text-xs text-gray-400 font-mono">{{ $h->mitra->kode_mitra ?? '-' }}</p>
-                            @if($pernahMenang->contains($h->id_mitra))
+                            @if($pernahMenang->contains($h->kode_mitra))
                             <span class="inline-block mt-0.5 text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-300 px-1.5 py-0.5 rounded-full">
                                 ⭐ Pernah Menang
                             </span>
@@ -182,7 +182,7 @@
             </table>
         </div>
     </div>
-
+ 
     @if($sudahKonfirmasi)
     {{-- Status final — proses selesai, tidak ada override --}}
     <div class="bg-green-50 border border-green-200 rounded-xl p-5 flex items-start gap-4">
@@ -192,7 +192,7 @@
         <div>
             <p class="font-semibold text-green-800">Proses Konfirmasi Selesai</p>
             <p class="text-sm text-green-700 mt-0.5">
-                Top 5 mitra teladan telah dikonfirmasi dan tidak dapat diubah lagi.
+                Top 5 mitra teladan telah dikonfirmasi and tidak dapat diubah lagi.
                 Hasil ini bersifat final untuk periode AMS {{ $periode->tahun }}.
             </p>
         </div>
@@ -217,17 +217,17 @@
                 {{ session('error') }}
             </div>
             @endif
-
+ 
             {{-- Data Top 5 untuk JS (Sudah disesuaikan agar membaca $hasil yang terurut) --}}
             <script>
-                const top5Data = @json($top5Sistem->map(fn($t) => ['id' => $t->id_mitra, 'nama' => $t->mitra->nama ?? 'Mitra Dihapus', 'ranking' => $t->ranking]));
-                const semuaUsulan = @json($hasil->map(fn($h) => ['id' => $h->id_mitra, 'nama' => $h->mitra->nama ?? 'Mitra Dihapus', 'ranking' => $h->ranking]));
+                const top5Data = @json($top5Sistem->map(fn($t) => ['id' => $t->kode_mitra, 'nama' => $t->mitra->nama ?? 'Mitra Dihapus', 'ranking' => $t->ranking]));
+                const semuaUsulan = @json($hasil->map(fn($h) => ['id' => $h->kode_mitra, 'nama' => $h->mitra->nama ?? 'Mitra Dihapus', 'ranking' => $h->ranking]));
             </script>
-
+ 
             <form id="formOverride" action="{{ route('supervisor.override') }}" method="POST">
                 @csrf
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
+ 
                     {{-- Kolom 1: Mitra dari Top 5 yang akan diganti --}}
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -238,14 +238,14 @@
                             class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
                             <option value="">-- Pilih dari Top 5 --</option>
                             @foreach($top5Sistem as $t)
-                            <option value="{{ $t->id_mitra }}" data-ranking="{{ $t->ranking }}">
+                            <option value="{{ $t->kode_mitra }}" data-ranking="{{ $t->ranking }}">
                                 #{{ $t->ranking }} — {{ $t->mitra->nama ?? 'Mitra Dihapus' }}
                             </option>
                             @endforeach
                         </select>
                         <p class="text-xs text-gray-400 mt-1">Hanya menampilkan 5 mitra rekomendasi sistem.</p>
                     </div>
-
+ 
                     {{-- Kolom 2: Mitra pengganti (Menggunakan $hasil agar urut ranking) --}}
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -256,8 +256,8 @@
                             class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
                             <option value="">-- Pilih Pengganti --</option>
                             @foreach($hasil as $h)
-                            <option value="{{ $h->id_mitra }}"
-                                data-id="{{ $h->id_mitra }}"
+                            <option value="{{ $h->kode_mitra }}"
+                                data-id="{{ $h->kode_mitra }}"
                                 class="opt-pengganti">
                                 #{{ $h->ranking }} — {{ $h->mitra->nama ?? 'Mitra Dihapus' }}
                             </option>
@@ -267,13 +267,13 @@
                         <p class="text-xs text-gray-400 mt-0.5">Menampilkan seluruh mitra yang disusun rapi berdasarkan Ranking SMART.</p>
                     </div>
                 </div>
-
+ 
                 {{-- Preview hasil swap --}}
                 <div id="previewSwap" class="hidden mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
                     <p class="font-semibold mb-1">📋 Preview Hasil Override:</p>
                     <p id="previewTeks"></p>
                 </div>
-
+ 
                 {{-- Alasan override --}}
                 <div class="mt-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -284,7 +284,7 @@
                         class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"></textarea>
                     <p class="text-xs text-gray-400 mt-0.5">Minimal 10 karakter. Alasan ini akan tersimpan sebagai catatan audit.</p>
                 </div>
-
+ 
                 <div class="mt-4 flex justify-end">
                     <button type="submit" id="btnOverride"
                         class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-semibold text-sm transition shadow">
@@ -295,7 +295,7 @@
             </form>
         </div>
     </div>
-
+ 
     <script>
     (function () {
         const selDiganti = document.getElementById('selectDiganti');
@@ -304,43 +304,43 @@
         const preview    = document.getElementById('previewSwap');
         const previewTeks= document.getElementById('previewTeks');
         const form       = document.getElementById('formOverride');
-
+ 
         // Setiap kali kolom 1 berubah, update disable di kolom 2
         selDiganti.addEventListener('change', function () {
-            const idDiganti = parseInt(this.value);
+            const idDiganti = this.value;
             const opts = selBaru.querySelectorAll('option.opt-pengganti');
-
+ 
             opts.forEach(opt => {
-                const id = parseInt(opt.dataset.id);
+                const id = opt.dataset.id;
                 opt.disabled = (id === idDiganti);
                 if (id === idDiganti) opt.selected = false;
             });
-
-            if (parseInt(selBaru.value) === idDiganti) {
+ 
+            if (selBaru.value === idDiganti) {
                 selBaru.value = '';
             }
-
+ 
             updatePreview();
         });
-
+ 
         selBaru.addEventListener('change', updatePreview);
-
+ 
         function updatePreview() {
-            const idDiganti  = parseInt(selDiganti.value);
-            const idBaru     = parseInt(selBaru.value);
-
+            const idDiganti  = selDiganti.value;
+            const idBaru     = selBaru.value;
+ 
             if (!idDiganti || !idBaru) {
                 preview.classList.add('hidden');
                 infoSwap.classList.add('hidden');
                 return;
             }
-
-            const mDiganti = top5Data.find(m => m.id === idDiganti);
-            const mBaru    = semuaUsulan.find(m => m.id === idBaru);
-            const mBaruTop5= top5Data.find(m => m.id === idBaru);
-
+ 
+            const mDiganti = top5Data.find(m => m.id == idDiganti);
+            const mBaru    = semuaUsulan.find(m => m.id == idBaru);
+            const mBaruTop5= top5Data.find(m => m.id == idBaru);
+ 
             if (!mDiganti || !mBaru) return;
-
+ 
             let teks = '';
             if (mBaruTop5) {
                 teks = `✅ <strong>${mBaru.nama}</strong> (saat ini #${mBaruTop5.ranking}) akan naik ke posisi <strong>#${mDiganti.ranking}</strong>, 
@@ -353,26 +353,24 @@
                 infoSwap.textContent = `↑ Mitra #${mBaru.ranking} masuk ke posisi #${mDiganti.ranking}`;
                 infoSwap.className = 'text-xs mt-1 text-amber-600 font-semibold';
             }
-
+ 
             previewTeks.innerHTML = teks;
             preview.classList.remove('hidden');
             infoSwap.classList.remove('hidden');
         }
-
-form.addEventListener('submit', function (e) {
+ 
+        form.addEventListener('submit', function (e) {
             e.preventDefault();
-            const idDiganti  = parseInt(selDiganti.value);
-            const idBaru     = parseInt(selBaru.value);
-            const mDiganti   = top5Data.find(m => m.id === idDiganti);
-            const mBaru      = semuaUsulan.find(m => m.id === idBaru);
-            const mBaruTop5  = top5Data.find(m => m.id === idBaru);
-
-            // --- GANTI BAGIAN INI ---
+            const idDiganti  = selDiganti.value;
+            const idBaru     = selBaru.value;
+            const mDiganti   = top5Data.find(m => m.id == idDiganti);
+            const mBaru      = semuaUsulan.find(m => m.id == idBaru);
+            const mBaruTop5  = top5Data.find(m => m.id == idBaru);
+ 
             let msg = mBaruTop5
                 ? `Anda akan menukar posisi <strong>${mDiganti?.nama}</strong> (#${mDiganti?.ranking}) dengan <strong>${mBaru?.nama}</strong> (#${mBaruTop5.ranking}).<br><br><strong style="color:#0284c7">Tindakan ini hanya mengubah draf urutan sementara (belum final).</strong>`
                 : `Anda akan menempatkan <strong>${mBaru?.nama}</strong> (#${mBaru?.ranking}) ke posisi <strong>#${mDiganti?.ranking}</strong> menggantikan <strong>${mDiganti?.nama}</strong>.<br><br><strong style="color:#0284c7">Tenang, aksi ini hanya mengubah draf urutan. Anda masih bisa mengubahnya lagi sebelum menekan tombol hijau Konfirmasi Final.</strong>`;
-            // ------------------------
-
+ 
             if (typeof amsConfirm === 'function') {
                 amsConfirm({
                     title: 'Lakukan Override Ranking?',
@@ -389,8 +387,8 @@ form.addEventListener('submit', function (e) {
     })();
     </script>
     @endif
-
+ 
     @endif
 </div>
-
+ 
 @endsection

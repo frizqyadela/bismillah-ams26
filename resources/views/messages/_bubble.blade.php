@@ -1,7 +1,7 @@
 @php
     $isMe = $msg->sender_id === Auth::id();
 @endphp
-<div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }} mb-4 msg-bubble" data-msg-id="{{ $msg->id }}">
+<div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }} mb-4 msg-bubble" data-msg-id="{{ $msg->id_message }}">
     <div class="max-w-[75%]">
         <div class="px-4 py-2 rounded-2xl text-sm shadow-sm {{ $isMe ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-gray-100 text-gray-800 rounded-tl-none' }}">
             @if($msg->image)

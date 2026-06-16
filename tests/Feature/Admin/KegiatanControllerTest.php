@@ -30,12 +30,12 @@ class KegiatanControllerTest extends TestCase
             'nama_periode' => 'Periode 2026',
             'tahun' => 2026,
             'status' => 'aktif',
-            'id_admin' => $this->adminUser->id
+            'id_admin' => $this->adminUser->id_user
         ]);
 
         // Pastikan fase 3 belum tertutup (untuk mengizinkan penambahan/edit kegiatan)
         FasePeriode::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'fase' => '3',
             'tanggal_buka' => now()->subDays(5),
             'tanggal_tutup' => now()->addDays(5), // Masih buka
@@ -65,7 +65,7 @@ class KegiatanControllerTest extends TestCase
         $response->assertRedirect(route('admin.kegiatan.index'));
         $this->assertDatabaseHas('kegiatan', [
             'nama_kegiatan' => 'Sensus Ekonomi',
-            'id_periode' => $this->periodeAktif->id
+            'id_periode' => $this->periodeAktif->id_periode
         ]);
     }
 
@@ -73,7 +73,7 @@ class KegiatanControllerTest extends TestCase
     public function ia_akan_menolak_menyimpan_kegiatan_jika_fase_3_sudah_tutup()
     {
         // Ubah fase 3 menjadi sudah tertutup di masa lalu
-        FasePeriode::where('id_periode', $this->periodeAktif->id)->update([
+        FasePeriode::where('id_periode', $this->periodeAktif->id_periode)->update([
             'tanggal_tutup' => now()->subDays(1)
         ]);
 
@@ -98,7 +98,7 @@ class KegiatanControllerTest extends TestCase
     public function ia_bisa_memperbarui_data_kegiatan()
     {
         $kegiatan = Kegiatan::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'nama_kegiatan' => 'Kegiatan Lama',
             'bulan' => 4,
             'tahun_kegiatan' => 2026,
@@ -110,11 +110,11 @@ class KegiatanControllerTest extends TestCase
             'tahun_kegiatan' => 2026,
         ];
 
-        $response = $this->actingAs($this->adminUser)->put(route('admin.kegiatan.update', $kegiatan->id), $data);
+        $response = $this->actingAs($this->adminUser)->put(route('admin.kegiatan.update', $kegiatan->id_kegiatan), $data);
 
         $response->assertRedirect(route('admin.kegiatan.index'));
         $this->assertDatabaseHas('kegiatan', [
-            'id' => $kegiatan->id,
+            'id_kegiatan' => $kegiatan->id_kegiatan,
             'nama_kegiatan' => 'Kegiatan Baru Diupdate',
             'bulan' => 6
         ]);
@@ -124,17 +124,17 @@ class KegiatanControllerTest extends TestCase
     public function ia_bisa_menghapus_data_kegiatan()
     {
         $kegiatan = Kegiatan::create([
-            'id_periode' => $this->periodeAktif->id,
+            'id_periode' => $this->periodeAktif->id_periode,
             'nama_kegiatan' => 'Kegiatan Akan Dihapus',
             'bulan' => 7,
             'tahun_kegiatan' => 2026,
         ]);
 
-        $response = $this->actingAs($this->adminUser)->delete(route('admin.kegiatan.destroy', $kegiatan->id));
+        $response = $this->actingAs($this->adminUser)->delete(route('admin.kegiatan.destroy', $kegiatan->id_kegiatan));
 
         $response->assertRedirect(route('admin.kegiatan.index'));
         $this->assertSoftDeleted('kegiatan', [
-            'id' => $kegiatan->id
+            'id_kegiatan' => $kegiatan->id_kegiatan
         ]);
     }
 }

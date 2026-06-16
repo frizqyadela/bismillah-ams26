@@ -1,7 +1,7 @@
 <?php
-
+ 
 namespace App\Imports;
-
+ 
 use App\Models\Kriteria;
 use App\Models\NilaiKriteriaManual;
 use App\Models\Usulan;
@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-
+ 
 class NilaiKeuanganImport implements ToCollection, WithHeadingRow
 {
     protected $idPeriode;
@@ -17,7 +17,7 @@ class NilaiKeuanganImport implements ToCollection, WithHeadingRow
     public $berhasil = 0;
     public $dilewati = 0;
     public $gagal = [];
-
+ 
     public function __construct($idPeriode)
     {
         $this->idPeriode = $idPeriode;
@@ -26,33 +26,34 @@ class NilaiKeuanganImport implements ToCollection, WithHeadingRow
             ->orderBy('urutan')
             ->get();
     }
-
+ 
     public function collection(Collection $rows)
     {
         // Ambil semua usulan valid
         $usulans = Usulan::where('id_periode', $this->idPeriode)->get();
-
+ 
         foreach ($rows as $index => $row) {
             $barisExcel = $index + 2; // +1 untuk header, +1 karena index mulai dari 0
-
-            $idMitra = $row['id_mitra'] ?? null;
+ 
+            // Support both 'kode_mitra' and older 'id_mitra' in spreadsheet
+            $kodeMitra = $row['kode_mitra'] ?? $row['id_mitra'] ?? null;
             $idTim = $row['id_tim'] ?? null;
-
-            if (!$idMitra || !$idTim) {
+ 
+            if (!$kodeMitra || !$idTim) {
                 $this->dilewati++;
                 continue;
             }
-
+ 
             // Validasi apakah usulan ini valid
-            $usulanValid = $usulans->where('id_mitra', $idMitra)->where('id_tim', $idTim)->first();
+            $usulanValid = $usulans->where('kode_mitra', $kodeMitra)->where('id_tim', $idTim)->first();
             if (!$usulanValid) {
                 $this->gagal[] = "Baris {$barisExcel}: Data Mitra/Tim tidak terdaftar dalam usulan periode ini.";
                 $this->dilewati++;
                 continue;
             }
-
+ 
             $barisBerhasil = false;
-
+ 
             foreach ($this->kriteriaKeuangan as $k) {
                 // Header excel digenerate menjadi slug oleh WithHeadingRow
                 // Format header asli: NILAI C5 (Nama Kriteria)
@@ -65,7 +66,7 @@ class NilaiKeuanganImport implements ToCollection, WithHeadingRow
                 $colKey = collect($row->keys())->first(function ($key) use ($kodeKriteriaSlug) {
                     return str_starts_with($key, $kodeKriteriaSlug);
                 });
-
+ 
                 if ($colKey && isset($row[$colKey])) {
                     $nilai = $row[$colKey];
                     
@@ -73,12 +74,12 @@ class NilaiKeuanganImport implements ToCollection, WithHeadingRow
                         NilaiKriteriaManual::updateOrCreate(
                             [
                                 'id_periode'  => $this->idPeriode,
-                                'id_mitra'    => $idMitra,
+                                'kode_mitra'  => $kodeMitra,
                                 'id_tim'      => $idTim,
-                                'id_kriteria' => $k->id,
+                                'id_kriteria' => $k->id_kriteria,
                             ],
                             [
-                                'id_penilai' => Auth::id(),
+                                'id_penilai' => Auth::id_user ?? Auth::id(),
                                 'nilai'      => $nilai
                             ]
                         );
@@ -88,7 +89,7 @@ class NilaiKeuanganImport implements ToCollection, WithHeadingRow
                     }
                 }
             }
-
+ 
             if ($barisBerhasil) {
                 $this->berhasil++;
             }

@@ -1,13 +1,16 @@
 <?php
 namespace App\Models;
  
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
- 
+  
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasUuids;
+
+    protected $primaryKey = 'id_user';
  
     protected $fillable = ['nama', 'username', 'password', 'role', 'foto', 'status_aktif'];
  
@@ -29,7 +32,7 @@ class User extends Authenticatable
         $periodeAktif = Periode::where('status', 'aktif')->first();
         if (!$periodeAktif) return null;
 
-        $pimpinan = $this->pimpinanTim()->where('id_periode', $periodeAktif->id)->first();
+        $pimpinan = $this->pimpinanTim()->where('id_periode', $periodeAktif->id_periode)->first();
         return $pimpinan ? $pimpinan->tim : null;
     }
 
