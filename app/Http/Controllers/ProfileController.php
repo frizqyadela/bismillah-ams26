@@ -78,7 +78,7 @@ class ProfileController extends Controller
     public function gantiPassword(Request $request)
     {
         $request->validate([
-            'password_sekarang' => 'required|current_password',
+            'password_lama' => 'required|current_password',
             'password_baru' => 'required|min:8|confirmed',
         ]);
  

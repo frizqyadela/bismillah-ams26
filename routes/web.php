@@ -36,17 +36,16 @@ Route::middleware(['auth', 'role:admin', 'prevent-back'])->prefix('admin')->name
     Route::get('/mitra/template', [MitraController::class, 'downloadTemplate'])->name('mitra.template');
     Route::post('/mitra/import', [MitraController::class, 'import'])->name('mitra.import');
     Route::get('/mitra/cetak', [MitraController::class, 'cetak'])->name('mitra.cetak');
-    Route::delete('/mitra/bulk', [MitraController::class, 'destroyBulk'])->name('mitra.destroy-bulk');
     Route::delete('/mitra/all', [MitraController::class, 'destroyAll'])->name('mitra.destroy-all');
-    Route::resource('/mitra', MitraController::class);
-    Route::resource('/tim', TimController::class);
+    Route::resource('/mitra', MitraController::class)->except(['show']);
+    Route::resource('/tim', TimController::class)->except(['show']);
     Route::patch('/akun/{akun}/reset-password', [AkunController::class, 'resetPassword'])->name('akun.reset-password');
     Route::patch('/akun/{akun}/toggle', [AkunController::class, 'toggleStatus'])->name('akun.toggle');
-    Route::resource('/akun', AkunController::class);
+    Route::resource('/akun', AkunController::class)->except(['show']);
     Route::get('/kegiatan/template', [KegiatanController::class, 'downloadTemplate'])->name('kegiatan.template');
     Route::post('/kegiatan/import', [KegiatanController::class, 'import'])->name('kegiatan.import');
     Route::delete('/kegiatan/all', [KegiatanController::class, 'destroyAll'])->name('kegiatan.destroy-all');
-    Route::resource('/kegiatan', KegiatanController::class);
+    Route::resource('/kegiatan', KegiatanController::class)->except(['show']);
     Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
     Route::get('/periode/saran-nama', [PeriodeController::class, 'getSaranNama'])->name('periode.saran-nama');
     Route::get('/periode/create', [PeriodeController::class, 'create'])->name('periode.create');
@@ -98,8 +97,6 @@ Route::middleware(['auth', 'role:admin', 'prevent-back'])->prefix('admin')->name
 Route::middleware(['auth', 'role:ketua_tim', 'prevent-back'])->prefix('ketua-tim')->name('ketua-tim.')->group(function () {
     Route::get('/dashboard', [KetuaTimController::class, 'dashboard'])->name('dashboard');
     Route::get('/kegiatan', [KetuaTimController::class, 'kegiatan'])->name('kegiatan');
-    Route::post('/kegiatan/{kegiatan}/tandai', [KetuaTimController::class, 'tandaiMitra'])->name('tandai-mitra');
-    Route::delete('/detail-kegiatan-mitra/{kegiatanMitra}', [KetuaTimController::class, 'hapusTandai'])->name('hapus-tandai');
     Route::post('/kegiatan/{kegiatan}/assign-bulk', [KetuaTimController::class, 'assignBulk'])->name('assign-bulk');
     Route::get('/kegiatan/{kegiatan}/template-mitra', [KetuaTimController::class, 'downloadTemplateAssign'])->name('kegiatan.template-mitra');
     Route::post('/kegiatan/{kegiatan}/import-mitra', [KetuaTimController::class, 'importAssignExcel'])->name('kegiatan.import-mitra');

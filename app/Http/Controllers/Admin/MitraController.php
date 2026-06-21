@@ -101,14 +101,6 @@ class MitraController extends Controller
     }
  
     /**
-     * Detail mitra.
-     */
-    public function show(Mitra $mitra)
-    {
-        return view('admin.mitra.show', compact('mitra'));
-    }
- 
-    /**
      * Form edit mitra.
      */
     public function edit(Mitra $mitra)
@@ -202,49 +194,6 @@ class MitraController extends Controller
  
         return redirect()->route('admin.mitra.index')
                          ->with('success', 'Mitra berhasil dihapus.');
-    }
- 
-    /**
-     * Hapus beberapa mitra (Bulk Delete) dengan proteksi.
-     */
-    public function destroyBulk(Request $request)
-    {
-        $request->validate(['ids' => 'required|array']);
-        $periodeTerbaru = Periode::whereIn('status', ['aktif', 'draft'])->latest()->first();
- 
-        $idsToDelete = [];
-        $mitraProtectedCount = 0;
- 
-        foreach ($request->ids as $id) {
-            $isUsed = false;
-            if ($periodeTerbaru) {
-                $sedangDitugaskan = DetailKegiatanMitra::where('kode_mitra', $id)
-                                        ->whereHas('kegiatan', fn($q) => $q->where('id_periode', $periodeTerbaru->id_periode))
-                                        ->exists();
-                $sudahDiusulkan   = Usulan::where('kode_mitra', $id)
-                                        ->where('id_periode', $periodeTerbaru->id_periode)
-                                        ->exists();
-                $isUsed = $sedangDitugaskan || $sudahDiusulkan;
-            }
- 
-            if ($isUsed) {
-                $mitraProtectedCount++;
-            } else {
-                $idsToDelete[] = $id;
-            }
-        }
- 
-        if (count($idsToDelete) > 0) {
-            Mitra::whereIn('kode_mitra', $idsToDelete)->delete();
-            ActivityLog::catat('hapus', 'Mitra', 'Menghapus ' . count($idsToDelete) . ' mitra via bulk delete');
-        }
- 
-        $pesan = count($idsToDelete) . ' mitra berhasil dihapus.';
-        if ($mitraProtectedCount > 0) {
-            $pesan .= " $mitraProtectedCount mitra lainnya gagal dihapus karena sedang aktif di periode berjalan.";
-        }
- 
-        return redirect()->route('admin.mitra.index')->with('success', $pesan);
     }
  
     /**

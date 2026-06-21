@@ -20,14 +20,6 @@ class Kriteria extends Model
         'bobot_tetap' => 'decimal:4',
     ];
 
-    /**
-     * Tipe input yang tersedia:
-     * - manual_ketua    : input angka langsung oleh Ketua Tim (C2, C3)
-     * - manual_keuangan : input angka langsung oleh Tim Keuangan (C5)
-     * - semi_otomatis   : ada input data primer oleh Ketua Tim (tanggal),
-     *                     lalu sistem menghitung nilainya otomatis (C1)
-     * - otomatis        : murni dihitung sistem tanpa input manusia sama sekali (C4)
-     */
     const TIPE_INPUT_LABELS = [
         'manual_ketua'    => 'Manual – Ketua Tim',
         'manual_keuangan' => 'Manual – Tim Keuangan',

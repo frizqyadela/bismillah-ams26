@@ -369,42 +369,6 @@ function openDetail(id) {
     document.getElementById('modal-detail').classList.remove('hidden');
 }
 
-function toggleAll(checkbox) {
-    document.querySelectorAll('.check-item').forEach(cb => cb.checked = checkbox.checked);
-    updateTerpilih();
-}
-
-function updateTerpilih() {
-    const checked = document.querySelectorAll('.check-item:checked');
-    const jumlah  = checked.length;
-    const btn     = document.getElementById('btn-hapus-terpilih');
-    document.getElementById('jumlah-terpilih').textContent = jumlah;
-    if (jumlah > 0) {
-        btn.classList.remove('hidden');
-        btn.classList.add('inline-flex');
-    } else {
-        btn.classList.add('hidden');
-        btn.classList.remove('inline-flex');
-    }
-}
-
-function hapusTerpilih() {
-    const checked = document.querySelectorAll('.check-item:checked');
-    if (checked.length === 0) return;
-    amsConfirm({title:'Hapus '+checked.length+' Mitra?',message:'Mitra yang dipilih akan dihapus permanen.<br>Aksi ini tidak bisa dibatalkan!',type:'danger',confirmText:'Ya, Hapus',onConfirm:()=>{document.getElementById('form-bulk-delete').submit()}}); return;
-    const form    = document.getElementById('form-hapus-massal');
-    const bulkIds = document.getElementById('bulk-ids');
-    bulkIds.innerHTML = '';
-    checked.forEach(cb => {
-        const input = document.createElement('input');
-        input.type  = 'hidden';
-        input.name  = 'ids[]';
-        input.value = cb.value;
-        bulkIds.appendChild(input);
-    });
-    form.submit();
-}
-
 function handleFileSelect(input) {
     const file = input.files[0];
     if (!file) return;
